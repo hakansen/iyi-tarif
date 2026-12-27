@@ -1,40 +1,39 @@
-require "../src/tarif"
+import src/tarif
 
-# Örnek API tanımları
-Tarif.info(
-  title: "Kullanıcı API",
+doc = Tarif::ApiDoc.new(
+  title: "Users API",
   version: "0.1.0",
-  description: "Tarif ile belgelenen örnek servis"
+  description: "Example API documented with Tarif"
 )
 
-Tarif.schema("User", {
+doc.schema("User", {
   "id"    => "Int64",
   "name"  => "String",
   "email" => "String",
 })
 
-Tarif.schema("CreateUserRequest", {
+doc.schema("CreateUserRequest", {
   "name"  => "String",
   "email" => "String",
 })
 
-Tarif.schema("HealthStatus", {
+doc.schema("HealthStatus", {
   "ok" => "Bool",
 })
 
-Tarif.register(Tarif::RouteDoc.new(
+doc.route(
   method: "GET",
   path: "/health",
-  doc: "Servis durumu",
+  doc: "Service health status",
   tag: "system",
   res: "HealthStatus",
   status: [200]
-))
+)
 
-Tarif.register(Tarif::RouteDoc.new(
+doc.route(
   method: "GET",
   path: "/users",
-  doc: "Kullanıcıları listeler",
+  doc: "List users",
   tag: "users",
   params: [
     Tarif::ParamDoc.new("page", "query", "Int32", false),
@@ -42,28 +41,28 @@ Tarif.register(Tarif::RouteDoc.new(
   ],
   res: "Array(User)",
   status: [200]
-))
+)
 
-Tarif.register(Tarif::RouteDoc.new(
+doc.route(
   method: "GET",
   path: "/users/:id",
-  doc: "Kullanıcıyı getirir",
+  doc: "Get a user by id",
   tag: "users",
   params: [
     Tarif::ParamDoc.new("id", "path", "Int64", true),
   ],
   res: "User",
   status: [200, 404]
-))
+)
 
-Tarif.register(Tarif::RouteDoc.new(
+doc.route(
   method: "POST",
   path: "/users",
-  doc: "Yeni kullanıcı oluşturur",
+  doc: "Create a new user",
   tag: "users",
   body: "CreateUserRequest",
   res: "User",
   status: [201, 400]
-))
+)
 
-puts Tarif.to_json
+puts doc.to_json

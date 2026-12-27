@@ -1,36 +1,39 @@
 # Tarif
 
-`iyi` projeleri için OpenAPI 3.1 dokümantasyonu ve canlı test arayüzü.
+OpenAPI 3.1 documentation and interactive test UI for `iyi`.
 
-`iyi`'nin bildirim odaklı yapısına uygun olarak handler gövdelerini okumaz; route ve tip tanımlarından doğrudan `openapi.json` üretir ve `/docs` altında tarayıcıdan test edilebilir bir arayüz sunar.
+Following `iyi`'s declaration-first design, Tarif does not inspect handler bodies. It reads route and type declarations, generates `openapi.json`, and serves an interactive docs page at `/docs`.
 
-## Temel yaklaşım
+## Approach
 
-- Az yazım: var olan route ve struct/class tanımlarını tekrar ettirmez.
-- Gövdeden bağımsız: yalnızca deklarasyonlara bakar.
-- Standart çıktı: doğrudan OpenAPI 3.1 JSON / YAML üretir.
-- Tek satır kurulum: uygulamaya tek çağrıyla eklenir.
+- Minimal syntax: no duplicate definitions of existing routes or structs.
+- Body-independent: reads declarations only.
+- Standard output: OpenAPI 3.1 JSON / YAML.
+- Single-call setup: mounts into an app with one line.
 
-## Kullanım örneği
+## Usage
 
 ```crystal
 require "tarif"
 
+Tarif.info(title: "Users API", version: "0.1.0")
 Tarif.mount(app, path: "/docs")
 
 get "/users/:id",
-  doc: "Kullanıcıyı getirir",
+  doc: "Get a user by id",
   params: {id: Int64},
   res: User,
   status: [200, 404] do |ctx|
-  # handler gövdesi
+  # handler body
 end
 ```
 
-Uygulama çalıştığında:
+When the app runs:
 
-- `/openapi.json` — OpenAPI 3.1 şeması
-- `/docs` — etkileşimli dokümantasyon ve test ekranı
+- `/openapi.json` — OpenAPI 3.1 schema
+- `/docs` — interactive documentation and test UI
+
+Tarif also works standalone without `iyi-web` or `kurt`. See [examples/users_api.iyi](examples/users_api.iyi).
 
 ## CLI
 
@@ -40,15 +43,16 @@ Tarif export --format yaml --out openapi.yaml
 Tarif check
 ```
 
-## Dokümanlar
+## Docs
 
-- [Mimari ve tasarım notları](docs/architecture.md)
-- [Sözdizimi](docs/syntax.md)
+- [Architecture](docs/architecture.md)
+- [Syntax](docs/syntax.md)
+- [Türkçe README](README.tr.md)
 
-## Durum
+## Status
 
-Tasarım ve ilk iskelet aşamasında. `iyi-web` ve `kurt` entegrasyonları üzerinde çalışılacak.
+Early skeleton and design stage. `iyi-web` and `kurt` adapters are planned.
 
-## Lisans
+## License
 
 MIT

@@ -1,51 +1,259 @@
-require "./spec"
-require "./schema"
-require "./exporter"
-require "./ui"
+import std/json
 
-module Tarif
-  @@info = Info.new("API", "0.1.0", "")
-  @@routes = [] of RouteDoc
-  @@schemas = SchemaRegistry.new
+pub struct Info
+  getter title : String
+  getter version : String
+  getter description : String
 
-  def self.info(title : String, version : String, description : String = "")
-    @@info = Info.new(title, version, description)
+  pub def initialize(@title : String, @version : String, @description : String = "")
+  end
+end
+
+pub struct ParamDoc
+  getter name : String
+  getter location : String
+  getter type_name : String
+  getter required : Bool
+
+  pub def initialize(@name : String, @location : String, @type_name : String, @required : Bool = true)
+  end
+end
+
+pub struct RouteDoc
+  getter method : String
+  getter path : String
+  getter doc : String
+  getter tag : String
+  getter params : Array(ParamDoc)
+  getter body : String | Nil
+  getter res : String | Nil
+  getter status : Array(Int32)
+
+  pub def initialize(
+    @method : String,
+    @path : String,
+    @doc : String = "",
+    @tag : String = "default",
+    @params : Array(ParamDoc) = [] of ParamDoc,
+    @body : String | Nil = nil,
+    @res : String | Nil = nil,
+    @status : Array(Int32) = [200]
+  )
+  end
+end
+
+pub class SchemaRegistry
+  getter definitions : Hash(String, Hash(String, String))
+
+  pub def initialize
+    @definitions = {} of String => Hash(String, String)
   end
 
-  def self.register(route : RouteDoc)
-    @@routes << route
+  pub def define(name : String, fields : Hash(String, String)) : Nil
+    @definitions[name] = fields
   end
 
-  def self.schema(name : String, fields : Hash(String, String))
-    @@schemas.define(name, fields)
+  pub def self.map_type(type_name : String) : Hash(String, String)
+    case type_name
+    when "String"
+      {"type" => "string"}
+    when "Int32", "Int64", "Int"
+      {"type" => "integer"}
+    when "Float32", "Float64", "Float"
+      {"type" => "number"}
+    when "Bool"
+      {"type" => "boolean"}
+    else
+      if type_name.starts_with?("Array(") && type_name.ends_with?(")")
+        {"type" => "array"}
+      else
+        {"$ref" => "#/components/schemas/#{type_name}"}
+      end
+    end
+  end
+end
+
+pub class ApiDoc
+  getter info : Info
+  getter routes : Array(RouteDoc)
+  getter schemas : SchemaRegistry
+  getter openapi : String
+
+  pub def initialize(title : String = "API", version : String = "0.1.0", description : String = "")
+    @info = Info.new(title, version, description)
+    @routes = [] of RouteDoc
+    @schemas = SchemaRegistry.new
+    @openapi = "3.1.0"
   end
 
-  def self.routes
-    @@routes
+  pub def set_info(title : String, version : String, description : String = "") : Nil
+    @info = Info.new(title, version, description)
   end
 
-  def self.spec : Spec
-    Spec.new(@@info, @@routes, @@schemas)
+  pub def schema(name : String, fields : Hash(String, String)) : Nil
+    @schemas.define(name, fields)
   end
 
-  def self.to_json : String
-    Exporter.to_json(self.spec)
+  pub def route(
+    method : String,
+    path : String,
+    doc : String = "",
+    tag : String = "default",
+    params : Array(ParamDoc) = [] of ParamDoc,
+    body : String | Nil = nil,
+    res : String | Nil = nil,
+    status : Array(Int32) = [200]
+  ) : Nil
+    @routes << RouteDoc.new(method, path, doc, tag, params, body, res, status)
   end
 
-  def self.ui_html(spec_path : String = "/openapi.json") : String
-    UI.html(@@info.title, spec_path)
+  pub def to_json : String
+    JSON.build(indent: "  ") do |b|
+      b.object do
+        b.field("openapi", @openapi)
+        b.key("info")
+        b.object do
+          b.field("title", @info.title)
+          b.field("version", @info.version)
+          b.field("description", @info.description)
+        end
+
+        b.key("paths")
+        b.object do
+          grouped = {} of String => Array(RouteDoc)
+          @routes.each do |r|
+            key = r.path.gsub(/:([a-zA-Z0-9_]+)/, "{\\1}")
+            unless grouped.has_key?(key)
+              grouped[key] = [] of RouteDoc
+            end
+            grouped[key] << r
+          end
+
+          grouped.each do |path_key, ops|
+            b.key(path_key)
+            b.object do
+              ops.each do |r|
+                b.key(r.method.downcase)
+                b.object do
+                  b.field("summary", r.doc)
+                  b.key("tags")
+                  b.array do
+                    b.string(r.tag)
+                  end
+
+                  unless r.params.empty?
+                    b.key("parameters")
+                    b.array do
+                      r.params.each do |p|
+                        b.object do
+                          b.field("name", p.name)
+                          b.field("in", p.location)
+                          b.field("required", p.required)
+                          b.key("schema")
+                          write_type_map(b, SchemaRegistry.map_type(p.type_name))
+                        end
+                      end
+                    end
+                  end
+
+                  if body_type = r.body
+                    b.key("requestBody")
+                    b.object do
+                      b.field("required", true)
+                      b.key("content")
+                      b.object do
+                        b.key("application/json")
+                        b.object do
+                          b.key("schema")
+                          write_type_map(b, SchemaRegistry.map_type(body_type))
+                        end
+                      end
+                    end
+                  end
+
+                  b.key("responses")
+                  b.object do
+                    r.status.each do |code|
+                      b.key(code.to_s)
+                      b.object do
+                        b.field("description", ApiDoc.status_text(code))
+                        if code >= 200 && code < 300
+                          if res_type = r.res
+                            b.key("content")
+                            b.object do
+                              b.key("application/json")
+                              b.object do
+                                b.key("schema")
+                                write_type_map(b, SchemaRegistry.map_type(res_type))
+                              end
+                            end
+                          end
+                        end
+                      end
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+
+        b.key("components")
+        b.object do
+          b.key("schemas")
+          b.object do
+            @schemas.definitions.each do |name, fields|
+              b.key(name)
+              b.object do
+                b.field("type", "object")
+                b.key("properties")
+                b.object do
+                  fields.each do |fname, tname|
+                    b.key(fname)
+                    write_type_map(b, SchemaRegistry.map_type(tname))
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+    end
   end
 
-  def self.reset
-    @@info = Info.new("API", "0.1.0", "")
-    @@routes.clear
-    @@schemas = SchemaRegistry.new
+  pub def ui_html(spec_path : String = "/openapi.json") : String
+    "<!doctype html>\n" \
+    "<html lang=\"en\">\n" \
+    "<head>\n" \
+    "  <meta charset=\"utf-8\" />\n" \
+    "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n" \
+    "  <title>#{@info.title}</title>\n" \
+    "</head>\n" \
+    "<body>\n" \
+    "  <script id=\"api-reference\" data-url=\"#{spec_path}\"></script>\n" \
+    "  <script src=\"https://cdn.jsdelivr.net/npm/@scalar/api-reference\"></script>\n" \
+    "</body>\n" \
+    "</html>\n"
   end
 
-  # iyi-web / kurt adaptörleri bu metodu kendi router'ına bağlar:
-  # GET /openapi.json -> Tarif.to_json
-  # GET {path}        -> Tarif.ui_html("/openapi.json")
-  def self.mount_paths(path : String = "/docs") : NamedTuple(docs: String, spec: String)
-    {docs: path, spec: "/openapi.json"}
+  private def write_type_map(b : JSON::Builder, m : Hash(String, String)) : Nil
+    b.object do
+      m.each do |k, v|
+        b.field(k, v)
+      end
+    end
+  end
+
+  def self.status_text(code : Int32) : String
+    case code
+    when 200 then "OK"
+    when 201 then "Created"
+    when 204 then "No Content"
+    when 400 then "Bad Request"
+    when 401 then "Unauthorized"
+    when 404 then "Not Found"
+    when 500 then "Internal Server Error"
+    else          "Response"
+    end
   end
 end
