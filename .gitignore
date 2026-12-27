@@ -1,0 +1,15 @@
+# Build artifacts
+bin/
+dist/
+*.o
+*.out
+
+# Generated specs (optional)
+openapi.json
+openapi.yaml
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
