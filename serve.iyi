@@ -74,11 +74,32 @@ listener = IyiSocket.listen("127.0.0.1", 8080)
 puts "Tarif docs running at http://127.0.0.1:8080/docs"
 Server.serve(listener) do |req|
   case req.path
-  when "/", "/docs"
+  when "/"
+    Response.new(200, "{\"service\":\"Users API\",\"docs\":\"/docs\",\"openapi\":\"/openapi.json\"}", {"Content-Type" => "application/json; charset=utf-8"})
+  when "/docs"
     Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"})
   when "/openapi.json"
     Response.new(200, spec_json, {"Content-Type" => "application/json; charset=utf-8"})
+  when "/health"
+    Response.new(200, "{\"ok\":true}", {"Content-Type" => "application/json; charset=utf-8"})
+  when "/users"
+    if req.method == "POST"
+      Response.new(201, "{\"id\":3,\"name\":\"Yeni Kullanici\",\"email\":\"yeni@example.com\"}", {"Content-Type" => "application/json; charset=utf-8"})
+    else
+      Response.new(200, "[{\"id\":1,\"name\":\"Ali Yilmaz\",\"email\":\"ali@example.com\"},{\"id\":2,\"name\":\"Ayse Demir\",\"email\":\"ayse@example.com\"}]", {"Content-Type" => "application/json; charset=utf-8"})
+    end
   else
-    Response.new(404, "Not Found", {"Content-Type" => "text/plain"})
+    if req.path.starts_with?("/users/")
+      id = req.path[7, req.path.size - 7]
+      if id == "1"
+        Response.new(200, "{\"id\":1,\"name\":\"Ali Yilmaz\",\"email\":\"ali@example.com\"}", {"Content-Type" => "application/json; charset=utf-8"})
+      elsif id == "2"
+        Response.new(200, "{\"id\":2,\"name\":\"Ayse Demir\",\"email\":\"ayse@example.com\"}", {"Content-Type" => "application/json; charset=utf-8"})
+      else
+        Response.new(404, "{\"error\":\"User not found\"}", {"Content-Type" => "application/json; charset=utf-8"})
+      end
+    else
+      Response.new(404, "Not Found", {"Content-Type" => "text/plain"})
+    end
   end
 end
