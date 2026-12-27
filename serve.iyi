@@ -1,0 +1,84 @@
+import std/http::{Server, Response}
+import std/socket::{IyiSocket}
+import src/tarif
+
+doc = ApiDoc.new(
+  title: "Users API",
+  version: "0.1.0",
+  description: "Example API documented with Tarif"
+)
+
+doc.schema("User", {
+  "id"    => "Int64",
+  "name"  => "String",
+  "email" => "String",
+})
+
+doc.schema("CreateUserRequest", {
+  "name"  => "String",
+  "email" => "String",
+})
+
+doc.schema("HealthStatus", {
+  "ok" => "Bool",
+})
+
+doc.route(
+  method: "GET",
+  path: "/health",
+  doc: "Service health status",
+  tag: "system",
+  res: "HealthStatus",
+  status: [200]
+)
+
+doc.route(
+  method: "GET",
+  path: "/users",
+  doc: "List users",
+  tag: "users",
+  params: [
+    ParamDoc.new("page", "query", "Int32", false),
+    ParamDoc.new("limit", "query", "Int32", false),
+  ],
+  res: "Array(User)",
+  status: [200]
+)
+
+doc.route(
+  method: "GET",
+  path: "/users/:id",
+  doc: "Get a user by id",
+  tag: "users",
+  params: [
+    ParamDoc.new("id", "path", "Int64", true),
+  ],
+  res: "User",
+  status: [200, 404]
+)
+
+doc.route(
+  method: "POST",
+  path: "/users",
+  doc: "Create a new user",
+  tag: "users",
+  body: "CreateUserRequest",
+  res: "User",
+  status: [201, 400]
+)
+
+html = doc.ui_html("/openapi.json")
+spec_json = doc.to_json
+
+listener = IyiSocket.listen("127.0.0.1", 8080)
+puts "Tarif docs running at http://127.0.0.1:8080/docs"
+Server.serve(listener) do |req|
+  case req.path
+  when "/", "/docs"
+    Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"})
+  when "/openapi.json"
+    Response.new(200, spec_json, {"Content-Type" => "application/json; charset=utf-8"})
+  else
+    Response.new(404, "Not Found", {"Content-Type" => "text/plain"})
+  end
+end
