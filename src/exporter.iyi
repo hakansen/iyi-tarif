@@ -1,0 +1,68 @@
+require "json"
+
+module Tarif
+  module Exporter
+    def self.to_json(spec : Spec) : String
+      paths = {} of String => Hash(String, JSON::Any)
+
+      spec.routes.each do |route|
+        path_key = route.path.gsub(/:([a-zA-Z0-9_]+)/, "{\\1}")
+        method_key = route.method.downcase
+
+        operation = {
+          "summary"   => route.doc,
+          "tags"      => [route.tag],
+          "responses" => build_responses(route),
+        }
+
+        unless paths.has_key?(path_key)
+          paths[path_key] = {} of String => JSON::Any
+        end
+        paths[path_key][method_key] = JSON.parse(operation.to_json)
+      end
+
+      schemas = {} of String => JSON::Any
+      spec.schemas.definitions.each do |name, fields|
+        props = {} of String => Hash(String, String)
+        fields.each do |field_name, type_name|
+          props[field_name] = SchemaRegistry.map_type(type_name)
+        end
+        schemas[name] = JSON.parse({"type" => "object", "properties" => props}.to_json)
+      end
+
+      doc = {
+        "openapi" => spec.openapi,
+        "info"    => {
+          "title"       => spec.info.title,
+          "version"     => spec.info.version,
+          "description" => spec.info.description,
+        },
+        "paths"      => paths,
+        "components" => {"schemas" => schemas},
+      }
+
+      doc.to_pretty_json
+    end
+
+    private def self.build_responses(route : RouteDoc)
+      responses = {} of String => Hash(String, String)
+      route.status.each do |code|
+        responses[code.to_s] = {"description" => status_text(code)}
+      end
+      responses
+    end
+
+    private def self.status_text(code : Int32) : String
+      case code
+      when 200 then "OK"
+      when 201 then "Created"
+      when 204 then "No Content"
+      when 400 then "Bad Request"
+      when 401 then "Unauthorized"
+      when 404 then "Not Found"
+      when 500 then "Internal Server Error"
+      else          "Response"
+      end
+    end
+  end
+end

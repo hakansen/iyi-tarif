@@ -1,0 +1,33 @@
+require "../src/tarif"
+
+# Temel birim testleri (assert tabanlı)
+def assert_eq(actual, expected, msg : String)
+  if actual != expected
+    raise "Hata: #{msg} (beklenen: #{expected}, gelen: #{actual})"
+  end
+end
+
+Tarif.reset
+Tarif.info(title: "Test API", version: "1.0.0")
+Tarif.schema("Item", {"id" => "Int64", "title" => "String"})
+Tarif.register(Tarif::RouteDoc.new(
+  method: "GET",
+  path: "/items/:id",
+  doc: "Kayıt getirir",
+  tag: "items",
+  params: [Tarif::ParamDoc.new("id", "path", "Int64", true)],
+  res: "Item",
+  status: [200, 404]
+))
+
+json = Tarif.to_json
+assert_eq(json.includes?("\"openapi\": \"3.1.0\""), true, "OpenAPI sürümü 3.1.0 olmalı")
+assert_eq(json.includes?("/items/{id}"), true, "Yol parametresi OpenAPI formatına çevrilmeli")
+assert_eq(json.includes?("Test API"), true, "API başlığı çıktıda yer almalı")
+assert_eq(json.includes?("\"Item\""), true, "Şema bileşenlerde yer almalı")
+
+paths = Tarif.mount_paths("/docs")
+assert_eq(paths[:docs], "/docs", "Docs yolu eşleşmeli")
+assert_eq(paths[:spec], "/openapi.json", "Spec yolu eşleşmeli")
+
+puts "Tum testler gecti."

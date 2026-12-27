@@ -1,0 +1,32 @@
+module Tarif
+  class SchemaRegistry
+    getter definitions : Hash(String, Hash(String, String))
+
+    def initialize
+      @definitions = {} of String => Hash(String, String)
+    end
+
+    def define(name : String, fields : Hash(String, String))
+      @definitions[name] = fields
+    end
+
+    def self.map_type(type_name : String) : Hash(String, String)
+      case type_name
+      when "String"
+        {"type" => "string"}
+      when "Int32", "Int64", "Int"
+        {"type" => "integer"}
+      when "Float32", "Float64", "Float"
+        {"type" => "number"}
+      when "Bool"
+        {"type" => "boolean"}
+      else
+        if type_name.starts_with?("Array(") && type_name.ends_with?(")")
+          {"type" => "array"}
+        else
+          {"$ref" => "#/components/schemas/#{type_name}"}
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,51 @@
+require "./spec"
+require "./schema"
+require "./exporter"
+require "./ui"
+
+module Tarif
+  @@info = Info.new("API", "0.1.0", "")
+  @@routes = [] of RouteDoc
+  @@schemas = SchemaRegistry.new
+
+  def self.info(title : String, version : String, description : String = "")
+    @@info = Info.new(title, version, description)
+  end
+
+  def self.register(route : RouteDoc)
+    @@routes << route
+  end
+
+  def self.schema(name : String, fields : Hash(String, String))
+    @@schemas.define(name, fields)
+  end
+
+  def self.routes
+    @@routes
+  end
+
+  def self.spec : Spec
+    Spec.new(@@info, @@routes, @@schemas)
+  end
+
+  def self.to_json : String
+    Exporter.to_json(self.spec)
+  end
+
+  def self.ui_html(spec_path : String = "/openapi.json") : String
+    UI.html(@@info.title, spec_path)
+  end
+
+  def self.reset
+    @@info = Info.new("API", "0.1.0", "")
+    @@routes.clear
+    @@schemas = SchemaRegistry.new
+  end
+
+  # iyi-web / kurt adaptörleri bu metodu kendi router'ına bağlar:
+  # GET /openapi.json -> Tarif.to_json
+  # GET {path}        -> Tarif.ui_html("/openapi.json")
+  def self.mount_paths(path : String = "/docs") : NamedTuple(docs: String, spec: String)
+    {docs: path, spec: "/openapi.json"}
+  end
+end
