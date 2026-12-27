@@ -1,0 +1,68 @@
+import src/tarif
+
+doc = ApiDoc.new(
+  title: "Users API",
+  version: "0.1.0",
+  description: "Example API documented with Tarif"
+)
+
+doc.schema("User", {
+  "id"    => "Int64",
+  "name"  => "String",
+  "email" => "String",
+})
+
+doc.schema("CreateUserRequest", {
+  "name"  => "String",
+  "email" => "String",
+})
+
+doc.schema("HealthStatus", {
+  "ok" => "Bool",
+})
+
+doc.route(
+  method: "GET",
+  path: "/health",
+  doc: "Service health status",
+  tag: "system",
+  res: "HealthStatus",
+  status: [200]
+)
+
+doc.route(
+  method: "GET",
+  path: "/users",
+  doc: "List users",
+  tag: "users",
+  params: [
+    ParamDoc.new("page", "query", "Int32", false),
+    ParamDoc.new("limit", "query", "Int32", false),
+  ],
+  res: "Array(User)",
+  status: [200]
+)
+
+doc.route(
+  method: "GET",
+  path: "/users/:id",
+  doc: "Get a user by id",
+  tag: "users",
+  params: [
+    ParamDoc.new("id", "path", "Int64", true),
+  ],
+  res: "User",
+  status: [200, 404]
+)
+
+doc.route(
+  method: "POST",
+  path: "/users",
+  doc: "Create a new user",
+  tag: "users",
+  body: "CreateUserRequest",
+  res: "User",
+  status: [201, 400]
+)
+
+puts doc.to_json

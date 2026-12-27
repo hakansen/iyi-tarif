@@ -1,4 +1,4 @@
-import std/json
+import std/json::{JSON, Builder}
 
 pub struct Info
   getter title : String
@@ -111,18 +111,18 @@ pub class ApiDoc
     JSON.build(indent: "  ") do |b|
       b.object do
         b.field("openapi", @openapi)
-        b.key("info")
+        b.field("info")
         b.object do
           b.field("title", @info.title)
           b.field("version", @info.version)
           b.field("description", @info.description)
         end
 
-        b.key("paths")
+        b.field("paths")
         b.object do
           grouped = {} of String => Array(RouteDoc)
           @routes.each do |r|
-            key = r.path.gsub(/:([a-zA-Z0-9_]+)/, "{\\1}")
+            key = ApiDoc.format_path(r.path)
             unless grouped.has_key?(key)
               grouped[key] = [] of RouteDoc
             end
@@ -130,26 +130,26 @@ pub class ApiDoc
           end
 
           grouped.each do |path_key, ops|
-            b.key(path_key)
+            b.field(path_key)
             b.object do
               ops.each do |r|
-                b.key(r.method.downcase)
+                b.field(r.method.downcase)
                 b.object do
                   b.field("summary", r.doc)
-                  b.key("tags")
+                  b.field("tags")
                   b.array do
                     b.string(r.tag)
                   end
 
                   unless r.params.empty?
-                    b.key("parameters")
+                    b.field("parameters")
                     b.array do
                       r.params.each do |p|
                         b.object do
                           b.field("name", p.name)
                           b.field("in", p.location)
                           b.field("required", p.required)
-                          b.key("schema")
+                          b.field("schema")
                           write_type_map(b, SchemaRegistry.map_type(p.type_name))
                         end
                       end
@@ -157,33 +157,33 @@ pub class ApiDoc
                   end
 
                   if body_type = r.body
-                    b.key("requestBody")
+                    b.field("requestBody")
                     b.object do
                       b.field("required", true)
-                      b.key("content")
+                      b.field("content")
                       b.object do
-                        b.key("application/json")
+                        b.field("application/json")
                         b.object do
-                          b.key("schema")
+                          b.field("schema")
                           write_type_map(b, SchemaRegistry.map_type(body_type))
                         end
                       end
                     end
                   end
 
-                  b.key("responses")
+                  b.field("responses")
                   b.object do
                     r.status.each do |code|
-                      b.key(code.to_s)
+                      b.field(code.to_s)
                       b.object do
                         b.field("description", ApiDoc.status_text(code))
                         if code >= 200 && code < 300
                           if res_type = r.res
-                            b.key("content")
+                            b.field("content")
                             b.object do
-                              b.key("application/json")
+                              b.field("application/json")
                               b.object do
-                                b.key("schema")
+                                b.field("schema")
                                 write_type_map(b, SchemaRegistry.map_type(res_type))
                               end
                             end
@@ -198,18 +198,18 @@ pub class ApiDoc
           end
         end
 
-        b.key("components")
+        b.field("components")
         b.object do
-          b.key("schemas")
+          b.field("schemas")
           b.object do
             @schemas.definitions.each do |name, fields|
-              b.key(name)
+              b.field(name)
               b.object do
                 b.field("type", "object")
-                b.key("properties")
+                b.field("properties")
                 b.object do
                   fields.each do |fname, tname|
-                    b.key(fname)
+                    b.field(fname)
                     write_type_map(b, SchemaRegistry.map_type(tname))
                   end
                 end
@@ -236,12 +236,25 @@ pub class ApiDoc
     "</html>\n"
   end
 
-  private def write_type_map(b : JSON::Builder, m : Hash(String, String)) : Nil
+  private def write_type_map(b : Builder, m : Hash(String, String)) : Nil
     b.object do
       m.each do |k, v|
         b.field(k, v)
       end
     end
+  end
+
+  def self.format_path(path : String) : String
+    parts = path.split('/')
+    out = [] of String
+    parts.each do |seg|
+      if seg.starts_with?(":") && seg.size > 1
+        out << "{#{seg[1, seg.size - 1]}}"
+      else
+        out << seg
+      end
+    end
+    out.join("/")
   end
 
   def self.status_text(code : Int32) : String
