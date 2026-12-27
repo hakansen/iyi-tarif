@@ -1,12 +1,22 @@
 import std/http::{Server, Response}
 import std/socket::{IyiSocket}
+import std/json::{JSON}
 import src/tarif
 
 doc = ApiDoc.new(
   title: "Users API",
   version: "0.1.0",
-  description: "Example API documented with Tarif"
+  description: "Live API demo documented with Tarif. Call POST /auth/login to get a Bearer token."
 )
+
+doc.schema("LoginRequest", {
+  "email"    => "String",
+  "password" => "String",
+})
+
+doc.schema("TokenResponse", {
+  "token" => "String",
+})
 
 doc.schema("User", {
   "id"    => "Int64",
@@ -33,14 +43,29 @@ doc.route(
 )
 
 doc.route(
+  method: "POST",
+  path: "/auth/login",
+  doc: "Authenticate and get a Bearer token (demo: admin@example.com / secret)",
+  tag: "auth",
+  body: "LoginRequest",
+  res: "TokenResponse",
+  status: [200, 401]
+)
+
+doc.route(
+  method: "GET",
+  path: "/me",
+  doc: "Get current authenticated user (requires Bearer token)",
+  tag: "auth",
+  res: "User",
+  status: [200, 401]
+)
+
+doc.route(
   method: "GET",
   path: "/users",
   doc: "List users",
   tag: "users",
-  params: [
-    ParamDoc.new("page", "query", "Int32", false),
-    ParamDoc.new("limit", "query", "Int32", false),
-  ],
   res: "Array(User)",
   status: [200]
 )
@@ -60,59 +85,105 @@ doc.route(
 doc.route(
   method: "POST",
   path: "/users",
-  doc: "Create a new user",
+  doc: "Create a new user (requires Bearer token)",
   tag: "users",
   body: "CreateUserRequest",
   res: "User",
-  status: [201, 400]
-)
-
-doc.route(
-  method: "GET",
-  path: "/me",
-  doc: "Current user (Bearer token: demo-token)",
-  tag: "auth",
-  res: "User",
-  status: [200, 401]
+  status: [201, 400, 401]
 )
 
 html = doc.ui_html("/openapi.json")
 spec_json = doc.to_json
 
+# Real in-memory state (demo runs on workers: 1)
+users = [
+  {"id" => "1", "name" => "Ali Yilmaz", "email" => "ali@example.com"},
+  {"id" => "2", "name" => "Ayse Demir", "email" => "ayse@example.com"},
+]
+next_id = 3
+active_token = ""
+
+def user_json(u : Hash(String, String)) : String
+  "{\"id\":#{u["id"]},\"name\":\"#{u["name"]}\",\"email\":\"#{u["email"]}\"}"
+end
+
+def json_str(parsed, key : String) : String
+  if parsed
+    if val = parsed[key]?
+      return val.as_s? || ""
+    end
+  end
+  ""
+end
+
+def json_res(code : Int32, body : String) : Response
+  Response.new(code, body, {"Content-Type" => "application/json; charset=utf-8"})
+end
+
 listener = IyiSocket.listen("127.0.0.1", 8080)
-puts "Tarif docs running at http://127.0.0.1:8080/docs"
-Server.serve(listener) do |req|
+puts "Tarif live demo running at http://127.0.0.1:8080/docs"
+Server.serve(listener, workers: 1) do |req|
+  auth = req.headers["Authorization"]? || ""
+  authed = !active_token.empty? && auth == "Bearer #{active_token}"
+
   case req.path
   when "/"
-    Response.new(200, "{\"service\":\"Users API\",\"docs\":\"/docs\",\"openapi\":\"/openapi.json\"}", {"Content-Type" => "application/json; charset=utf-8"})
+    json_res(200, "{\"service\":\"Users API\",\"docs\":\"/docs\",\"openapi\":\"/openapi.json\"}")
   when "/docs"
     Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"})
   when "/openapi.json"
-    Response.new(200, spec_json, {"Content-Type" => "application/json; charset=utf-8"})
+    json_res(200, spec_json)
   when "/health"
-    Response.new(200, "{\"ok\":true}", {"Content-Type" => "application/json; charset=utf-8"})
-  when "/me"
-    auth = req.headers["Authorization"]? || ""
-    if auth == "Bearer demo-token"
-      Response.new(200, "{\"id\":1,\"name\":\"Ali Yilmaz\",\"email\":\"ali@example.com\"}", {"Content-Type" => "application/json; charset=utf-8"})
+    json_res(200, "{\"ok\":true}")
+  when "/auth/login"
+    if req.method != "POST"
+      json_res(405, "{\"error\":\"Method not allowed\"}")
     else
-      Response.new(401, "{\"error\":\"Unauthorized. Use Bearer token: demo-token\"}", {"Content-Type" => "application/json; charset=utf-8"})
+      raw = req.body
+      parsed = JSON.parse?(raw)
+      if json_str(parsed, "email") == "admin@example.com" && json_str(parsed, "password") == "secret"
+        active_token = "tok_demo_9f8a7b6c"
+        json_res(200, "{\"token\":\"#{active_token}\"}")
+      else
+        json_res(401, "{\"error\":\"Invalid credentials. Use admin@example.com / secret\"}")
+      end
+    end
+  when "/me"
+    if authed
+      json_res(200, user_json(users[0]))
+    else
+      json_res(401, "{\"error\":\"Unauthorized. Call POST /auth/login first and paste the token in Bearer.\"}")
     end
   when "/users"
     if req.method == "POST"
-      Response.new(201, "{\"id\":3,\"name\":\"Yeni Kullanici\",\"email\":\"yeni@example.com\"}", {"Content-Type" => "application/json; charset=utf-8"})
+      if !authed
+        json_res(401, "{\"error\":\"Unauthorized. Bearer token required to create a user.\"}")
+      else
+        raw = req.body
+        parsed = JSON.parse?(raw)
+        name = json_str(parsed, "name")
+        email = json_str(parsed, "email")
+        if name.empty? || email.empty?
+          json_res(400, "{\"error\":\"Both name and email are required\"}")
+        else
+          u = {"id" => next_id.to_s, "name" => name, "email" => email}
+          users << u
+          next_id += 1
+          json_res(201, user_json(u))
+        end
+      end
     else
-      Response.new(200, "[{\"id\":1,\"name\":\"Ali Yilmaz\",\"email\":\"ali@example.com\"},{\"id\":2,\"name\":\"Ayse Demir\",\"email\":\"ayse@example.com\"}]", {"Content-Type" => "application/json; charset=utf-8"})
+      items = users.map { |u| user_json(u) }.join(",")
+      json_res(200, "[#{items}]")
     end
   else
     if req.path.starts_with?("/users/")
       id = req.path[7, req.path.size - 7]
-      if id == "1"
-        Response.new(200, "{\"id\":1,\"name\":\"Ali Yilmaz\",\"email\":\"ali@example.com\"}", {"Content-Type" => "application/json; charset=utf-8"})
-      elsif id == "2"
-        Response.new(200, "{\"id\":2,\"name\":\"Ayse Demir\",\"email\":\"ayse@example.com\"}", {"Content-Type" => "application/json; charset=utf-8"})
+      found = users.find { |u| u["id"] == id }
+      if found
+        json_res(200, user_json(found))
       else
-        Response.new(404, "{\"error\":\"User not found\"}", {"Content-Type" => "application/json; charset=utf-8"})
+        json_res(404, "{\"error\":\"User not found\"}")
       end
     else
       Response.new(404, "Not Found", {"Content-Type" => "text/plain"})
