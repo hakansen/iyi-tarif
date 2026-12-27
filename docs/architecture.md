@@ -1,60 +1,58 @@
-# Mimari
+# Architecture
 
-Tarif üç basit katmandan oluşur:
+Tarif consists of three small layers:
 
-1. Metadata toplama
-2. OpenAPI 3.1 üretimi
-3. Dokümantasyon arayüzü ve CLI
+1. Metadata collection
+2. OpenAPI 3.1 generation
+3. Built-in docs UI and CLI
 
-## 1. Metadata toplama
+## 1. Metadata collection
 
-Route tanımları ve tip bildirimleri doğrudan kaydedilir. Handler gövdeleri ayrıştırılmaz.
+Route definitions and type declarations are recorded directly. Handler bodies are not parsed.
 
-Toplanan temel bilgiler:
+Collected fields:
 
-- HTTP metodu ve yol (`/users/:id`)
-- Kısa açıklama (`doc`)
-- Yol, sorgu ve başlık parametreleri (`params`, `query`, `headers`)
-- İstek gövdesi tipi (`body`)
-- Yanıt tipi ve durum kodları (`res`, `status`)
-- Etiket / grup (`tag`)
+- HTTP method and path (`/users/:id`)
+- Short summary (`doc`)
+- Path, query, and header parameters (`params`)
+- Request body schema (`body`)
+- Response schema and status codes (`res`, `status`)
+- Tag / group (`tag`)
 
-`iyi-web` ve `kurt` için ayrı adaptörler yazılır. Çekirdek katman framework'ten bağımsız kalır.
+The core stays independent of any web framework. Adapters for `iyi-web` and `kurt` sit on top of it.
 
-## 2. OpenAPI 3.1 üretimi
+## 2. OpenAPI 3.1 generation
 
-Toplanan metadata, OpenAPI 3.1 şemasına dönüştürülür:
+Collected metadata is emitted as OpenAPI 3.1 JSON:
 
-- `info` (başlık, sürüm, açıklama)
-- `paths` (route kayıtları)
-- `components.schemas` (struct/class bildirimlerinden tekil şemalar)
+- `info` (title, version, description)
+- `paths` (route entries with `:id` converted to `{id}`)
+- `components.schemas` (object schemas referenced via `$ref`)
 
-Çıktı JSON olarak `/openapi.json` adresinden sunulur. İstenirse CLI üzerinden `openapi.json` veya `openapi.yaml` dosyasına yazılır.
+Output is served at `/openapi.json` and can also be exported to a file.
 
-## 3. Dokümantasyon arayüzü
+## 3. Built-in docs UI
 
-`/docs` adresi tek bir hafif HTML sayfası döner ve `/openapi.json` dosyasını okur. İstemci tarafında Swagger UI veya Scalar kullanılabilir. Varsayılan olarak dış bağımlılık olmadan gömülü tek dosya tercih edilir.
+`/docs` serves a single self-hosted HTML page with no external CDN or UI dependency. It fetches `/openapi.json`, renders endpoints grouped by tag, displays schemas, and includes a built-in request sender for live testing.
 
-## Dizin yapısı (planlanan)
+## Directory layout
 
 ```text
 iyi-tarif/
 ├── src/
-│   ├── tarif.iyi
-│   ├── spec.iyi
-│   ├── schema.iyi
-│   ├── exporter.iyi
-│   └── adapters/
-│       ├── iyi_web.iyi
-│       └── kurt.iyi
+│   └── tarif.iyi
 ├── docs/
 │   ├── architecture.md
 │   └── syntax.md
-└── README.md
+├── main.iyi
+├── serve.iyi
+├── iyi.mod
+├── README.md
+└── README.tr.md
 ```
 
-## Kısıtlar ve hedefler
+## Goals
 
-- Handler koduna dokunulmaz, çalışma zamanında ekstra yük yaratılmaz.
-- Şema üretimi deterministiktir; aynı kod her zaman aynı `openapi.json` çıktısını verir.
-- Hatalı veya eksik bildirimler `Tarif check` ile erkenden yakalanır.
+- Zero changes to existing handler bodies and no runtime overhead.
+- Deterministic output: the same declarations always produce the same `openapi.json`.
+- Missing or broken declarations caught early once `Tarif check` is added.
