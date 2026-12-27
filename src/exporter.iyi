@@ -10,10 +10,25 @@ module Tarif
         method_key = route.method.downcase
 
         operation = {
-          "summary"   => route.doc,
-          "tags"      => [route.tag],
-          "responses" => build_responses(route),
+          "summary"   => JSON::Any.new(route.doc),
+          "tags"      => JSON.parse([route.tag].to_json),
+          "responses" => JSON.parse(build_responses(route).to_json),
         }
+
+        unless route.params.empty?
+          operation["parameters"] = JSON.parse(build_parameters(route).to_json)
+        end
+
+        if body_type = route.body
+          operation["requestBody"] = JSON.parse({
+            "required" => true,
+            "content"  => {
+              "application/json" => {
+                "schema" => SchemaRegistry.map_type(body_type),
+              },
+            },
+          }.to_json)
+        end
 
         unless paths.has_key?(path_key)
           paths[path_key] = {} of String => JSON::Any
@@ -44,10 +59,31 @@ module Tarif
       doc.to_pretty_json
     end
 
+    private def self.build_parameters(route : RouteDoc)
+      route.params.map do |param|
+        {
+          "name"     => param.name,
+          "in"       => param.location,
+          "required" => param.required,
+          "schema"   => SchemaRegistry.map_type(param.type_name),
+        }
+      end
+    end
+
     private def self.build_responses(route : RouteDoc)
-      responses = {} of String => Hash(String, String)
+      responses = {} of String => JSON::Any
       route.status.each do |code|
-        responses[code.to_s] = {"description" => status_text(code)}
+        entry = {"description" => JSON::Any.new(status_text(code))}
+        if code >= 200 && code < 300
+          if res_type = route.res
+            entry["content"] = JSON.parse({
+              "application/json" => {
+                "schema" => SchemaRegistry.map_type(res_type),
+              },
+            }.to_json)
+          end
+        end
+        responses[code.to_s] = JSON.parse(entry.to_json)
       end
       responses
     end

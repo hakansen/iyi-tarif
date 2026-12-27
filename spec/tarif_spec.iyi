@@ -20,9 +20,22 @@ Tarif.register(Tarif::RouteDoc.new(
   status: [200, 404]
 ))
 
+Tarif.register(Tarif::RouteDoc.new(
+  method: "POST",
+  path: "/items",
+  doc: "Kayıt oluşturur",
+  tag: "items",
+  body: "Item",
+  res: "Item",
+  status: [201, 400]
+))
+
 json = Tarif.to_json
 assert_eq(json.includes?("\"openapi\": \"3.1.0\""), true, "OpenAPI sürümü 3.1.0 olmalı")
 assert_eq(json.includes?("/items/{id}"), true, "Yol parametresi OpenAPI formatına çevrilmeli")
+assert_eq(json.includes?("\"parameters\""), true, "Parametre listesi çıktıda yer almalı")
+assert_eq(json.includes?("\"requestBody\""), true, "İstek gövdesi çıktıda yer almalı")
+assert_eq(json.includes?("#/components/schemas/Item"), true, "Şema referansı çıktıda yer almalı")
 assert_eq(json.includes?("Test API"), true, "API başlığı çıktıda yer almalı")
 assert_eq(json.includes?("\"Item\""), true, "Şema bileşenlerde yer almalı")
 
