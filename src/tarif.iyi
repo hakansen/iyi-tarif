@@ -222,18 +222,76 @@ pub class ApiDoc
   end
 
   pub def ui_html(spec_path : String = "/openapi.json") : String
-    "<!doctype html>\n" \
-    "<html lang=\"en\">\n" \
-    "<head>\n" \
-    "  <meta charset=\"utf-8\" />\n" \
-    "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n" \
-    "  <title>#{@info.title}</title>\n" \
-    "</head>\n" \
-    "<body>\n" \
-    "  <script id=\"api-reference\" data-url=\"#{spec_path}\"></script>\n" \
-    "  <script src=\"https://cdn.jsdelivr.net/npm/@scalar/api-reference\"></script>\n" \
-    "</body>\n" \
-    "</html>\n"
+    html = [] of String
+    html << "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\" />"
+    html << "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />"
+    html << "<title>#{@info.title} — Tarif</title>"
+    html << "<style>"
+    html << ":root{--bg:#f7f7f5;--surface:#ffffff;--line:#e4e4e0;--text:#18181b;--muted:#6b7280;--get:#0f766e;--post:#1d4ed8;--put:#b45309;--del:#b91c1c;--code:#f1f1ed;}"
+    html << "*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}"
+    html << "header{background:var(--surface);border-bottom:1px solid var(--line);padding:18px 28px;display:flex;align-items:baseline;justify-content:space-between;gap:16px;}"
+    html << "header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;}header .meta{color:var(--muted);font-size:13px;}"
+    html << "main{max-width:980px;margin:0 auto;padding:24px 28px 64px;}"
+    html << ".desc{color:var(--muted);margin:0 0 24px;}.tag{margin:24px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;}"
+    html << ".op{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden;}"
+    html << ".op-head{width:100%;background:none;border:0;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;color:inherit;font:inherit;}"
+    html << ".op-head:hover{background:#fafaf8;}"
+    html << ".m{font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;color:#fff;min-width:56px;text-align:center;text-transform:uppercase;}"
+    html << ".m-get{background:var(--get)}.m-post{background:var(--post)}.m-put{background:var(--put)}.m-delete{background:var(--del)}"
+    html << ".path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;}.sum{color:var(--muted);margin-left:auto;font-size:13px;}"
+    html << ".op-body{display:none;border-top:1px solid var(--line);padding:14px;background:#fcfcfa;}.op.open .op-body{display:block;}"
+    html << "h4{margin:12px 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}h4:first-child{margin-top:0;}"
+    html << "table{width:100%;border-collapse:collapse;font-size:13px;}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);}"
+    html << "pre,textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%;margin:4px 0 0;overflow:auto;}"
+    html << "input{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;width:180px;background:#fff;}"
+    html << ".btn{background:var(--text);color:#fff;border:0;border-radius:6px;padding:7px 14px;font:600 12px inherit;cursor:pointer;margin-top:10px;}.btn:hover{opacity:.88;}"
+    html << ".try-res{margin-top:10px;}"
+    html << "</style></head><body>"
+    html << "<header><div><h1 id=\"api-title\">#{@info.title}</h1></div><div class=\"meta\" id=\"api-meta\">Tarif</div></header>"
+    html << "<main><p class=\"desc\" id=\"api-desc\"></p><div id=\"endpoints\"></div><div id=\"schemas\"></div></main>"
+    html << "<script>"
+    html << "const SPEC_URL='#{spec_path}';"
+    html << "function esc(s){return String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}"
+    html << "function refName(r){return r?r.split('/').pop():'';}"
+    html << "function renderSchema(s,schemas){if(!s)return'';if(s.$ref){const n=refName(s.$ref);return schemas[n]?JSON.stringify(schemas[n],null,2):n;}return JSON.stringify(s,null,2);}"
+    html << "fetch(SPEC_URL).then(r=>r.json()).then(spec=>{"
+    html << "document.getElementById('api-title').textContent=spec.info.title;"
+    html << "document.getElementById('api-meta').textContent='v'+spec.info.version+' · OpenAPI '+spec.openapi+' · Tarif';"
+    html << "document.getElementById('api-desc').textContent=spec.info.description||'';"
+    html << "const schemas=(spec.components&&spec.components.schemas)||{};"
+    html << "const byTag={};"
+    html << "for(const [path,methods] of Object.entries(spec.paths||{})){"
+    html << "for(const [method,op] of Object.entries(methods)){"
+    html << "const tag=(op.tags&&op.tags[0])||'default';"
+    html << "(byTag[tag]=byTag[tag]||[]).push({path,method,op});}}"
+    html << "const root=document.getElementById('endpoints');"
+    html << "for(const [tag,items] of Object.entries(byTag)){"
+    html << "const h=document.createElement('div');h.className='tag';h.textContent=tag;root.appendChild(h);"
+    html << "items.forEach(({path,method,op})=>{"
+    html << "const el=document.createElement('div');el.className='op';"
+    html << "const params=(op.parameters||[]);"
+    html << "const paramRows=params.map(p=>`<tr><td><code>${esc(p.name)}</code></td><td>${esc(p.in)}</td><td>${esc((p.schema&&p.schema.type)||'string')}</td><td><input data-param=\"${esc(p.name)}\" data-in=\"${esc(p.in)}\" placeholder=\"${p.required?'required':'optional'}\"></td></tr>`).join('');"
+    html << "const reqSchema=op.requestBody&&op.requestBody.content&&op.requestBody.content['application/json']&&op.requestBody.content['application/json'].schema;"
+    html << "const resHtml=Object.entries(op.responses||{}).map(([code,r])=>{const rs=r.content&&r.content['application/json']&&r.content['application/json'].schema;return `<div><strong>${esc(code)}</strong> ${esc(r.description)}${rs?`<pre>${esc(renderSchema(rs,schemas))}</pre>`:''}</div>`;}).join('');"
+    html << "el.innerHTML=`<button class=\"op-head\" type=\"button\"><span class=\"m m-${esc(method)}\">${esc(method)}</span><span class=\"path\">${esc(path)}</span><span class=\"sum\">${esc(op.summary||'')}</span></button>`+"
+    html << "`<div class=\"op-body\">`+"
+    html << "(params.length?`<h4>Parameters</h4><table><thead><tr><th>Name</th><th>In</th><th>Type</th><th>Value</th></tr></thead><tbody>${paramRows}</tbody></table>`:'')+"
+    html << "(reqSchema?`<h4>Request Body</h4><textarea rows=\"5\" data-body>${esc(renderSchema(reqSchema,schemas))}</textarea>`:'')+"
+    html << "`<h4>Responses</h4>${resHtml}<button class=\"btn\" type=\"button\" data-send>Send Request</button><div class=\"try-res\"></div></div>`;"
+    html << "el.querySelector('.op-head').onclick=()=>el.classList.toggle('open');"
+    html << "el.querySelector('[data-send]').onclick=async()=>{"
+    html << "let url=path;const qs=new URLSearchParams();"
+    html << "el.querySelectorAll('[data-param]').forEach(inp=>{const v=inp.value.trim();if(!v)return;if(inp.dataset.in==='path')url=url.replace('{'+inp.dataset.param+'}',encodeURIComponent(v));else if(inp.dataset.in==='query')qs.set(inp.dataset.param,v);});"
+    html << "if(qs.toString())url+='?'+qs.toString();"
+    html << "const opts={method:method.toUpperCase(),headers:{}};"
+    html << "const bodyEl=el.querySelector('[data-body]');if(bodyEl&&bodyEl.value.trim()){opts.headers['Content-Type']='application/json';opts.body=bodyEl.value;}"
+    html << "const out=el.querySelector('.try-res');out.innerHTML='<pre>Loading...</pre>';"
+    html << "try{const res=await fetch(url,opts);const text=await res.text();out.innerHTML=`<pre>${res.status} ${esc(res.statusText)}\\n\\n${esc(text)}</pre>`;}catch(e){out.innerHTML=`<pre>${esc(e.message)}</pre>`;}};"
+    html << "root.appendChild(el);});}"
+    html << "const sc=document.getElementById('schemas');const names=Object.keys(schemas);"
+    html << "if(names.length){sc.innerHTML='<div class=\"tag\">Schemas</div>'+names.map(n=>`<div class=\"op\"><div class=\"op-head\" style=\"cursor:default\"><span class=\"path\">${esc(n)}</span></div><div style=\"padding:0 14px 14px\"><pre>${esc(JSON.stringify(schemas[n],null,2))}</pre></div></div>`).join('');}"
+    html << "});</script></body></html>"
+    html.join("\n")
   end
 
   private def write_type_map(b : Builder, m : Hash(String, String)) : Nil
