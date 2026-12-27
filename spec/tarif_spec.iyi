@@ -1,46 +1,42 @@
-require "../src/tarif"
+import src/tarif
 
-# Temel birim testleri (assert tabanlı)
 def assert_eq(actual, expected, msg : String)
   if actual != expected
-    raise "Hata: #{msg} (beklenen: #{expected}, gelen: #{actual})"
+    raise "Assertion failed: #{msg} (expected: #{expected}, got: #{actual})"
   end
 end
 
-Tarif.reset
-Tarif.info(title: "Test API", version: "1.0.0")
-Tarif.schema("Item", {"id" => "Int64", "title" => "String"})
-Tarif.register(Tarif::RouteDoc.new(
+doc = ApiDoc.new(title: "Test API", version: "1.0.0")
+doc.schema("Item", {"id" => "Int64", "title" => "String"})
+doc.route(
   method: "GET",
   path: "/items/:id",
-  doc: "Kayıt getirir",
+  doc: "Get an item by id",
   tag: "items",
-  params: [Tarif::ParamDoc.new("id", "path", "Int64", true)],
+  params: [ParamDoc.new("id", "path", "Int64", true)],
   res: "Item",
   status: [200, 404]
-))
-
-Tarif.register(Tarif::RouteDoc.new(
+)
+doc.route(
   method: "POST",
   path: "/items",
-  doc: "Kayıt oluşturur",
+  doc: "Create an item",
   tag: "items",
   body: "Item",
   res: "Item",
   status: [201, 400]
-))
+)
 
-json = Tarif.to_json
-assert_eq(json.includes?("\"openapi\": \"3.1.0\""), true, "OpenAPI sürümü 3.1.0 olmalı")
-assert_eq(json.includes?("/items/{id}"), true, "Yol parametresi OpenAPI formatına çevrilmeli")
-assert_eq(json.includes?("\"parameters\""), true, "Parametre listesi çıktıda yer almalı")
-assert_eq(json.includes?("\"requestBody\""), true, "İstek gövdesi çıktıda yer almalı")
-assert_eq(json.includes?("#/components/schemas/Item"), true, "Şema referansı çıktıda yer almalı")
-assert_eq(json.includes?("Test API"), true, "API başlığı çıktıda yer almalı")
-assert_eq(json.includes?("\"Item\""), true, "Şema bileşenlerde yer almalı")
+json = doc.to_json
+assert_eq(json.includes?("\"openapi\": \"3.1.0\""), true, "OpenAPI version should be 3.1.0")
+assert_eq(json.includes?("/items/{id}"), true, "path param should use OpenAPI braces")
+assert_eq(json.includes?("\"parameters\""), true, "parameters should be emitted")
+assert_eq(json.includes?("\"requestBody\""), true, "requestBody should be emitted")
+assert_eq(json.includes?("#/components/schemas/Item"), true, "schema ref should be emitted")
+assert_eq(json.includes?("Test API"), true, "API title should be present")
 
-paths = Tarif.mount_paths("/docs")
-assert_eq(paths[:docs], "/docs", "Docs yolu eşleşmeli")
-assert_eq(paths[:spec], "/openapi.json", "Spec yolu eşleşmeli")
+html = doc.ui_html("/openapi.json")
+assert_eq(html.includes?("scalar"), false, "UI must not depend on Scalar")
+assert_eq(html.includes?("bearer-token"), true, "UI should include Bearer auth input")
 
-puts "Tum testler gecti."
+puts "All tests passed."
