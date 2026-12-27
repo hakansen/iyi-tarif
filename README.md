@@ -1,46 +1,83 @@
 # Tarif
 
-OpenAPI 3.1 documentation and interactive test UI for `iyi`.
+OpenAPI 3.1 documentation and built-in interactive test UI for `iyi`.
 
-Following `iyi`'s declaration-first design, Tarif does not inspect handler bodies. It reads route and type declarations, generates `openapi.json`, and serves an interactive docs page at `/docs`.
+Following `iyi`'s declaration-first design, Tarif does not read handler bodies. It builds `openapi.json` from route and schema declarations and serves a self-hosted `/docs` page with no external CDN or UI dependency.
 
-## Approach
+## Current status
 
-- Minimal syntax: no duplicate definitions of existing routes or structs.
-- Body-independent: reads declarations only.
-- Standard output: OpenAPI 3.1 JSON / YAML.
-- Single-call setup: mounts into an app with one line.
+In the current prototype (`v0.1`), schemas and routes are registered explicitly via `ApiDoc` (`doc.schema(...)`, `doc.route(...)`). Automatic extraction from `iyi-web` / `kurt` route definitions and a CLI scanner (`Tarif export`, `Tarif check`) are planned next.
 
-## Usage
+## Install from GitHub
+
+Add Tarif to your `iyi.mod`:
+
+```text
+require github.com/hakansen/iyi-tarif
+```
+
+Or clone it locally while the repo is private:
+
+```sh
+git clone https://github.com/hakansen/iyi-tarif.git
+```
+
+## Quick start (new project)
+
+1. Run `iyi init` to create `iyi.mod` and your entry file.
+2. Copy or import `src/tarif.iyi`.
+3. Define your API metadata, schemas, and routes, then serve `/docs` and `/openapi.json`:
 
 ```crystal
-require "tarif"
+import std/http::{Server, Response}
+import std/socket::{IyiSocket}
+import src/tarif
 
-Tarif.info(title: "Users API", version: "0.1.0")
-Tarif.mount(app, path: "/docs")
+doc = ApiDoc.new(title: "My API", version: "0.1.0", description: "My service")
 
-get "/users/:id",
-  doc: "Get a user by id",
-  params: {id: Int64},
-  res: User,
-  status: [200, 404] do |ctx|
-  # handler body
+doc.schema("HealthStatus", {"ok" => "Bool"})
+doc.route(method: "GET", path: "/health", doc: "Health check", tag: "system", res: "HealthStatus", status: [200])
+
+html = doc.ui_html("/openapi.json")
+spec_json = doc.to_json
+
+listener = IyiSocket.listen("127.0.0.1", 8080)
+Server.serve(listener) do |req|
+  case req.path
+  when "/docs"
+    Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"})
+  when "/openapi.json"
+    Response.new(200, spec_json, {"Content-Type" => "application/json; charset=utf-8"})
+  when "/health"
+    Response.new(200, "{\"ok\":true}", {"Content-Type" => "application/json; charset=utf-8"})
+  else
+    Response.new(404, "Not Found", {"Content-Type" => "text/plain"})
+  end
 end
 ```
 
-When the app runs:
-
-- `/openapi.json` — OpenAPI 3.1 schema
-- `/docs` — interactive documentation and test UI
-
-Tarif also works standalone without `iyi-web` or `kurt`. See [examples/users_api.iyi](examples/users_api.iyi).
-
-## CLI
+4. Run it:
 
 ```sh
-Tarif export --out openapi.json
-Tarif export --format yaml --out openapi.yaml
-Tarif check
+iyi run serve.iyi
+```
+
+Open `http://127.0.0.1:8080/docs`.
+
+## Adding to an existing project
+
+1. Import `src/tarif` in your server entry file.
+2. Create one `ApiDoc` instance and declare your existing routes and request/response schemas.
+3. Precompute `html = doc.ui_html("/openapi.json")` and `spec_json = doc.to_json` before `Server.serve` (keeps the handler thread-safe across all workers).
+4. Add two routes to your existing request handler: `/docs` and `/openapi.json`.
+
+Tarif does not modify your existing handlers or runtime behavior.
+
+## Run the included example
+
+```sh
+iyi run main.iyi     # prints OpenAPI 3.1 JSON
+iyi run serve.iyi    # starts live sample API + /docs on http://127.0.0.1:8080/docs
 ```
 
 ## Docs
@@ -48,10 +85,6 @@ Tarif check
 - [Architecture](docs/architecture.md)
 - [Syntax](docs/syntax.md)
 - [Türkçe README](README.tr.md)
-
-## Status
-
-Early skeleton and design stage. `iyi-web` and `kurt` adapters are planned.
 
 ## License
 
