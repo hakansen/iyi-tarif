@@ -13,8 +13,10 @@
       --text: #18181b;
       --muted: #5f6368;
       --accent: #0f766e;
+      --accent-soft: #e6f4f1;
       --code-bg: #141619;
       --code-fg: #e5e7eb;
+      --code-line: #262a30;
     }
     * { box-sizing: border-box; }
     body {
@@ -24,10 +26,14 @@
       font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     a { color: inherit; text-decoration: none; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
     header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
       border-bottom: 1px solid var(--line);
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
     }
     .nav {
       height: 58px;
@@ -40,45 +46,106 @@
     .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); display: inline-block; }
     .links { display: flex; align-items: center; gap: 20px; font-size: 14px; color: var(--muted); }
     .links a:hover { color: var(--text); }
-    .hero { padding: 72px 0 48px; }
+    .hero { padding: 64px 0 40px; }
     .hero h1 {
       margin: 0 0 14px;
-      font-size: clamp(32px, 5vw, 48px);
-      line-height: 1.1;
+      font-size: clamp(32px, 5vw, 50px);
+      line-height: 1.08;
       letter-spacing: -0.03em;
       max-width: 18ch;
     }
     .hero p {
-      margin: 0 0 28px;
+      margin: 0 0 26px;
       color: var(--muted);
       font-size: 17px;
-      max-width: 56ch;
+      max-width: 58ch;
     }
     .actions { display: flex; gap: 12px; flex-wrap: wrap; }
     .btn {
-      display: inline-block;
-      padding: 10px 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
       border-radius: 7px;
       font-size: 14px;
       font-weight: 600;
       border: 1px solid var(--line);
       background: var(--surface);
+      cursor: pointer;
     }
+    .btn svg { width: 16px; height: 16px; }
     .btn-primary {
       background: var(--text);
       color: #fff;
       border-color: var(--text);
     }
     .btn:hover { opacity: 0.9; }
-    pre {
-      margin: 36px 0 0;
+    .code-wrap {
+      position: relative;
+      margin-top: 20px;
       background: var(--code-bg);
-      color: var(--code-fg);
       border-radius: 10px;
-      padding: 20px;
-      overflow-x: auto;
-      font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--code-line);
+      overflow: hidden;
     }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--code-line);
+      color: #9ca3af;
+      font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #1f242b;
+      color: #d1d5db;
+      border: 1px solid #30363d;
+      border-radius: 5px;
+      padding: 3px 9px;
+      font: 11px inherit;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; border-color: #4b5563; }
+    .copy-btn svg { width: 12px; height: 12px; }
+    pre {
+      margin: 0;
+      color: var(--code-fg);
+      padding: 18px 20px;
+      overflow-x: auto;
+      font: 13px/1.62 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .tk-kw { color: #7dd3fc; }
+    .tk-str { color: #86efac; }
+    .tk-num { color: #fcd34d; }
+    .tk-type { color: #c4b5fd; }
+    .tk-cmt { color: #6b7280; font-style: italic; }
+    .tk-key { color: #5eead4; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 32px;
+    }
+    .tab {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 12px;
+      font: 600 13px inherit;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
     .grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -91,20 +158,36 @@
       border-radius: 10px;
       padding: 20px;
     }
+    .ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .ico svg { width: 18px; height: 18px; }
     .card h3 { margin: 0 0 6px; font-size: 15px; }
     .card p { margin: 0; color: var(--muted); font-size: 14px; }
     .section { padding: 36px 0; border-top: 1px solid var(--line); }
-    .section h2 { margin: 0 0 12px; font-size: 22px; letter-spacing: -0.02em; }
-    .section p { color: var(--muted); max-width: 62ch; }
+    .section h2 { margin: 0 0 10px; font-size: 22px; letter-spacing: -0.02em; }
+    .section p { color: var(--muted); max-width: 62ch; margin: 0 0 12px; }
     .eco { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
     .eco a {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 7px;
-      padding: 8px 14px;
+      padding: 9px 14px;
       font-size: 13px;
       color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
+    .eco a:hover { border-color: #c9c9c2; }
     .eco a strong { color: var(--text); }
     footer {
       border-top: 1px solid var(--line);
@@ -118,7 +201,7 @@
     }
     @media (max-width: 760px) {
       .grid { grid-template-columns: 1fr; }
-      .hero { padding: 48px 0 32px; }
+      .hero { padding: 44px 0 28px; }
       .links { gap: 12px; font-size: 13px; }
     }
   </style>
@@ -128,6 +211,7 @@
     <div class="wrap nav">
       <a class="brand" href="/"><span class="dot"></span>tarif</a>
       <nav class="links">
+        <a href="#examples">Examples</a>
         <a href="#features">Features</a>
         <a href="#install">Install</a>
         <a href="https://github.com/hakansen/iyi-tarif">GitHub</a>
@@ -142,10 +226,30 @@
         Tarif generates OpenAPI 3.1 JSON from route and schema declarations and serves a self-hosted interactive docs UI with zero external dependencies.
       </p>
       <div class="actions">
-        <a class="btn btn-primary" href="#install">Get started</a>
-        <a class="btn" href="https://github.com/hakansen/iyi-tarif">View on GitHub</a>
+        <a class="btn btn-primary" href="#install">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Get started
+        </a>
+        <a class="btn" href="https://github.com/hakansen/iyi-tarif">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          View on GitHub
+        </a>
       </div>
-      <pre><code>import std/http::{Server, Response}
+
+      <div id="examples">
+        <div class="tabs">
+          <button class="tab active" type="button" data-tab="setup">Setup &amp; Server</button>
+          <button class="tab" type="button" data-tab="routes">Auth &amp; Routes</button>
+          <button class="tab" type="button" data-tab="output">OpenAPI Output</button>
+        </div>
+
+        <div class="tab-panel active" data-panel="setup">
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>serve.iyi</span>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
+            </div>
+            <pre><code data-lang="iyi">import std/http::{Server, Response}
 import std/socket::{IyiSocket}
 import src/tarif
 
@@ -160,6 +264,7 @@ doc.route(
   status: [200]
 )
 
+# Precompute immutable strings for thread-safe serving
 html = doc.ui_html("/openapi.json")
 spec = doc.to_json
 
@@ -171,30 +276,118 @@ Server.serve(listener) do |req|
   else                      Response.new(404, "Not Found", {"Content-Type" => "text/plain"})
   end
 end</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="routes">
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>routes.iyi</span>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
+            </div>
+            <pre><code data-lang="iyi">doc.schema("LoginRequest", {
+  "email"    => "String",
+  "password" => "String",
+})
+
+doc.schema("User", {
+  "id"    => "Int64",
+  "name"  => "String",
+  "email" => "String",
+})
+
+doc.route(
+  method: "POST",
+  path: "/auth/login",
+  doc: "Authenticate and get a Bearer token",
+  tag: "auth",
+  body: "LoginRequest",
+  res: "TokenResponse",
+  status: [200, 401]
+)
+
+doc.route(
+  method: "GET",
+  path: "/users/:id",
+  doc: "Get a user by id",
+  tag: "users",
+  params: [ParamDoc.new("id", "path", "Int64", true)],
+  res: "User",
+  status: [200, 404]
+)</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="output">
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>openapi.json</span>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
+            </div>
+            <pre><code data-lang="json">{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Users API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/users/{id}": {
+      "get": {
+        "summary": "Get a user by id",
+        "tags": ["users"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "OK" },
+          "404": { "description": "Not Found" }
+        }
+      }
+    }
+  }
+}</code></pre>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="grid" id="features">
       <div class="card">
+        <div class="ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
         <h3>Declaration-first</h3>
         <p>Matches iyi's rule: never inspects handler bodies. Reads only route and schema declarations.</p>
       </div>
       <div class="card">
-        <h3>No external UI</h3>
-        <p>Ships a built-in 3-panel docs page with an automatic sidebar index, Ctrl+K search, Try drawer, JSON/XML formatting, and copy buttons.</p>
+        <div class="ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="16" y1="3" x2="16" y2="21"/></svg>
+        </div>
+        <h3>Built-in 3-panel UI</h3>
+        <p>Self-hosted docs page with an automatic sidebar index, Ctrl+K search, Try drawer, syntax highlighting, and copy buttons.</p>
       </div>
       <div class="card">
+        <div class="ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
         <h3>Auth &amp; formats</h3>
         <p>Test endpoints with Bearer, Basic, or API Key auth, and switch between JSON, XML, and plain text requests.</p>
       </div>
     </section>
 
     <section class="section" id="install">
-      <h2>Install</h2>
+      <h2>Install &amp; run</h2>
       <p>Clone the repository and run the included live demo:</p>
-      <pre><code>git clone https://github.com/hakansen/iyi-tarif.git
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>shell</span>
+          <button class="copy-btn" type="button" data-copy>Copy</button>
+        </div>
+        <pre><code data-lang="sh">git clone https://github.com/hakansen/iyi-tarif.git
 cd iyi-tarif
 iyi run serve.iyi</code></pre>
-      <p>Open <strong>http://127.0.0.1:8080/docs</strong> to browse the spec and send live requests.</p>
+      </div>
+      <p style="margin-top:12px;">Open <strong>http://127.0.0.1:8080/docs</strong> to browse the spec and send live requests.</p>
     </section>
 
     <section class="section">
@@ -212,5 +405,56 @@ iyi run serve.iyi</code></pre>
     <span>tarif.svsr.net · MIT License</span>
     <span><a href="https://github.com/hakansen/iyi-tarif">github.com/hakansen/iyi-tarif</a></span>
   </footer>
+
+  <script>
+    function esc(s) {
+      return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    }
+    function highlightIyi(code) {
+      return code.split('\n').map(line => {
+        if (/^\s*#/.test(line)) return `<span class="tk-cmt">${esc(line)}</span>`;
+        let h = esc(line);
+        h = h.replace(/("(?:\\.|[^"\\])*")/g, '<span class="tk-str">$1</span>');
+        h = h.replace(/\b(import|do|end|case|when|then|else|if|def|pub|struct|class)\b/g, '<span class="tk-kw">$1</span>');
+        h = h.replace(/\b(ApiDoc|ParamDoc|Server|Response|IyiSocket|String|Bool|Int32|Int64)\b/g, '<span class="tk-type">$1</span>');
+        h = h.replace(/\b(\d+)\b/g, '<span class="tk-num">$1</span>');
+        return h;
+      }).join('\n');
+    }
+    function highlightJson(code) {
+      return esc(code).replace(/("(?:\\.|[^"\\])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?)/g, m => {
+        if (m.startsWith('"')) return m.endsWith(':') ? `<span class="tk-key">${m}</span>` : `<span class="tk-str">${m}</span>`;
+        if (/^(true|false|null)$/.test(m)) return `<span class="tk-kw">${m}</span>`;
+        return `<span class="tk-num">${m}</span>`;
+      });
+    }
+    document.querySelectorAll('code[data-lang]').forEach(el => {
+      const lang = el.dataset.lang;
+      const raw = el.textContent;
+      if (lang === 'iyi') el.innerHTML = highlightIyi(raw);
+      else if (lang === 'json') el.innerHTML = highlightJson(raw);
+      else if (lang === 'sh') el.innerHTML = esc(raw).replace(/^(git|cd|iyi)\b/gm, '<span class="tk-kw">$1</span>');
+    });
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.onclick = () => {
+        const t = btn.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('active', p.dataset.panel === t));
+      };
+    });
+
+    document.querySelectorAll('[data-copy]').forEach(btn => {
+      btn.onclick = () => {
+        const code = btn.closest('.code-wrap').querySelector('pre code');
+        if (!code) return;
+        navigator.clipboard.writeText(code.textContent).then(() => {
+          const old = btn.textContent;
+          btn.textContent = 'Copied';
+          setTimeout(() => btn.textContent = old, 1200);
+        });
+      };
+    });
+  </script>
 </body>
 </html>
