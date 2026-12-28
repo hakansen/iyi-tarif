@@ -1,192 +1,320 @@
-import std/http::{Server, Response}
+import std/http::{Server, Request, Response}
+import std/json::{JSON, Any, serializable}
+import std/router::{Router}
 import std/socket::{IyiSocket}
-import std/json::{JSON}
+import std/uri::{Params}
 import src/tarif
 
+# A small recipe API. Everything lives in memory and starts over on restart.
+
+struct Ingredient
+  getter name : String
+  getter amount : Float64
+  getter unit : String?
+  derive serializable
+
+  def initialize(@name : String, @amount : Float64, @unit : String? = nil)
+  end
+end
+
+struct Recipe
+  getter id : Int64
+  getter title : String
+  getter minutes : Int32
+  getter servings : Int32
+  getter tags : Array(String)
+  getter ingredients : Array(Ingredient)
+  getter note : String?
+  derive serializable
+
+  def initialize(@id : Int64, @title : String, @minutes : Int32, @servings : Int32, @tags : Array(String), @ingredients : Array(Ingredient), @note : String? = nil)
+  end
+
+  def scaled(to : Int32) : Recipe
+    items = ingredients.map { |i| Ingredient.new(i.name, (i.amount * to / servings * 100).round / 100, i.unit) }
+    Recipe.new(id, title, minutes, to, tags, items, note)
+  end
+end
+
 doc = ApiDoc.new(
-  title: "Users API",
-  version: "0.1.0",
-  description: "Live API demo documented with Tarif. Call POST /auth/login to get a Bearer token."
+  title: "Recipe API",
+  version: "0.2.0",
+  description: "Turkish home recipes, scaled to the number of people at the table. Reading is open. To add or delete a recipe, log in as admin@example.com with the password secret, then paste the token into Authorization."
 )
 
-doc.schema("LoginRequest", {
-  "email"    => "String",
-  "password" => "String",
+doc.schema("Ingredient", {
+  "name"   => "String",
+  "amount" => "Float64",
+  "unit"   => "String?",
 })
-
-doc.schema("TokenResponse", {
-  "token" => "String",
+doc.schema("Recipe", {
+  "id"          => "Int64",
+  "title"       => "String",
+  "minutes"     => "Int32",
+  "servings"    => "Int32",
+  "tags"        => "Array(String)",
+  "ingredients" => "Array(Ingredient)",
+  "note"        => "String?",
 })
-
-doc.schema("User", {
-  "id"    => "Int64",
-  "name"  => "String",
-  "email" => "String",
+doc.schema("NewRecipe", {
+  "title"       => "String",
+  "minutes"     => "Int32",
+  "servings"    => "Int32",
+  "tags"        => "Array(String)",
+  "ingredients" => "Array(Ingredient)",
+  "note"        => "String?",
 })
-
-doc.schema("CreateUserRequest", {
-  "name"  => "String",
-  "email" => "String",
-})
-
-doc.schema("HealthStatus", {
-  "ok" => "Bool",
-})
+doc.schema("LoginRequest", {"email" => "String", "password" => "String"})
+doc.schema("TokenResponse", {"token" => "String"})
+doc.schema("User", {"name" => "String", "email" => "String"})
+doc.schema("HealthStatus", {"ok" => "Bool"})
 
 doc.route(
   method: "GET",
-  path: "/health",
-  doc: "Service health status",
-  tag: "system",
-  res: "HealthStatus",
-  status: [200]
+  path: "/recipes",
+  doc: "List recipes",
+  tag: "Recipes",
+  params: [
+    ParamDoc.new("tag", "query", "String", false),
+    ParamDoc.new("max_minutes", "query", "Int32", false),
+  ],
+  res: "Array(Recipe)",
+  status: [200, 400]
 )
-
+doc.route(
+  method: "GET",
+  path: "/recipes/:id",
+  doc: "Get a recipe, scaled to a number of servings",
+  tag: "Recipes",
+  params: [
+    ParamDoc.new("id", "path", "Int64"),
+    ParamDoc.new("servings", "query", "Int32", false),
+  ],
+  res: "Recipe",
+  status: [200, 400, 404]
+)
+doc.route(
+  method: "POST",
+  path: "/recipes",
+  doc: "Add a recipe (needs a token)",
+  tag: "Recipes",
+  body: "NewRecipe",
+  res: "Recipe",
+  status: [201, 400, 401]
+)
+doc.route(
+  method: "DELETE",
+  path: "/recipes/:id",
+  doc: "Delete a recipe (needs a token)",
+  tag: "Recipes",
+  params: [ParamDoc.new("id", "path", "Int64")],
+  status: [204, 401, 404]
+)
+doc.route(
+  method: "GET",
+  path: "/tags",
+  doc: "Count the recipes under each tag",
+  tag: "Recipes",
+  res: "Hash(String, Int32)"
+)
 doc.route(
   method: "POST",
   path: "/auth/login",
-  doc: "Authenticate and get a Bearer token (demo: admin@example.com / secret)",
-  tag: "auth",
+  doc: "Log in and get a token",
+  tag: "Account",
   body: "LoginRequest",
   res: "TokenResponse",
   status: [200, 401]
 )
-
 doc.route(
   method: "GET",
   path: "/me",
-  doc: "Get current authenticated user (requires Bearer token)",
-  tag: "auth",
+  doc: "Show who the token belongs to",
+  tag: "Account",
   res: "User",
   status: [200, 401]
 )
-
 doc.route(
   method: "GET",
-  path: "/users",
-  doc: "List users",
-  tag: "users",
-  res: "Array(User)",
-  status: [200]
-)
-
-doc.route(
-  method: "GET",
-  path: "/users/:id",
-  doc: "Get a user by id",
-  tag: "users",
-  params: [
-    ParamDoc.new("id", "path", "Int64", true),
-  ],
-  res: "User",
-  status: [200, 404]
-)
-
-doc.route(
-  method: "POST",
-  path: "/users",
-  doc: "Create a new user (requires Bearer token)",
-  tag: "users",
-  body: "CreateUserRequest",
-  res: "User",
-  status: [201, 400, 401]
+  path: "/health",
+  doc: "Check that the service is up",
+  tag: "System",
+  res: "HealthStatus"
 )
 
 html = doc.ui_html("/openapi.json")
 spec_json = doc.to_json
 
-# Real in-memory state (demo runs on workers: 1)
-users = [
-  {"id" => "1", "name" => "Ali Yilmaz", "email" => "ali@example.com"},
-  {"id" => "2", "name" => "Ayse Demir", "email" => "ayse@example.com"},
+recipes = [
+  Recipe.new(1_i64, "Mercimek çorbası", 35, 4, ["soup", "vegetarian"], [
+    Ingredient.new("red lentils", 200.0, "g"),
+    Ingredient.new("onion", 1.0),
+    Ingredient.new("water", 1.5, "l"),
+    Ingredient.new("dried mint", 1.0, "tsp"),
+  ], "Serve with lemon."),
+  Recipe.new(2_i64, "Menemen", 20, 2, ["breakfast", "vegetarian"], [
+    Ingredient.new("eggs", 4.0),
+    Ingredient.new("tomatoes", 3.0),
+    Ingredient.new("green peppers", 2.0),
+  ], "Onion or no onion is up to you."),
+  Recipe.new(3_i64, "Karnıyarık", 70, 4, ["main"], [
+    Ingredient.new("aubergines", 4.0),
+    Ingredient.new("minced beef", 250.0, "g"),
+    Ingredient.new("tomatoes", 2.0),
+  ]),
+  Recipe.new(4_i64, "Sütlaç", 50, 6, ["dessert", "vegetarian"], [
+    Ingredient.new("milk", 1.0, "l"),
+    Ingredient.new("rice", 100.0, "g"),
+    Ingredient.new("sugar", 150.0, "g"),
+  ]),
 ]
-next_id = 3
-active_token = ""
+next_id = 5_i64
 
-def user_json(u : Hash(String, String)) : String
-  "{\"id\":#{u["id"]},\"name\":\"#{u["name"]}\",\"email\":\"#{u["email"]}\"}"
-end
-
-def json_str(parsed, key : String) : String
-  if parsed
-    if val = parsed[key]?
-      return val.as_s? || ""
-    end
-  end
-  ""
-end
+TOKEN = "tok_demo_9f8a7b6c"
 
 def json_res(code : Int32, body : String) : Response
   Response.new(code, body, {"Content-Type" => "application/json; charset=utf-8"})
 end
 
-listener = IyiSocket.listen("127.0.0.1", 8080)
-puts "Tarif live demo running at http://127.0.0.1:8080/docs"
-Server.serve(listener, workers: 1) do |req|
-  auth = req.headers["Authorization"]? || ""
-  authed = !active_token.empty? && auth == "Bearer #{active_token}"
+def error_res(code : Int32, message : String) : Response
+  json_res(code, JSON.build { |b| b.object { b.field("error", message) } })
+end
 
-  case req.path
-  when "/"
-    json_res(200, "{\"service\":\"Users API\",\"docs\":\"/docs\",\"openapi\":\"/openapi.json\"}")
-  when "/docs"
-    Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"})
-  when "/openapi.json"
-    json_res(200, spec_json)
-  when "/health"
-    json_res(200, "{\"ok\":true}")
-  when "/auth/login"
-    if req.method != "POST"
-      json_res(405, "{\"error\":\"Method not allowed\"}")
-    else
-      raw = req.body
-      parsed = JSON.parse?(raw)
-      if json_str(parsed, "email") == "admin@example.com" && json_str(parsed, "password") == "secret"
-        active_token = "tok_demo_9f8a7b6c"
-        json_res(200, "{\"token\":\"#{active_token}\"}")
-      else
-        json_res(401, "{\"error\":\"Invalid credentials. Use admin@example.com / secret\"}")
-      end
-    end
-  when "/me"
-    if authed
-      json_res(200, user_json(users[0]))
-    else
-      json_res(401, "{\"error\":\"Unauthorized. Call POST /auth/login first and paste the token in Bearer.\"}")
-    end
-  when "/users"
-    if req.method == "POST"
-      if !authed
-        json_res(401, "{\"error\":\"Unauthorized. Bearer token required to create a user.\"}")
-      else
-        raw = req.body
-        parsed = JSON.parse?(raw)
-        name = json_str(parsed, "name")
-        email = json_str(parsed, "email")
-        if name.empty? || email.empty?
-          json_res(400, "{\"error\":\"Both name and email are required\"}")
-        else
-          u = {"id" => next_id.to_s, "name" => name, "email" => email}
-          users << u
-          next_id += 1
-          json_res(201, user_json(u))
-        end
-      end
-    else
-      items = users.map { |u| user_json(u) }.join(",")
-      json_res(200, "[#{items}]")
-    end
+def authed?(req : Request) : Bool
+  parts = (req.header("Authorization") || "").split(' ')
+  parts.size == 2 && parts[0].downcase == "bearer" && parts[1] == TOKEN
+end
+
+# A key's value, or JSON null where the key is missing.
+def field_of(body : Any, key : String) : Any
+  body[key]? || JSON.parse("null")
+end
+
+def text_of(body : Any, key : String) : String
+  (field_of(body, key).as_s? || "").strip
+end
+
+def count_of(body : Any, key : String) : Int32
+  field_of(body, key).as_i? || 0
+end
+
+# The recipe in a request body, or the sentence saying what is wrong with it.
+def read_recipe(text : String, id : Int64) : Recipe | String
+  body = JSON.parse?(text)
+  return "The body must be a JSON object" unless body && body.as_h?
+  title = text_of(body, "title")
+  return "title is required" if title.empty?
+  minutes = count_of(body, "minutes")
+  servings = count_of(body, "servings")
+  return "minutes and servings must be whole numbers above 0" if minutes < 1 || servings < 1
+
+  tags = [] of String
+  (field_of(body, "tags").as_a? || [] of Any).each do |tag|
+    name = tag.as_s?
+    return "tags must be a list of strings" unless name
+    tags << name
+  end
+
+  ingredients = [] of Ingredient
+  (field_of(body, "ingredients").as_a? || [] of Any).each do |item|
+    name = item.as_h? ? text_of(item, "name") : ""
+    amount = item.as_h? ? field_of(item, "amount").as_f? : nil
+    return "each ingredient needs a name and an amount" if name.empty? || !amount
+    ingredients << Ingredient.new(name, amount, field_of(item, "unit").as_s?)
+  end
+  return "at least one ingredient is required" if ingredients.empty?
+
+  Recipe.new(id, title, minutes, servings, tags, ingredients, field_of(body, "note").as_s?)
+end
+
+router = Router.new
+
+router.handle("GET /{$}") { |req, params| Response.new(302, "", {"Location" => "/docs"}) }
+router.handle("GET /docs") { |req, params| Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"}) }
+router.handle("GET /openapi.json") { |req, params| json_res(200, spec_json) }
+router.handle("GET /health") { |req, params| json_res(200, %({"ok":true})) }
+
+router.handle("GET /recipes") do |req, params|
+  query = Params.parse(req.query || "")
+  found = recipes
+  if tag = query["tag"]?
+    found = found.select { |r| r.tags.includes?(tag) }
+  end
+  limit = query["max_minutes"]?
+  max = limit ? limit.to_i? : nil
+  if limit && !max
+    error_res(400, "max_minutes must be a whole number")
   else
-    if req.path.starts_with?("/users/")
-      id = req.path[7, req.path.size - 7]
-      found = users.find { |u| u["id"] == id }
-      if found
-        json_res(200, user_json(found))
-      else
-        json_res(404, "{\"error\":\"User not found\"}")
-      end
+    found = found.select { |r| r.minutes <= max } if max
+    json_res(200, JSON.to_json(found))
+  end
+end
+
+router.handle("GET /recipes/{id}") do |req, params|
+  recipe = recipes.find { |r| r.id.to_s == params["id"] }
+  asked = Params.parse(req.query || "")["servings"]?
+  servings = asked ? asked.to_i? || 0 : 0
+  if !recipe
+    error_res(404, "No recipe has this id")
+  elsif !asked
+    json_res(200, recipe.to_json)
+  elsif servings < 1 || servings > 100
+    error_res(400, "servings must be a whole number from 1 to 100")
+  else
+    json_res(200, recipe.scaled(servings).to_json)
+  end
+end
+
+router.handle("POST /recipes") do |req, params|
+  if !authed?(req)
+    error_res(401, "Log in at POST /auth/login and send the token as Bearer")
+  else
+    recipe = read_recipe(req.body, next_id)
+    if recipe.is_a?(String)
+      error_res(400, recipe)
     else
-      Response.new(404, "Not Found", {"Content-Type" => "text/plain"})
+      recipes << recipe
+      next_id += 1
+      json_res(201, recipe.to_json)
     end
   end
 end
+
+router.handle("DELETE /recipes/{id}") do |req, params|
+  if !authed?(req)
+    error_res(401, "Log in at POST /auth/login and send the token as Bearer")
+  elsif recipes.any? { |r| r.id.to_s == params["id"] }
+    recipes = recipes.reject { |r| r.id.to_s == params["id"] }
+    Response.new(204, "", {} of String => String)
+  else
+    error_res(404, "No recipe has this id")
+  end
+end
+
+router.handle("GET /tags") do |req, params|
+  counts = {} of String => Int32
+  recipes.each { |r| r.tags.each { |tag| counts[tag] = (counts[tag]? || 0) + 1 } }
+  json_res(200, JSON.to_json(counts))
+end
+
+router.handle("POST /auth/login") do |req, params|
+  body = JSON.parse?(req.body)
+  if body && body.as_h? && text_of(body, "email") == "admin@example.com" && text_of(body, "password") == "secret"
+    json_res(200, JSON.build { |b| b.object { b.field("token", TOKEN) } })
+  else
+    error_res(401, "Wrong email or password. The demo account is admin@example.com with the password secret")
+  end
+end
+
+router.handle("GET /me") do |req, params|
+  if authed?(req)
+    json_res(200, %({"name":"Admin","email":"admin@example.com"}))
+  else
+    error_res(401, "Log in at POST /auth/login and send the token as Bearer")
+  end
+end
+
+listener = IyiSocket.listen("127.0.0.1", 8080)
+puts "Tarif live demo running at http://127.0.0.1:8080/docs"
+# One worker, because the handlers share the recipe list.
+Server.serve(listener, workers: 1, max_body: 65536) { |req| router.call(req) }
