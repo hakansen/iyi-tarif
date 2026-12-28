@@ -21,7 +21,10 @@ body {
 }
 a { color: inherit; text-decoration: none; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-.band { background: var(--band); color: var(--band-ink); }
+.band { background: var(--band); color: var(--band-ink); padding-top: 58px; }
+/* Stays in view; the padding above and below keeps it off the page's own content. */
+header { position: fixed; inset: 0 0 auto; z-index: 5; background: var(--band); border-bottom: 1px solid var(--band-line); }
+html { scroll-padding-top: 78px; }
 .nav {
   height: 58px;
   display: flex;
@@ -173,13 +176,13 @@ footer {
 
 /* docs page */
 .doc { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; padding-top: 40px; padding-bottom: 64px; }
-.toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; font-size: 14px; }
+.toc { position: sticky; top: 82px; align-self: start; max-height: calc(100vh - 106px); overflow-y: auto; font-size: 14px; }
 .toc a { display: block; padding: 5px 0; color: var(--muted); }
 .toc a:hover { color: var(--text); }
 .toc strong { display: block; margin: 16px 0 4px; }
 .toc strong:first-child { margin-top: 0; }
 .doc h1 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; letter-spacing: -0.03em; }
-.doc h2 { margin: 48px 0 10px; font-size: 24px; letter-spacing: -0.02em; scroll-margin-top: 20px; }
+.doc h2 { margin: 48px 0 10px; font-size: 24px; letter-spacing: -0.02em; }
 .doc main > p, .doc main > ul, .doc main > ol { margin: 0 0 12px; }
 .doc main a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .doc main > p code, .doc li code, .doc td code { font: 0.875em ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
