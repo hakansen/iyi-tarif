@@ -20,7 +20,6 @@ UI = <<-'HTML'
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   code,pre,textarea,.path{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;font-size:13px}
   .layout{display:grid;grid-template-columns:290px minmax(0,1fr);min-height:100vh}
-  .layout.try-open{grid-template-columns:290px minmax(0,1fr) 420px}
   .side{background:var(--side);color:var(--side-ink);padding:24px 16px;position:sticky;top:0;height:100vh;overflow:auto}
   .side :focus-visible{outline-color:var(--side-ink)}
   .side h1{margin:0 8px;font-size:21px;line-height:1.2;letter-spacing:-.01em}
@@ -66,8 +65,6 @@ UI = <<-'HTML'
   .code-wrap{position:relative;margin-top:8px}
   .copy-btn{position:absolute;top:7px;right:7px;background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:1px 8px;font-size:12px}
   .jk{color:var(--other)}.js{color:var(--get)}.jn{color:var(--put)}.jb{color:var(--post)}
-  .try{display:none;background:var(--sheet);border-left:1px solid var(--line);padding:20px;position:sticky;top:0;height:100vh;overflow:auto}
-  .try-open .try{display:block}
   .try-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
   .try-head h2{margin:0;font-size:16px;overflow-wrap:anywhere}
   .close{background:none;border:1px solid var(--line);border-radius:6px;padding:3px 10px}
@@ -78,13 +75,14 @@ UI = <<-'HTML'
   [hidden]{display:none!important}
   dialog{background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:8px;width:min(560px,92vw);padding:0;margin-top:12vh}
   dialog::backdrop{background:rgba(25,12,32,.55)}
-  dialog input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:14px 16px;font-size:16px;outline-offset:-2px}
+  .try{margin:0 0 0 auto;width:min(460px,100%);height:100dvh;max-width:none;max-height:none;padding:20px;border:0;border-left:1px solid var(--line);border-radius:0;overflow:auto;overscroll-behavior:contain}
+  .try::backdrop{background:rgba(25,12,32,.25)}
+  #search input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:14px 16px;font-size:16px;outline-offset:-2px}
   .hits{max-height:50vh;overflow:auto;padding:6px}
   .hit{display:grid;grid-template-columns:60px minmax(0,1fr);width:100%;background:none;border:0;border-radius:6px;padding:7px 10px;text-align:left}
   .hit:hover,.hit:focus{background:var(--code)}
   .hit small{grid-column:2;color:var(--soft);font-size:13px}
-  @media(max-width:1280px){.layout.try-open .cols{grid-template-columns:1fr}.layout.try-open .cols>div+div{border-left:0;border-top:1px solid var(--line)}}
-  @media(max-width:960px){.layout,.layout.try-open{display:block}.side{position:static;height:auto;padding:20px 16px 10px}#nav,.search-btn kbd{display:none}.try{position:fixed;inset:0;height:auto;z-index:30;border:0}}
+  @media(max-width:960px){.layout{display:block}.side{position:static;height:auto;padding:20px 16px 10px}#nav,.search-btn kbd{display:none}}
   @media(max-width:620px){.cols{grid-template-columns:1fr}.cols>div+div{border-left:0;border-top:1px solid var(--line)}.op-head,.cols>div{padding-left:16px;padding-right:16px}}
   </style>
   </head>
@@ -102,7 +100,8 @@ UI = <<-'HTML'
   <div id="endpoints"></div>
   <div id="schemas"></div>
   </main>
-  <aside class="try" id="try" aria-label="Try an endpoint">
+  </div>
+  <dialog class="try" id="try" aria-label="Try an endpoint">
   <div class="try-head"><h2 id="try-title" tabindex="-1"></h2><button class="close" id="close-try" type="button">Close</button></div>
   <label>Authorization <select id="auth-type"><option value="none">None</option><option value="bearer" selected>Bearer token</option><option value="basic">Basic</option><option value="apikey">API key</option></select></label>
   <label id="auth-key-row">Header name <input id="auth-key" value="X-API-Key" /></label>
@@ -112,8 +111,7 @@ UI = <<-'HTML'
   <h4>Response</h4>
   <p class="note" id="try-status" role="status"></p>
   <div id="try-res"></div>
-  </aside>
-  </div>
+  </dialog>
   <dialog id="search" aria-label="Search endpoints">
   <input id="search-input" type="search" aria-label="Path, method, summary or tag" placeholder="Path, method, summary or tag" />
   <div class="hits" id="hits"></div>
@@ -255,10 +253,7 @@ UI = <<-'HTML'
     const type=s.type==='apiKey'?'apikey':s.scheme;
     return{type,header:s.name,doc:s.description||'',label:type==='apikey'?t('API key in {0}',s.name):t({bearer:'Bearer token',basic:'Basic'}[type]||type)};
   }
-  let opener=null;
-  function openTry(item,button){
-    opener=button;
-    $('layout').classList.add('try-open');
+  function openTry(item){
     $('try-title').innerHTML=`${method(item.method)} <span class="path">${esc(item.path)}</span>`;
     $('try-status').textContent=t('Nothing sent yet.');$('try-res').innerHTML='';
     const auth=authOf(item.op);
@@ -298,10 +293,11 @@ UI = <<-'HTML'
         $('try-res').innerHTML=text?codeBlock(ct.includes('xml')?prettyXml(text):text,ct.includes('json')):`<p class="note">${t('The response has no body.')}</p>`;
       }catch(err){$('try-status').textContent=t('Request not completed: {0}',err.message);}
     };
-    $('try-title').focus();
+    $('try').showModal();$('try').scrollTop=0;$('try-title').focus();
   }
-  function closeTry(){$('layout').classList.remove('try-open');if(opener)opener.focus();opener=null;}
-  $('close-try').onclick=closeTry;
+  $('close-try').onclick=()=>$('try').close();
+  // Only a press that starts outside closes it, not a text selection that ends there.
+  $('try').onmousedown=e=>{if(e.target===$('try')&&e.clientX<$('try').getBoundingClientRect().left){e.preventDefault();$('try').close();}};
 
   function jumpTo(id){const el=$(id);el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true});}
   function renderHits(){
@@ -312,7 +308,7 @@ UI = <<-'HTML'
   function openSearch(){if($('search').open)return;$('search-input').value='';renderHits();$('search').showModal();}
   $('open-search').onclick=openSearch;
   $('search-input').oninput=renderHits;
-  $('hits').onclick=e=>{const b=e.target.closest('.hit');if(b){$('search').close();jumpTo(b.dataset.id);}};
+  $('hits').onclick=e=>{const b=e.target.closest('.hit');if(b){$('search').close();$('try').close();jumpTo(b.dataset.id);}};
   $('search').onclick=e=>{if(e.target===$('search'))$('search').close();};
   $('search').onkeydown=e=>{
     const list=[...$('hits').querySelectorAll('.hit')],at=list.indexOf(document.activeElement);
@@ -322,7 +318,6 @@ UI = <<-'HTML'
   };
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}
-    else if(e.key==='Escape'&&!$('search').open&&$('layout').classList.contains('try-open'))closeTry();
   });
 
   function navButton(cls,html,id){
@@ -360,7 +355,7 @@ UI = <<-'HTML'
         }).join('');
         const auth=authOf(item.op);
         const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} <span class="path">${esc(item.path)}</span>${auth?`<p class="note">${t('Needs authorization: {0}',esc(auth.label))}${auth.doc?`. ${esc(auth.doc)}`:''}</p>`:''}</div><button class="btn" type="button">${t('Try it')}</button></div><div class="cols"><div><h4>${t('You send')}</h4>${sends||`<p class="note">${t('Nothing but the request.')}</p>`}</div><div><h4>${t('You get')}</h4>${gets}</div></div>`);
-        el.querySelector('.btn').onclick=e=>openTry(item,e.currentTarget);
+        el.querySelector('.btn').onclick=()=>openTry(item);
       }
     }
     const names=Object.keys(SCHEMAS);
