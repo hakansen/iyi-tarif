@@ -37,6 +37,7 @@
             "name": "page",
             "in": "query",
             "required": false,
+            "description": "Counted from 1",
             "schema": {
               "type": "integer"
             }
@@ -45,6 +46,7 @@
             "name": "limit",
             "in": "query",
             "required": false,
+            "description": "Users on one page",
             "schema": {
               "type": "integer"
             }
@@ -109,6 +111,7 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "example": 1,
             "schema": {
               "type": "integer"
             }
@@ -157,9 +160,11 @@
         "type": "object",
         "properties": {
           "name": {
+            "example": "Ayşe",
             "type": "string"
           },
           "email": {
+            "example": "ayse@example.com",
             "type": "string"
           }
         },

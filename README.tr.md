@@ -73,6 +73,14 @@ Tarayıcıda `http://127.0.0.1:8080/docs` adresini açın.
 
 Tarif mevcut handler kodlarınıza veya çalışma zamanı davranışınıza dokunmaz.
 
+## Eksikleri bulmak
+
+`doc.check` her eksik açıklama, eksik örnek, bilinmeyen tip ve kullanılmayan şema için bir satır döndürür. Satırları yazdırın veya hiç satır beklemeyen bir test ekleyin:
+
+```crystal
+assert_eq([] of String, doc.check)
+```
+
 ## Örnek projeyi çalıştırma
 
 ```sh

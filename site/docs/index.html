@@ -37,7 +37,7 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#postman">Using it in Postman</a><a href="#errors">Mistakes it catches</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The smallest useful document</a><strong>Status</strong><a href="#limits">What it does not do yet</a></nav>
+    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#postman">Using it in Postman</a><a href="#errors">Mistakes it catches</a><a href="#check">Check for gaps</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The smallest useful document</a><strong>Status</strong><a href="#limits">What it does not do yet</a></nav>
     <main>
       <h1>Tarif docs</h1>
       <p>Describe the routes and data of an API written in iyi, and get an OpenAPI 3.1 document and a docs page that sends requests.</p>
@@ -183,6 +183,28 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 <p>To import from a link instead of a file, give Tarif the full address: <code>server: "https://api.example.com"</code>. A single request can also go through Copy as curl, since Postman imports curl commands.</p>
 <h2 id="errors">Mistakes it catches</h2>
 <p>A declaration that cannot become a valid document stops the program at startup. The message begins with <code>Tarif:</code> and names the route.</p><div class="table"><table><thead><tr><th>Message contains</th><th>What to do</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>The same method and path were declared before. <code>/users/:id</code> and <code>/users/:name</code> count as the same path.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Use one of the eight methods listed under Routes.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Add the leading slash.</td></tr><tr><td><code>the path has no {id}</code></td><td>A path parameter was declared, but the path does not contain it.</td></tr><tr><td><code>"long" is not Int32</code></td><td>An example, default or allowed value does not match the type of the field.</td></tr><tr><td><code>auth "tokn" is not declared</code></td><td>Declare it with <code>doc.auth</code>, or correct the name on the route.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Status codes go from 100 to 599.</td></tr></tbody></table></div><p>An unknown type is reported by <code>to_json</code>, because schemas may be declared after the routes that use them.</p>
+<h2 id="check">Check for gaps</h2>
+<p><code>doc.check</code> lists what is missing or wrong, one line each. Call it after your last declaration:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.check.each { |line| puts line }</code></pre>
+</div><p>A document with gaps prints something like this:</p><div class="code-wrap">
+  <div class="code-head"><span>output</span></div>
+  <pre tabindex="0"><code>POST /users: no description
+GET /users/:id: parameter "id": no description or example
+CreateUser.email: no example, and a request body needs one
+schema OldUser: no route uses it</code></pre>
+</div><p>It looks for:</p>
+<ul>
+<li>routes without a description</li>
+<li>parameters without a description, an example or a list of values</li>
+<li>text and number fields of a request body without an example, a default or a list of values. "Try it" and Postman send a made-up value there.</li>
+<li>types and authorizations that are not declared, all of them at once</li>
+<li>schemas no route uses</li>
+</ul>
+<p>It never stops your program. To keep gaps out of a release, put the declarations in a file that both your server and a test import, and add this to the test:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">assert_eq([] of String, doc.check)</code></pre>
+</div>
 <h2 id="examples">Examples</h2>
 <p>Each one is in the repository and runs from its root folder. The recipe API behind the live demo is <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a>.</p><h3 id="ex-orders_api">Every type and parameter</h3><p>Nested schemas, a nullable field, a map, a date, a header parameter and a path with two parameters in one segment. Prints the document.</p><div class="code-wrap tall">
   <div class="code-head"><span>iyi run examples/orders_api.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
@@ -232,7 +254,8 @@ doc.field("OrderLine", "sku", doc: "Code on the label", example: "MUG-01")
 doc.field("OrderLine", "quantity", min: 1, max: 99, default: 1)
 doc.field("OrderLine", "price", min: 0, example: 12.5)
 doc.field("Order", "status", values: ["placed", "shipped", "delivered"])
-doc.field("NewOrder", "note", doc: "Printed on the parcel", max: 200)
+doc.field("NewOrder", "customer_id", example: 7)
+doc.field("NewOrder", "note", doc: "Printed on the parcel", max: 200, example: "Leave it with the neighbour")
 
 # Every status of 400 and above answers with this.
 doc.schema("Error", {"error" =&gt; "String"})
@@ -247,7 +270,7 @@ doc.route(
   tag: "Orders",
   params: [
     ParamDoc.new("status", "query", "String", false, values: ["placed", "shipped", "delivered"]),
-    ParamDoc.new("paid", "query", "Bool", false),
+    ParamDoc.new("paid", "query", "Bool", false, doc: "Only paid or only unpaid orders"),
     ParamDoc.new("since", "query", "Time", false, doc: "Placed at or after this time", example: "2026-01-31T12:00:00Z"),
   ],
   res: "Array(Order)",
@@ -273,8 +296,8 @@ doc.route(
   doc: "Get one invoice of an order",
   tag: "Invoices",
   params: [
-    ParamDoc.new("id", "path", "Int64"),
-    ParamDoc.new("number", "path", "Int32"),
+    ParamDoc.new("id", "path", "Int64", example: 1042),
+    ParamDoc.new("number", "path", "Int32", example: 1),
   ],
   res: "Hash(String, Float64)",
   status: [200, 401, 404],
@@ -403,6 +426,8 @@ doc.schema("CreateUserRequest", {
   "name"  =&gt; "String",
   "email" =&gt; "String",
 })
+doc.field("CreateUserRequest", "name", example: "Ayşe")
+doc.field("CreateUserRequest", "email", example: "ayse@example.com")
 
 doc.schema("HealthStatus", {
   "ok" =&gt; "Bool",
@@ -423,8 +448,8 @@ doc.route(
   doc: "List users",
   tag: "users",
   params: [
-    ParamDoc.new("page", "query", "Int32", false),
-    ParamDoc.new("limit", "query", "Int32", false),
+    ParamDoc.new("page", "query", "Int32", false, doc: "Counted from 1"),
+    ParamDoc.new("limit", "query", "Int32", false, doc: "Users on one page"),
   ],
   res: "Array(User)",
   status: [200]
@@ -436,7 +461,7 @@ doc.route(
   doc: "Get a user by id",
   tag: "users",
   params: [
-    ParamDoc.new("id", "path", "Int64", true),
+    ParamDoc.new("id", "path", "Int64", example: 1),
   ],
   res: "User",
   status: [200, 404]

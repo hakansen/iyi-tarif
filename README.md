@@ -73,6 +73,14 @@ Open `http://127.0.0.1:8080/docs`.
 
 Tarif does not modify your existing handlers or runtime behavior.
 
+## Check for gaps
+
+`doc.check` returns a line for every missing description, missing example, unknown type and unused schema. Print the lines, or add a test that expects none:
+
+```crystal
+assert_eq([] of String, doc.check)
+```
+
 ## Run the included example
 
 ```sh

@@ -179,6 +179,7 @@ spec_json = doc.to_json
 doc_tr = recipe_doc(true)
 html_tr = doc_tr.ui_html("#{BASE}/openapi.tr.json", lang: "tr")
 spec_json_tr = doc_tr.to_json
+(doc.check + doc_tr.check).each { |line| puts "To fix in the docs: #{line}" }
 
 recipes = [
   Recipe.new(1_i64, "Mercimek çorbası", 35, 4, ["soup", "vegetarian"], [

@@ -138,3 +138,33 @@ assert_panics("Dish.time: \"long\" is not Int32") { full.field("Dish", "time", e
 assert_panics("is not one of its values") { full.field("Dish", "kind", values: ["soup"], default: "main") }
 assert_panics("min and max need") { full.field("Dish", "tags", max: 3) }
 assert_panics("the value 1 is not String") { ParamDoc.new("sort", "query", "String", values: [1]) }
+
+# check: everything to fix at once, and nothing for a complete document
+messy = Tarif.new
+messy.schema("Order", {"lines" => "Array(Line)", "note" => "String?", "paid" => "Bool", "tags" => "Array(String)", "sizes" => "Array(Int32)", "by" => "Usr?"})
+messy.schema("Line", {"sku" => "String", "count" => "Int32", "parent" => "Order?"})
+messy.schema("Old", {"id" => "Int64"})
+messy.schema("Reply", {"text" => "String"})
+messy.field("Line", "count", default: 1)
+messy.errors("Problem")
+messy.route(method: "POST", path: "/orders/:id", params: [ParamDoc.new("sort", "query", "String", false, values: ["a"])], body: "Order", res: "Hash(String, Array(Reply)?)", auth: "tokn")
+messy.route(method: "GET", path: "/odd", doc: "Odd", res: "Hash(Int32, String)")
+assert_eq([
+  %(Order.by: type "Usr" is neither built in nor declared with doc.schema),
+  %(doc.errors: type "Problem" is neither built in nor declared with doc.schema),
+  "POST /orders/:id: no description",
+  %(POST /orders/:id: auth "tokn" is not declared with doc.auth),
+  %(POST /orders/:id: parameter "id": no description or example),
+  %(GET /odd: res: type "Hash(Int32, String)" is neither built in nor declared with doc.schema),
+  "Order.note: no example, and a request body needs one",
+  "Order.tags: no example, and a request body needs one",
+  "Line.sku: no example, and a request body needs one",
+  "schema Old: no route uses it",
+], messy.check)
+
+tidy = Tarif.new
+tidy.schema("Note", {"text" => "String", "next" => "Note?", "extra" => "JSON::Any", "at" => "Time?"})
+tidy.field("Note", "text", example: "Milk")
+tidy.field("Note", "at", example: "2026-01-31T12:00:00Z")
+tidy.route(method: "POST", path: "/notes", doc: "Add a note", body: "Note", res: "Note")
+assert_eq([] of String, tidy.check)

@@ -18,6 +18,8 @@ doc.schema("CreateUserRequest", {
   "name"  => "String",
   "email" => "String",
 })
+doc.field("CreateUserRequest", "name", example: "Ayşe")
+doc.field("CreateUserRequest", "email", example: "ayse@example.com")
 
 doc.schema("HealthStatus", {
   "ok" => "Bool",
@@ -38,8 +40,8 @@ doc.route(
   doc: "List users",
   tag: "users",
   params: [
-    ParamDoc.new("page", "query", "Int32", false),
-    ParamDoc.new("limit", "query", "Int32", false),
+    ParamDoc.new("page", "query", "Int32", false, doc: "Counted from 1"),
+    ParamDoc.new("limit", "query", "Int32", false, doc: "Users on one page"),
   ],
   res: "Array(User)",
   status: [200]
@@ -51,7 +53,7 @@ doc.route(
   doc: "Get a user by id",
   tag: "users",
   params: [
-    ParamDoc.new("id", "path", "Int64", true),
+    ParamDoc.new("id", "path", "Int64", example: 1),
   ],
   res: "User",
   status: [200, 404]

@@ -1,3 +1,4 @@
+import std/enumerable
 import std/json::{JSON, Builder}
 import std/html::{HTML}
 import std/text
@@ -565,6 +566,7 @@ pub class Tarif
   AUTHS     = ["bearer", "basic", "apikey"]
   INTEGERS  = ["Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"]
   FLOATS    = ["Float", "Float32", "Float64"]
+  TEXTS     = ["String", "Time"]
 
   getter info : Info
   getter routes : Array(RouteDoc)
@@ -805,6 +807,79 @@ pub class Tarif
     end
   end
 
+  # Everything missing or wrong in the declarations, one line each. Empty when there is nothing to fix.
+  # `to_json` stops at the first type or auth it does not know; this lists them all.
+  pub def check : Array(String)
+    out = [] of String
+    @schemas.definitions.each do |name, fields|
+      fields.each { |field, type| out.concat(unknown_types("#{name}.#{field}", type)) }
+    end
+    sent = [] of String
+    used = [] of String
+    if error_type = @error_type
+      out.concat(unknown_types("doc.errors", error_type))
+      used << error_type
+    end
+
+    @routes.each do |r|
+      at = "#{r.method.upcase} #{r.path}"
+      out << "#{at}: no description" if r.doc.strip.empty?
+      if auth = r.auth
+        out << "#{at}: auth #{auth.inspect} is not declared with doc.auth" unless @auths.has_key?(auth)
+      end
+      r.params.each do |p|
+        spot = "#{at}: parameter #{p.name.inspect}"
+        out.concat(unknown_types(spot, p.type_name))
+        out << "#{spot}: no description or example" if p.detail.doc.strip.empty? && p.detail.example.nil? && p.detail.values.empty?
+        used << p.type_name
+      end
+      if body = r.body
+        out.concat(unknown_types("#{at}: body", body))
+        sent << body
+        used << body
+      end
+      if res = r.res
+        out.concat(unknown_types("#{at}: res", res))
+        used << res
+      end
+    end
+
+    # Only what a client has to fill in: without an example, "Try it" and Postman send a made-up value.
+    reached(sent).each do |name|
+      @schemas.definitions[name].each do |field, type|
+        detail = @schemas.details["#{name}.#{field}"]?
+        next if detail && !(detail.example.nil? && detail.default.nil? && detail.values.empty?)
+        out << "#{name}.#{field}: no example, and a request body needs one" if Tarif.takes_example?(type)
+      end
+    end
+
+    seen = reached(used)
+    @schemas.definitions.each_key do |name|
+      out << "schema #{name}: no route uses it" unless seen.includes?(name)
+    end
+    out
+  end
+
+  private def unknown_types(at : String, type : String) : Array(String)
+    Tarif.leaves(type).reject { |t| Tarif.built_in?(t) || @schemas.definitions.has_key?(t) }.map do |t|
+      "#{at}: type #{t.inspect} is neither built in nor declared with doc.schema"
+    end
+  end
+
+  # The declared schemas behind *types*, and the ones behind their fields.
+  private def reached(types : Array(String)) : Array(String)
+    found = [] of String
+    queue = types.flat_map { |t| Tarif.leaves(t) }
+    until queue.empty?
+      name = queue.shift
+      fields = @schemas.definitions[name]?
+      next if fields.nil? || found.includes?(name)
+      found << name
+      fields.each_value { |t| queue.concat(Tarif.leaves(t)) }
+    end
+    found
+  end
+
   # *lang* is the language of the page's own labels: "en" or "tr".
   pub def ui_html(spec_path : String = "/openapi.json", lang : String = "en") : String
     raise "Tarif: the docs page is in \"en\" or \"tr\", not #{lang.inspect}" unless ["en", "tr"].includes?(lang)
@@ -962,6 +1037,31 @@ pub class Tarif
     when Float64 then FLOATS.includes?(type)
     else              INTEGERS.includes?(type) || FLOATS.includes?(type)
     end
+  end
+
+  def self.built_in?(type : String) : Bool
+    INTEGERS.includes?(type) || FLOATS.includes?(type) || TEXTS.includes?(type) || ["Bool", "Nil", "JSON::Any"].includes?(type)
+  end
+
+  # The names inside a type: `Hash(String, Array(Item)?)` holds Item and Nil.
+  def self.leaves(type : String) : Array(String)
+    sides = members(type)
+    return sides.flat_map { |side| leaves(side) } if sides.size > 1
+    name = sides[0]
+    if name.starts_with?("Array(") && name.ends_with?(")")
+      leaves(name[6, name.size - 7])
+    elsif name.starts_with?("Hash(String,") && name.ends_with?(")")
+      leaves(name[12, name.size - 13])
+    else
+      [name]
+    end
+  end
+
+  # Whether `example:` can hold a value of *type* that is worth writing. A Bool needs none.
+  def self.takes_example?(type : String) : Bool
+    name = bare(type)
+    return TEXTS.includes?(bare(name[6, name.size - 7])) if name.starts_with?("Array(")
+    INTEGERS.includes?(name) || FLOATS.includes?(name) || TEXTS.includes?(name)
   end
 
   # Splits on *sep* outside parentheses: `Hash(String, Int32) | Nil` on `|`.

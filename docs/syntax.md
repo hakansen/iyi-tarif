@@ -103,6 +103,15 @@ html = doc.ui_html("/openapi.json")
 html = doc.ui_html("/openapi.json", lang: "tr")  # the page's labels in Turkish
 ```
 
+## Check
+
+```crystal
+doc.check.each { |line| puts line }  # what is missing or wrong, one line each
+assert_eq([] of String, doc.check)   # the same in a test
+```
+
+It reports routes and parameters without a description, request body fields without an example, unknown types and authorizations, and schemas no route uses.
+
 ## Planned CLI
 
 ```sh
