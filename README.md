@@ -1,12 +1,14 @@
 # Tarif
 
-OpenAPI 3.1 documentation and built-in interactive test UI for `iyi`.
+Generates OpenAPI 3.1 and a docs page you can send requests from, for APIs written in [iyi](https://iyi.dev).
 
-Following `iyi`'s declaration-first design, Tarif does not read handler bodies. It builds `openapi.json` from route and schema declarations and serves a self-hosted `/docs` page with no external CDN or UI dependency.
+You declare the routes and data types of your API. Tarif turns them into `openapi.json` and a `/docs` page that your own server serves, with nothing loaded from a CDN. It does not read or change your handlers.
+
+Website: [hqn.com.tr/tarif](https://hqn.com.tr/tarif/)
 
 ## Current status
 
-In the current prototype (`v0.1`), schemas and routes are registered explicitly via `ApiDoc` (`doc.schema(...)`, `doc.route(...)`). Automatic extraction from `iyi-web` / `kurt` route definitions and a CLI scanner (`Tarif export`, `Tarif check`) are planned next.
+In the current prototype (`v0.1`), schemas and routes are registered explicitly via `ApiDoc` (`doc.schema(...)`, `doc.route(...)`). Reading routes straight from web frameworks such as `iyi-web` and `kurt`, and a command-line scanner (`Tarif export`, `Tarif check`), are planned next.
 
 ## Install from GitHub
 
@@ -80,6 +82,15 @@ iyi test             # runs test/tarif_test.iyi
 - [Architecture](docs/architecture.md)
 - [Syntax](docs/syntax.md)
 - [Türkçe README](README.tr.md)
+
+## Credits
+
+Tarif is an independent, personal project. It is written in [iyi](https://iyi.dev). Two other projects written in iyi, each by its own author, are worth a look:
+
+- [kurt](https://iyikurt.com), an MVC web framework
+- [kilim](https://kilim.tuntii.com), a GUI library
+
+Tarif is not part of either project.
 
 ## License
 

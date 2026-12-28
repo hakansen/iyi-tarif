@@ -1,12 +1,14 @@
 # Tarif
 
-`iyi` projeleri için OpenAPI 3.1 dokümantasyonu ve gömülü, dış bağımlılıksız etkileşimli test arayüzü.
+[iyi](https://iyi.dev) ile yazılan API'ler için OpenAPI 3.1 belgesi ve istek gönderebileceğiniz bir dokümantasyon sayfası üretir.
 
-`iyi`'nin bildirim odaklı yapısına uygun olarak handler gövdelerini okumaz; route ve şema bildirimlerinden `openapi.json` üretir ve `/docs` altında herhangi bir CDN veya üçüncü parti UI kullanmadan kendi arayüzünü sunar.
+API'nizin route'larını ve veri tiplerini siz bildirirsiniz. Tarif bunlardan `openapi.json` dosyasını ve `/docs` sayfasını üretir. İkisini de kendi sunucunuz yayınlar, CDN'den hiçbir şey yüklenmez. Handler'larınızı okumaz ve değiştirmez.
+
+Web sitesi: [hqn.com.tr/tarif](https://hqn.com.tr/tarif/)
 
 ## Mevcut durum
 
-Şu anki prototipte (`v0.1`) şemalar ve route'lar `ApiDoc` üzerinden (`doc.schema(...)`, `doc.route(...)`) açıkça tanımlanır. `iyi-web` / `kurt` route tanımlarından otomatik çıkarım ve CLI tarayıcısı (`Tarif export`, `Tarif check`) bir sonraki aşamada eklenecektir.
+Şu anki prototipte (`v0.1`) şemalar ve route'lar `ApiDoc` üzerinden (`doc.schema(...)`, `doc.route(...)`) açıkça tanımlanır. Route'ları `iyi-web` ve `kurt` gibi web çatılarından doğrudan okumak ve bir komut satırı tarayıcısı (`Tarif export`, `Tarif check`) sıradaki işler.
 
 ## GitHub'dan kurulum
 
@@ -80,6 +82,15 @@ iyi test             # test/tarif_test.iyi dosyasını çalıştırır
 - [Mimari](docs/architecture.md)
 - [Sözdizimi](docs/syntax.md)
 - [English README](README.md)
+
+## Atıflar
+
+Tarif bağımsız, kişisel bir projedir ve [iyi](https://iyi.dev) diliyle yazılmıştır. iyi ile yazılmış, her biri kendi geliştiricisine ait iki projeye de göz atabilirsiniz:
+
+- [kurt](https://iyikurt.com): MVC web çatısı
+- [kilim](https://kilim.tuntii.com): arayüz kütüphanesi
+
+Tarif bu projelerin parçası değildir.
 
 ## Lisans
 
