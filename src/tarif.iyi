@@ -72,6 +72,8 @@ UI = <<-'HTML'
   .try input,.try select{display:block;width:100%;margin-top:3px;padding:7px 9px;background:var(--bg);border:1px solid var(--line);border-radius:4px}
   .try h4{margin-top:18px}
   .try .send{width:100%;margin-top:14px;padding:10px}
+  .curl{width:100%;margin-top:8px;padding:7px 10px}
+  .link{background:none;border:0;padding:0 4px;margin-left:6px;font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
   [hidden]{display:none!important}
   dialog{background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:8px;width:min(560px,92vw);padding:0;margin-top:12vh}
   dialog::backdrop{background:rgba(25,12,32,.55)}
@@ -124,7 +126,7 @@ UI = <<-'HTML'
     'Loading the API description…':'API tanımı yükleniyor…','Try an endpoint':'Uç noktayı dene','Close':'Kapat',
     'Authorization':'Yetkilendirme','None':'Yok','Bearer token':'Bearer token','Basic':'Basic','API key':'API anahtarı',
     'Header name':'Başlık adı','User':'Kullanıcı','Response':'Yanıt','Path, method, summary or tag':'Yol, metot, özet veya etiket',
-    'Copy':'Kopyala','Copied':'Kopyalandı','Press Ctrl+C':"Ctrl+C'ye basın",
+    'Copy':'Kopyala','Copied':'Kopyalandı','Could not copy':'Kopyalanamadı','Copy link':'Bağlantıyı kopyala','Copy as curl':'curl olarak kopyala',
     '{0} or {1}':'{0} veya {1}','list of {0}':'{0} listesi','map of {0}':'{0} eşlemesi','any':'herhangi',
     'Token':'Token','Password':'Parola','Key':'Anahtar','Nothing sent yet.':'Henüz istek gönderilmedi.',
     "{0} is a cookie. Browsers send cookies themselves, so it can't be set here.":'{0} bir çerez. Çerezleri tarayıcı kendisi gönderir, buradan ayarlanamaz.',
@@ -179,17 +181,20 @@ UI = <<-'HTML'
       return out;
     }).join('\n');
   }
-  document.addEventListener('click',async e=>{
-    const b=e.target.closest('[data-copy]');if(!b)return;
-    const src=b.parentElement.querySelector('textarea,pre');
+  async function copy(text,b){
     let ok=true;
-    try{await navigator.clipboard.writeText(src.value??src.textContent);}
+    try{await navigator.clipboard.writeText(text);}
     catch(_){
       // The clipboard API is missing on plain HTTP outside localhost.
-      if(src.select)src.select();else getSelection().selectAllChildren(src);
-      ok=document.execCommand('copy');
+      const area=document.createElement('textarea');area.value=text;b.after(area);area.select();
+      ok=document.execCommand('copy');area.remove();b.focus();
     }
-    b.textContent=t(ok?'Copied':'Press Ctrl+C');setTimeout(()=>b.textContent=t('Copy'),1500);
+    b.dataset.label??=b.textContent;
+    b.textContent=t(ok?'Copied':'Could not copy');setTimeout(()=>b.textContent=b.dataset.label,1500);
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-copy]');if(!b)return;
+    const src=b.parentElement.querySelector('textarea,pre');copy(src.value??src.textContent,b);
   });
   function refName(r){return r.replace('#/components/schemas/','');}
   function typeHtml(s){
@@ -253,6 +258,12 @@ UI = <<-'HTML'
     const type=s.type==='apiKey'?'apikey':s.scheme;
     return{type,header:s.name,doc:s.description||'',label:type==='apikey'?t('API key in {0}',s.name):t({bearer:'Bearer token',basic:'Basic'}[type]||type)};
   }
+  // The request as one command for a Unix shell.
+  function curl({url,opts}){
+    const q=s=>"'"+s.replaceAll("'","'\\''")+"'",verb={GET:'',HEAD:' -I'}[opts.method]??` -X ${opts.method}`;
+    const heads=[...opts.headers].filter(([k])=>k!=='accept').map(([k,v])=>' -H '+q(`${k}: ${v}`)).join('');
+    return `curl${verb} ${q(new URL(url,location.href).href)}${heads}${opts.body?' --data-raw '+q(opts.body):''}`;
+  }
   function openTry(item){
     $('try-title').innerHTML=`${method(item.method)} <span class="path">${esc(item.path)}</span>`;
     $('try-status').textContent=t('Nothing sent yet.');$('try-res').innerHTML='';
@@ -272,24 +283,32 @@ UI = <<-'HTML'
         ?`<p class="note">${t("{0} is a cookie. Browsers send cookies themselves, so it can't be set here.",esc(p.name))}</p>`
         :`<label>${esc(p.name)} <span class="note">${esc(p.in)}${p.required?', '+t('required'):''}</span>${input(p,i)}</label>`).join('')
       +(body?`<label>${t('Content type')} <select id="req-ct"><option>application/json</option><option>application/xml</option><option>text/plain</option></select></label><label for="req-body">${t('Body')}</label><div class="code-wrap"><button class="copy-btn" type="button" data-copy>${t('Copy')}</button><textarea id="req-body" rows="9" spellcheck="false">${esc(JSON.stringify(example(body),null,2))}</textarea></div>`:'')
-      +`<button class="btn send" type="submit">${t('Send request')}</button>`;
+      +`<button class="btn send" type="submit">${t('Send request')}</button><button class="close curl" id="copy-curl" type="button">${t('Copy as curl')}</button>`;
+    const request=()=>{
+      let url=BASE+item.path;const qs=new URLSearchParams(),headers=new Headers({Accept:'application/json, */*'});
+      applyAuth(headers);
+      form.querySelectorAll('[data-i]').forEach(inp=>{
+        const p=params[inp.dataset.i],v=inp.value;if(!v)return;
+        if(p.in==='path')url=url.replace('{'+p.name+'}',()=>encodeURIComponent(v));
+        else if(p.in==='query')qs.append(p.name,v);
+        else headers.set(p.name,v);
+      });
+      if(qs.size)url+='?'+qs;
+      const opts={method:item.method.toUpperCase(),headers};
+      if(body&&$('req-body').value.trim()){headers.set('Content-Type',$('req-ct').value);opts.body=$('req-body').value;}
+      return{url,opts};
+    };
+    $('copy-curl').onclick=e=>{
+      if(!form.reportValidity())return;
+      try{copy(curl(request()),e.currentTarget);}catch(err){$('try-status').textContent=t('Request not completed: {0}',err.message);}
+    };
     form.onsubmit=async e=>{
       e.preventDefault();
       $('try-status').textContent=t('Sending…');$('try-res').innerHTML='';
       try{
-        let url=BASE+item.path;const qs=new URLSearchParams(),headers=new Headers({Accept:'application/json, */*'});
-        applyAuth(headers);
-        form.querySelectorAll('[data-i]').forEach(inp=>{
-          const p=params[inp.dataset.i],v=inp.value;if(!v)return;
-          if(p.in==='path')url=url.replace('{'+p.name+'}',()=>encodeURIComponent(v));
-          else if(p.in==='query')qs.append(p.name,v);
-          else headers.set(p.name,v);
-        });
-        if(qs.size)url+='?'+qs;
-        const opts={method:item.method.toUpperCase(),headers};
-        if(body&&$('req-body').value.trim()){headers.set('Content-Type',$('req-ct').value);opts.body=$('req-body').value;}
-        const res=await fetch(url,opts),text=await res.text(),ct=res.headers.get('content-type')||'';
-        $('try-status').textContent=[`${res.status} ${res.statusText}`.trim(),ct].filter(Boolean).join(', ');
+        const {url,opts}=request(),start=performance.now();
+        const res=await fetch(url,opts),text=await res.text(),ms=Math.round(performance.now()-start),ct=res.headers.get('content-type')||'';
+        $('try-status').textContent=[`${res.status} ${res.statusText}`.trim(),`${ms} ms`,ct].filter(Boolean).join(', ');
         $('try-res').innerHTML=text?codeBlock(ct.includes('xml')?prettyXml(text):text,ct.includes('json')):`<p class="note">${t('The response has no body.')}</p>`;
       }catch(err){$('try-status').textContent=t('Request not completed: {0}',err.message);}
     };
@@ -299,11 +318,13 @@ UI = <<-'HTML'
   // Only a press that starts outside closes it, not a text selection that ends there.
   $('try').onmousedown=e=>{if(e.target===$('try')&&e.clientX<$('try').getBoundingClientRect().left){e.preventDefault();$('try').close();}};
 
-  function jumpTo(id){const el=$(id);el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true});}
+  // The address of a section: the page's own, ending in #get/recipes/{id} or #schema-Recipe.
+  function linkTo(id){return location.href.split('#')[0]+'#'+encodeURI(id);}
+  function jumpTo(id){const el=$(id);if(!el)return;history.replaceState(null,'',linkTo(id));el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true});}
   function renderHits(){
     const q=$('search-input').value.toLowerCase().trim();
     const hits=OPS.filter(x=>[x.path,x.method,x.tag,x.op.summary].some(t=>(t||'').toLowerCase().includes(q)));
-    $('hits').innerHTML=hits.map(x=>`<button class="hit" type="button" data-id="${x.id}">${method(x.method)}<span class="path">${esc(x.path)}</span><small>${esc(x.op.summary)}</small></button>`).join('')||`<p class="note" style="padding:0 10px">${t('No endpoint matches. Try part of a path, such as "users".')}</p>`;
+    $('hits').innerHTML=hits.map(x=>`<button class="hit" type="button" data-id="${esc(x.id)}">${method(x.method)}<span class="path">${esc(x.path)}</span><small>${esc(x.op.summary)}</small></button>`).join('')||`<p class="note" style="padding:0 10px">${t('No endpoint matches. Try part of a path, such as "users".')}</p>`;
   }
   function openSearch(){if($('search').open)return;$('search-input').value='';renderHits();$('search').showModal();}
   $('open-search').onclick=openSearch;
@@ -338,7 +359,7 @@ UI = <<-'HTML'
     SCHEMAS=spec.components?.schemas||{};SCHEMES=spec.components?.securitySchemes||{};BASE=(spec.servers?.[0]?.url||'').replace(/\/$/,'');
     const byTag=new Map();
     for(const [path,methods] of Object.entries(spec.paths||{}))for(const [m,op] of Object.entries(methods)){
-      const item={path,method:m,op,tag:op.tags?.[0]||'default',id:'op-'+OPS.length};
+      const item={path,method:m,op,tag:op.tags?.[0]||'default',id:m+path};
       OPS.push(item);if(!byTag.has(item.tag))byTag.set(item.tag,[]);byTag.get(item.tag).push(item);
     }
     const root=$('endpoints');
@@ -354,8 +375,9 @@ UI = <<-'HTML'
           return `<div class="res"><strong>${esc(code)}</strong> ${esc(r.description)}${s?`<h5>${t('Returns')} <span class="type">${typeHtml(s)}</span></h5>${code<400?exampleBlock(s):''}`:''}</div>`;
         }).join('');
         const auth=authOf(item.op);
-        const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} <span class="path">${esc(item.path)}</span>${auth?`<p class="note">${t('Needs authorization: {0}',esc(auth.label))}${auth.doc?`. ${esc(auth.doc)}`:''}</p>`:''}</div><button class="btn" type="button">${t('Try it')}</button></div><div class="cols"><div><h4>${t('You send')}</h4>${sends||`<p class="note">${t('Nothing but the request.')}</p>`}</div><div><h4>${t('You get')}</h4>${gets}</div></div>`);
+        const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} <span class="path">${esc(item.path)}</span> <button class="link" type="button">${t('Copy link')}</button>${auth?`<p class="note">${t('Needs authorization: {0}',esc(auth.label))}${auth.doc?`. ${esc(auth.doc)}`:''}</p>`:''}</div><button class="btn" type="button">${t('Try it')}</button></div><div class="cols"><div><h4>${t('You send')}</h4>${sends||`<p class="note">${t('Nothing but the request.')}</p>`}</div><div><h4>${t('You get')}</h4>${gets}</div></div>`);
         el.querySelector('.btn').onclick=()=>openTry(item);
+        el.querySelector('.link').onclick=e=>copy(linkTo(item.id),e.currentTarget);
       }
     }
     const names=Object.keys(SCHEMAS);
@@ -366,7 +388,9 @@ UI = <<-'HTML'
       sheet($('schemas'),id,`<div class="op-head"><h3>${esc(n)}</h3></div><div class="cols"><div>${fields(props.map(([k,v])=>[k,typeHtml(v)+((SCHEMAS[n].required||[]).includes(k)?'':', '+t('optional')),about(v,v.description,v.examples?.[0])]))}</div><div>${exampleBlock({$ref:'#/components/schemas/'+n})}</div></div>`);
     }
   }
-  fetch(SPEC_URL).then(r=>{if(!r.ok)throw new Error(t('the server answered {0}',r.status));return r.json();}).then(render)
+  function openHash(){let id=location.hash.slice(1);try{id=decodeURIComponent(id);}catch(_){}if(id)jumpTo(id);}
+  addEventListener('hashchange',openHash);
+  fetch(SPEC_URL).then(r=>{if(!r.ok)throw new Error(t('the server answered {0}',r.status));return r.json();}).then(render).then(openHash)
     .catch(err=>{$('api-desc').textContent=t('Could not load the API description from {0}: {1}. Check that the server answers this address, then reload.',SPEC_URL,err.message);});
   </script>
   </body>
