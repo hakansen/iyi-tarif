@@ -68,7 +68,7 @@ UI = <<-'HTML'
   .fields span{color:var(--soft);font-size:13px;text-align:right}
   .fields p{flex-basis:100%;margin:0;font-size:13px;color:var(--soft)}
   .fields a,.type a{color:var(--accent)}
-  .spec-link{display:inline-flex;align-items:center;gap:6px;margin:0 8px 14px;color:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+  .spec-link{display:inline-flex;align-items:center;vertical-align:top;gap:6px;margin:0 8px 14px;color:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
   .note{color:var(--soft);font-size:13px;margin:4px 0}
   .res{padding:6px 0;border-bottom:1px dotted var(--line)}
   pre,textarea{display:block;width:100%;margin:0;padding:12px;background:var(--code);border:1px solid var(--line);border-radius:4px;overflow:auto;line-height:1.5}
@@ -116,7 +116,7 @@ UI = <<-'HTML'
   <aside class="side">
   <h1 id="api-title">__TITLE__</h1>
   <p id="api-meta"></p>
-  <a class="spec-link" id="spec-link" download="openapi.json"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>Download openapi.json</span></a>
+  <a class="spec-link" id="spec-link" download="openapi.json"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>Download openapi.json</span></a><a class="spec-link" id="yaml-link" download="openapi.yaml" aria-label="Download openapi.yaml" title="Download openapi.yaml" hidden>YAML</a>
   <button class="search-btn" id="open-search" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Search endpoints</span><kbd>Ctrl K</kbd></button>
   <nav id="nav" aria-label="Endpoints"></nav>
   </aside>
@@ -149,7 +149,7 @@ UI = <<-'HTML'
   const SPEC_URL=__SPEC_URL__;
   const $=id=>document.getElementById(id);
   const TR={
-    'Download openapi.json':'openapi.json indir','Search endpoints':'Uç noktalarda ara','Endpoints':'Uç noktalar',
+    'Download openapi.json':'openapi.json indir','Download openapi.yaml':'openapi.yaml indir','Search endpoints':'Uç noktalarda ara','Endpoints':'Uç noktalar',
     'Loading the API description…':'API tanımı yükleniyor…','Try an endpoint':'Uç noktayı dene','Close':'Kapat',
     'Authorization':'Yetkilendirme','None':'Yok','Bearer token':'Bearer token','Basic':'Basic','API key':'API anahtarı',
     'Header name':'Başlık adı','Server':'Sunucu','Remember after I close this tab':'Sekmeyi kapatınca da hatırla',
@@ -451,10 +451,23 @@ UI = <<-'HTML'
       sheet($('schemas'),id,`<div class="op-head"><h3>${esc(n)}</h3></div><div class="cols"><div>${fields(props.map(([k,v])=>[k,typeHtml(v)+((SCHEMAS[n].required||[]).includes(k)?'':', '+t('optional')),about(v,v.description,given(v))]))}</div><div>${exampleBlock({$ref:'#/components/schemas/'+n})}</div></div>`);
     }
   }
+  // A string stays bare only when no YAML reader can take it for something else; a JSON string is a valid quoted one.
+  function yamlText(s){
+    return /^[a-z$\/][\w$\/.{}-]*( [\w$\/.{}-]+)*$/i.test(s)&&!/^(y|n|yes|no|on|off|true|false|null)$/i.test(s)?s
+      :JSON.stringify(s).replace(/[\x7f-\x9f\u2028\u2029\ufeff\ufffe\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+  }
+  function yaml(v,pad){
+    if(v===null||typeof v!=='object')return ' '+(typeof v==='string'?yamlText(v):JSON.stringify(v));
+    const list=Array.isArray(v),keys=Object.keys(v);
+    if(!keys.length)return list?' []':' {}';
+    return keys.map(k=>list?`\n${pad}-`+yaml(v[k],pad+'  ').replace(/^\n */,' '):`\n${pad}${yamlText(k)}:`+yaml(v[k],pad+'  ')).join('');
+  }
   // Postman and other clients need the full address, which the served document may leave out.
   function fullSpec(spec){
     const servers=(spec.servers||[{url:''}]).map(s=>({...s,url:new URL(s.url||'/',location.href).href.replace(/\/$/,'')}));
-    $('spec-link').href=URL.createObjectURL(new Blob([JSON.stringify({...spec,servers},null,2)],{type:'application/json'}));
+    const full={...spec,servers},file=(text,type)=>URL.createObjectURL(new Blob([text],{type}));
+    $('spec-link').href=file(JSON.stringify(full,null,2),'application/json');
+    $('yaml-link').href=file(yaml(full,'').slice(1)+'\n','application/yaml');$('yaml-link').hidden=false;
   }
   addEventListener('scroll',()=>{$('to-top').hidden=scrollY<600;},{passive:true});
   $('to-top').onclick=()=>{
