@@ -1,3 +1,5 @@
+<img src="site/icon.svg" alt="" width="96" height="96">
+
 # Tarif
 
 [iyi](https://iyi.dev) ile yazılan API'ler için OpenAPI 3.1 belgesi ve istek gönderebileceğiniz bir dokümantasyon sayfası üretir.

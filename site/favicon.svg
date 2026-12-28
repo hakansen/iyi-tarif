@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Tarif</title>
+  <rect width="32" height="32" rx="7" fill="#4a2160"/>
+  <path fill="none" stroke="#e6d3f0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M8 7Q5.5 7 5.5 9.5V13.5L3.5 16L5.5 18.5V22.5Q5.5 25 8 25M24 7Q26.500 7 26.500 9.500V13.500L28.500 16L26.500 18.500V22.500Q26.500 25 24 25"/>
+  <path fill="#f4b740" d="M10 16H22V21A4 4 0 0 1 18 25H14A4 4 0 0 1 10 21ZM10 14A6 5 0 0 1 14.500 9.200V7H17.500V9.200A6 5 0 0 1 22 14Z"/>
+</svg>

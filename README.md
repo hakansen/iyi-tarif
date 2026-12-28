@@ -1,3 +1,5 @@
+<img src="site/icon.svg" alt="" width="96" height="96">
+
 # Tarif
 
 Generates OpenAPI 3.1 and a docs page you can send requests from, for APIs written in [iyi](https://iyi.dev).
