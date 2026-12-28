@@ -1,4 +1,315 @@
 import std/json::{JSON, Builder}
+import std/html::{HTML}
+import std/text
+
+# The docs page. `ui_html` fills in __TITLE__ and __SPEC_URL__.
+UI = <<-'HTML'
+  <!doctype html>
+  <html lang="en">
+  <head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>__TITLE__</title>
+  <style>
+  :root{color-scheme:light dark;--bg:#f6f5f9;--sheet:#fff;--ink:#231a2c;--soft:#665c70;--line:#dcd7e2;--side:#33193f;--side-ink:#f1eaf5;--side-soft:#c0afcb;--side-line:#553a62;--accent:#5b2a72;--on-accent:#fff;--code:#f0edf4;--get:#4b6b1f;--post:#5b2a72;--put:#8a5700;--del:#a3243b;--other:#3f5a78}
+  @media(prefers-color-scheme:dark){:root{--bg:#19141d;--sheet:#231c29;--ink:#eee8f2;--soft:#b0a4b9;--line:#3d3246;--side:#120d16;--side-line:#3d3246;--accent:#d3a6ea;--on-accent:#24102e;--code:#1b151f;--get:#a9cc74;--post:#d3a6ea;--put:#e8b45c;--del:#f28b9c;--other:#9dbbdc}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  code,pre,textarea,.path{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;font-size:13px}
+  .layout{display:grid;grid-template-columns:290px minmax(0,1fr);min-height:100vh}
+  .layout.try-open{grid-template-columns:290px minmax(0,1fr) 420px}
+  .side{background:var(--side);color:var(--side-ink);padding:24px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+  .side :focus-visible{outline-color:var(--side-ink)}
+  .side h1{margin:0 8px;font-size:21px;line-height:1.2;letter-spacing:-.01em}
+  .side p{margin:4px 8px 20px;color:var(--side-soft);font-size:13px}
+  .search-btn{width:100%;display:flex;justify-content:space-between;background:none;border:1px solid var(--side-line);border-radius:6px;padding:7px 10px;color:var(--side-soft);margin-bottom:12px}
+  .search-btn:hover{color:var(--side-ink)}
+  .search-btn kbd{font:12px inherit}
+  .nav-tag{margin:18px 8px 4px;font-weight:600;font-size:14px}
+  .nav-item{display:grid;grid-template-columns:52px minmax(0,1fr);width:100%;background:none;border:0;border-radius:6px;padding:5px 8px;text-align:left;color:var(--side-ink)}
+  .nav-item:hover{background:var(--side-line)}
+  .nav-item .m{color:var(--side-soft)}
+  .nav-item .path{overflow-wrap:anywhere}
+  .nav-item.schema{display:block}
+  .m{font-size:12px;font-weight:700;color:var(--other)}
+  .m-get{color:var(--get)}.m-post{color:var(--post)}.m-put,.m-patch{color:var(--put)}.m-delete{color:var(--del)}
+  main{padding:40px clamp(18px,4vw,56px) 80px;max-width:1080px;width:100%}
+  .desc{font-size:18px;line-height:1.5;max-width:65ch;margin:0 0 36px}
+  main h2{font-size:26px;letter-spacing:-.02em;margin:48px 0 14px}
+  .op{background:var(--sheet);border:1px solid var(--line);border-radius:4px;margin-bottom:20px;scroll-margin-top:16px}
+  .op-head{display:flex;align-items:flex-start;gap:16px;padding:18px 22px;border-bottom:3px double var(--line)}
+  .op-head div{flex:1;min-width:0}
+  .op h3{margin:0 0 2px;font-size:18px;line-height:1.35}
+  .op .path{overflow-wrap:anywhere}
+  .btn{background:var(--accent);color:var(--on-accent);border:0;border-radius:6px;padding:7px 16px;font-weight:600}
+  .btn:hover{opacity:.88}
+  .cols{display:grid;grid-template-columns:1fr 1fr}
+  .cols>div{padding:16px 22px 20px;min-width:0}
+  .cols>div+div{border-left:1px solid var(--line)}
+  h4{margin:0 0 8px;font-size:15px}
+  h5{margin:16px 0 4px;font-size:13px;font-weight:600;color:var(--soft)}
+  .fields{list-style:none;margin:0;padding:0}
+  .fields li{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border-bottom:1px dotted var(--line)}
+  .fields span{color:var(--soft);font-size:13px;text-align:right}
+  .fields a,.type a{color:var(--accent)}
+  .note{color:var(--soft);font-size:13px;margin:4px 0}
+  .res{padding:6px 0;border-bottom:1px dotted var(--line)}
+  pre,textarea{display:block;width:100%;margin:0;padding:12px;background:var(--code);border:1px solid var(--line);border-radius:4px;overflow:auto;line-height:1.5}
+  pre{max-height:460px}
+  textarea{resize:vertical}
+  .code-wrap{position:relative;margin-top:8px}
+  .copy-btn{position:absolute;top:7px;right:7px;background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:1px 8px;font-size:12px}
+  .jk{color:var(--other)}.js{color:var(--get)}.jn{color:var(--put)}.jb{color:var(--post)}
+  .try{display:none;background:var(--sheet);border-left:1px solid var(--line);padding:20px;position:sticky;top:0;height:100vh;overflow:auto}
+  .try-open .try{display:block}
+  .try-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+  .try-head h2{margin:0;font-size:16px;overflow-wrap:anywhere}
+  .close{background:none;border:1px solid var(--line);border-radius:6px;padding:3px 10px}
+  .try label{display:block;margin-bottom:10px;font-size:14px}
+  .try input,.try select{display:block;width:100%;margin-top:3px;padding:7px 9px;background:var(--bg);border:1px solid var(--line);border-radius:4px}
+  .try h4{margin-top:18px}
+  .try .send{width:100%;margin-top:14px;padding:10px}
+  [hidden]{display:none!important}
+  dialog{background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:8px;width:min(560px,92vw);padding:0;margin-top:12vh}
+  dialog::backdrop{background:rgba(25,12,32,.55)}
+  dialog input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:14px 16px;font-size:16px;outline-offset:-2px}
+  .hits{max-height:50vh;overflow:auto;padding:6px}
+  .hit{display:grid;grid-template-columns:60px minmax(0,1fr);width:100%;background:none;border:0;border-radius:6px;padding:7px 10px;text-align:left}
+  .hit:hover,.hit:focus{background:var(--code)}
+  .hit small{grid-column:2;color:var(--soft);font-size:13px}
+  @media(max-width:1280px){.layout.try-open .cols{grid-template-columns:1fr}.layout.try-open .cols>div+div{border-left:0;border-top:1px solid var(--line)}}
+  @media(max-width:960px){.layout,.layout.try-open{display:block}.side{position:static;height:auto;padding:20px 16px 10px}#nav,.search-btn kbd{display:none}.try{position:fixed;inset:0;height:auto;z-index:30;border:0}}
+  @media(max-width:620px){.cols{grid-template-columns:1fr}.cols>div+div{border-left:0;border-top:1px solid var(--line)}.op-head,.cols>div{padding-left:16px;padding-right:16px}}
+  </style>
+  </head>
+  <body>
+  <div class="layout" id="layout">
+  <aside class="side">
+  <h1 id="api-title">__TITLE__</h1>
+  <p id="api-meta"></p>
+  <button class="search-btn" id="open-search" type="button"><span>Search endpoints</span><kbd>Ctrl K</kbd></button>
+  <nav id="nav" aria-label="Endpoints"></nav>
+  </aside>
+  <main>
+  <p class="desc" id="api-desc" role="status">Loading the API description…</p>
+  <div id="endpoints"></div>
+  <div id="schemas"></div>
+  </main>
+  <aside class="try" id="try" aria-label="Try an endpoint">
+  <div class="try-head"><h2 id="try-title" tabindex="-1"></h2><button class="close" id="close-try" type="button">Close</button></div>
+  <label>Authorization <select id="auth-type"><option value="none">None</option><option value="bearer" selected>Bearer token</option><option value="basic">Basic</option><option value="apikey">API key</option></select></label>
+  <label id="auth-key-row">Header name <input id="auth-key" value="X-API-Key" /></label>
+  <label id="auth-user-row">User <input id="auth-user" autocomplete="off" /></label>
+  <label id="auth-val-row"><span id="auth-val-name"></span> <input id="auth-val" type="password" autocomplete="off" /></label>
+  <form id="try-form"></form>
+  <h4>Response</h4>
+  <p class="note" id="try-status" role="status"></p>
+  <div id="try-res"></div>
+  </aside>
+  </div>
+  <dialog id="search" aria-label="Search endpoints">
+  <input id="search-input" type="search" aria-label="Path, method, summary or tag" placeholder="Path, method, summary or tag" />
+  <div class="hits" id="hits"></div>
+  </dialog>
+  <script>
+  const SPEC_URL=__SPEC_URL__;
+  const $=id=>document.getElementById(id);
+  const OPS=[];let SCHEMAS={};
+  function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  // Works on the text, not on parsed values, so integers past 2^53 stay as sent.
+  function pretty(s){
+    try{JSON.parse(s);}catch(_){return s;}
+    const t=s.match(/"(?:\\.|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g)||[];
+    let depth=0;const out=[];const nl=()=>'\n'+'  '.repeat(depth);
+    t.forEach((x,i)=>{
+      if(x==='{'||x==='['){if(t[i+1]==='}'||t[i+1]===']')out.push(x);else{depth++;out.push(x,nl());}}
+      else if(x==='}'||x===']'){if(t[i-1]==='{'||t[i-1]==='[')out.push(x);else{depth--;out.push(nl(),x);}}
+      else if(x===',')out.push(x,nl());
+      else out.push(x===':'?': ':x);
+    });
+    return out.join('');
+  }
+  function hlJson(s){
+    return s.split(/("(?:\\.|[^"\\])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/).map((x,i)=>{
+      if(i%2===0)return esc(x);
+      const c=x[0]==='"'?(x.endsWith(':')?'jk':'js'):/^[tfn]/.test(x)?'jb':'jn';
+      return `<span class="${c}">${esc(x)}</span>`;
+    }).join('');
+  }
+  function codeBlock(text,json){return `<div class="code-wrap"><button class="copy-btn" type="button" data-copy>Copy</button><pre tabindex="0">${json?hlJson(pretty(text)):esc(text)}</pre></div>`;}
+  function prettyXml(xml){
+    let pad=0;
+    return xml.replace(/>\s*</g,'>\n<').split('\n').map(line=>{
+      if(/^<\//.test(line))pad=Math.max(pad-1,0);
+      const out='  '.repeat(pad)+line;
+      if(/^<[^!?\/][^>]*[^\/]>$|^<\w>$/.test(line))pad++;
+      return out;
+    }).join('\n');
+  }
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-copy]');if(!b)return;
+    const src=b.parentElement.querySelector('textarea,pre');
+    let ok=true;
+    try{await navigator.clipboard.writeText(src.value??src.textContent);}
+    catch(_){
+      // The clipboard API is missing on plain HTTP outside localhost.
+      if(src.select)src.select();else getSelection().selectAllChildren(src);
+      ok=document.execCommand('copy');
+    }
+    b.textContent=ok?'Copied':'Press Ctrl+C';setTimeout(()=>b.textContent='Copy',1500);
+  });
+  function refName(r){return r.replace('#/components/schemas/','');}
+  function typeHtml(s){
+    if(!s)return'any';
+    if(s.$ref){const n=refName(s.$ref);return `<a href="#schema-${esc(n)}">${esc(n)}</a>`;}
+    if(s.anyOf)return s.anyOf.map(typeHtml).join(' or ');
+    if(s.type==='array')return 'list of '+typeHtml(s.items);
+    if(s.additionalProperties)return 'map of '+typeHtml(s.additionalProperties);
+    return esc(s.type||'any')+(s.format?` (${esc(s.format)})`:'');
+  }
+  function example(s,seen=[]){
+    if(!s)return null;
+    if(s.$ref){
+      const n=refName(s.$ref);if(seen.includes(n)||!SCHEMAS[n])return null;
+      return Object.fromEntries(Object.entries(SCHEMAS[n].properties||{}).map(([k,v])=>[k,example(v,[...seen,n])]));
+    }
+    if(s.anyOf)return example(s.anyOf[0],seen);
+    if(s.type==='array'){const x=example(s.items,seen);return x===null?[]:[x];}
+    if(s.additionalProperties)return{key:example(s.additionalProperties,seen)};
+    if(s.format==='date-time')return'2026-01-31T12:00:00Z';
+    return{string:'string',integer:1,number:1.5,boolean:true}[s.type]??null;
+  }
+  function exampleBlock(s){return codeBlock(JSON.stringify(example(s)),true);}
+  function jsonSchema(x){return x&&x.content&&x.content['application/json']&&x.content['application/json'].schema;}
+  function method(m){return `<span class="m m-${esc(m)}">${esc(m.toUpperCase())}</span>`;}
+  function fields(rows){return `<ul class="fields">${rows.map(([n,t])=>`<li><code>${esc(n)}</code><span>${t}</span></li>`).join('')}</ul>`;}
+
+  function syncAuth(){
+    const t=$('auth-type').value;
+    $('auth-key-row').hidden=t!=='apikey';$('auth-user-row').hidden=t!=='basic';$('auth-val-row').hidden=t==='none';
+    $('auth-val-name').textContent={bearer:'Token',basic:'Password',apikey:'Key'}[t]||'';
+  }
+  $('auth-type').onchange=syncAuth;syncAuth();
+  function applyAuth(headers){
+    const t=$('auth-type').value,v=$('auth-val').value,u=$('auth-user').value;
+    if(t==='bearer'&&v.trim())headers.set('Authorization','Bearer '+v.trim());
+    else if(t==='basic'&&(u||v))headers.set('Authorization','Basic '+btoa(String.fromCharCode(...new TextEncoder().encode(u+':'+v))));
+    else if(t==='apikey'&&v.trim())headers.set($('auth-key').value.trim()||'X-API-Key',v.trim());
+  }
+
+  let opener=null;
+  function openTry(item,button){
+    opener=button;
+    $('layout').classList.add('try-open');
+    $('try-title').innerHTML=`${method(item.method)} <span class="path">${esc(item.path)}</span>`;
+    $('try-status').textContent='Nothing sent yet.';$('try-res').innerHTML='';
+    const params=item.op.parameters||[],body=jsonSchema(item.op.requestBody),form=$('try-form');
+    form.innerHTML=params.map((p,i)=>p.in==='cookie'
+        ?`<p class="note">${esc(p.name)} is a cookie. Browsers send cookies themselves, so it can't be set here.</p>`
+        :`<label>${esc(p.name)} <span class="note">${esc(p.in)}${p.required?', required':''}</span><input data-i="${i}" ${p.required?'required':''} autocomplete="off" /></label>`).join('')
+      +(body?`<label>Content type <select id="req-ct"><option>application/json</option><option>application/xml</option><option>text/plain</option></select></label><label for="req-body">Body</label><div class="code-wrap"><button class="copy-btn" type="button" data-copy>Copy</button><textarea id="req-body" rows="9" spellcheck="false">${esc(JSON.stringify(example(body),null,2))}</textarea></div>`:'')
+      +'<button class="btn send" type="submit">Send request</button>';
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      $('try-status').textContent='Sending…';$('try-res').innerHTML='';
+      try{
+        let url=item.path;const qs=new URLSearchParams(),headers=new Headers({Accept:'application/json, */*'});
+        applyAuth(headers);
+        form.querySelectorAll('[data-i]').forEach(inp=>{
+          const p=params[inp.dataset.i],v=inp.value;if(!v)return;
+          if(p.in==='path')url=url.replace('{'+p.name+'}',()=>encodeURIComponent(v));
+          else if(p.in==='query')qs.append(p.name,v);
+          else headers.set(p.name,v);
+        });
+        if(qs.size)url+='?'+qs;
+        const opts={method:item.method.toUpperCase(),headers};
+        if(body&&$('req-body').value.trim()){headers.set('Content-Type',$('req-ct').value);opts.body=$('req-body').value;}
+        const res=await fetch(url,opts),text=await res.text(),ct=res.headers.get('content-type')||'';
+        $('try-status').textContent=`${res.status} ${res.statusText}${ct?', '+ct:''}`;
+        $('try-res').innerHTML=text?codeBlock(ct.includes('xml')?prettyXml(text):text,ct.includes('json')):'<p class="note">The response has no body.</p>';
+      }catch(err){$('try-status').textContent='Request not completed: '+err.message;}
+    };
+    $('try-title').focus();
+  }
+  function closeTry(){$('layout').classList.remove('try-open');if(opener)opener.focus();opener=null;}
+  $('close-try').onclick=closeTry;
+
+  function jumpTo(id){const el=$(id);el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true});}
+  function renderHits(){
+    const q=$('search-input').value.toLowerCase().trim();
+    const hits=OPS.filter(x=>[x.path,x.method,x.tag,x.op.summary].some(t=>(t||'').toLowerCase().includes(q)));
+    $('hits').innerHTML=hits.map(x=>`<button class="hit" type="button" data-id="${x.id}">${method(x.method)}<span class="path">${esc(x.path)}</span><small>${esc(x.op.summary)}</small></button>`).join('')||'<p class="note" style="padding:0 10px">No endpoint matches. Try part of a path, such as "users".</p>';
+  }
+  function openSearch(){if($('search').open)return;$('search-input').value='';renderHits();$('search').showModal();}
+  $('open-search').onclick=openSearch;
+  $('search-input').oninput=renderHits;
+  $('hits').onclick=e=>{const b=e.target.closest('.hit');if(b){$('search').close();jumpTo(b.dataset.id);}};
+  $('search').onclick=e=>{if(e.target===$('search'))$('search').close();};
+  $('search').onkeydown=e=>{
+    const list=[...$('hits').querySelectorAll('.hit')],at=list.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'){e.preventDefault();(list[at+1]||list[0])?.focus();}
+    else if(e.key==='ArrowUp'){e.preventDefault();(list[at-1]||$('search-input')).focus();}
+    else if(e.key==='Enter'&&at<0){e.preventDefault();list[0]?.click();}
+  };
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}
+    else if(e.key==='Escape'&&!$('search').open&&$('layout').classList.contains('try-open'))closeTry();
+  });
+
+  function navButton(cls,html,id){
+    const b=document.createElement('button');b.type='button';b.className='nav-item '+cls;b.innerHTML=html;b.onclick=()=>jumpTo(id);$('nav').append(b);
+  }
+  function heading(root,text){
+    const n=document.createElement('div');n.className='nav-tag';n.textContent=text;$('nav').append(n);
+    const h=document.createElement('h2');h.textContent=text;root.append(h);
+  }
+  function sheet(root,id,html){
+    const el=document.createElement('section');el.className='op';el.id=id;el.tabIndex=-1;el.innerHTML=html;root.append(el);return el;
+  }
+  function render(spec){
+    document.title=spec.info.title;
+    $('api-title').textContent=spec.info.title;
+    $('api-meta').textContent=`Version ${spec.info.version}, OpenAPI ${spec.openapi}`;
+    $('api-desc').textContent=spec.info.description||'';
+    SCHEMAS=spec.components?.schemas||{};
+    const byTag=new Map();
+    for(const [path,methods] of Object.entries(spec.paths||{}))for(const [m,op] of Object.entries(methods)){
+      const item={path,method:m,op,tag:op.tags?.[0]||'default',id:'op-'+OPS.length};
+      OPS.push(item);if(!byTag.has(item.tag))byTag.set(item.tag,[]);byTag.get(item.tag).push(item);
+    }
+    const root=$('endpoints');
+    for(const [tag,items] of byTag){
+      heading(root,tag);
+      for(const item of items){
+        navButton('',`${method(item.method)}<span class="path">${esc(item.path)}</span>`,item.id);
+        const params=item.op.parameters||[],body=jsonSchema(item.op.requestBody);
+        const sends=(params.length?fields(params.map(p=>[p.name,`${typeHtml(p.schema)}, ${esc(p.in)}${p.required?'':', optional'}`])):'')
+          +(body?`<h5>Body: <span class="type">${typeHtml(body)}</span></h5>${exampleBlock(body)}`:'');
+        const gets=Object.entries(item.op.responses||{}).map(([code,r])=>{
+          const s=jsonSchema(r);
+          return `<div class="res"><strong>${esc(code)}</strong> ${esc(r.description)}${s?`<h5>Returns <span class="type">${typeHtml(s)}</span></h5>${exampleBlock(s)}`:''}</div>`;
+        }).join('');
+        const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} <span class="path">${esc(item.path)}</span></div><button class="btn" type="button">Try it</button></div><div class="cols"><div><h4>You send</h4>${sends||'<p class="note">Nothing but the request.</p>'}</div><div><h4>You get</h4>${gets}</div></div>`);
+        el.querySelector('.btn').onclick=e=>openTry(item,e.currentTarget);
+      }
+    }
+    const names=Object.keys(SCHEMAS);
+    if(names.length)heading($('schemas'),'Schemas');
+    for(const n of names){
+      const id='schema-'+n,props=Object.entries(SCHEMAS[n].properties||{});
+      navButton('schema',esc(n),id);
+      sheet($('schemas'),id,`<div class="op-head"><h3>${esc(n)}</h3></div><div class="cols"><div>${fields(props.map(([k,v])=>[k,typeHtml(v)]))}</div><div>${exampleBlock({$ref:'#/components/schemas/'+n})}</div></div>`);
+    }
+  }
+  fetch(SPEC_URL).then(r=>{if(!r.ok)throw new Error(`the server answered ${r.status}`);return r.json();}).then(render)
+    .catch(err=>{$('api-desc').textContent=`Could not load the API description from ${SPEC_URL}: ${err.message}. Check that the server answers this address, then reload.`;});
+  </script>
+  </body>
+  </html>
+  HTML
 
 pub struct Info
   getter title : String
@@ -37,7 +348,7 @@ pub struct RouteDoc
     @params : Array(ParamDoc) = [] of ParamDoc,
     @body : String | Nil = nil,
     @res : String | Nil = nil,
-    @status : Array(Int32) = [200]
+    @status : Array(Int32) = [200],
   )
   end
 end
@@ -50,30 +361,17 @@ pub class SchemaRegistry
   end
 
   pub def define(name : String, fields : Hash(String, String)) : Nil
-    @definitions[name] = fields
-  end
-
-  pub def self.map_type(type_name : String) : Hash(String, String)
-    case type_name
-    when "String"
-      {"type" => "string"}
-    when "Int32", "Int64", "Int"
-      {"type" => "integer"}
-    when "Float32", "Float64", "Float"
-      {"type" => "number"}
-    when "Bool"
-      {"type" => "boolean"}
-    else
-      if type_name.starts_with?("Array(") && type_name.ends_with?(")")
-        {"type" => "array"}
-      else
-        {"$ref" => "#/components/schemas/#{type_name}"}
-      end
+    unless !name.empty? && name.chars.all? { |c| c.ascii_letter? || c.ascii_number? || c == '.' || c == '_' || c == '-' }
+      raise "Tarif: schema name #{name.inspect} may only hold ASCII letters, digits, '.', '_' and '-'"
     end
+    @definitions[name] = fields
   end
 end
 
 pub class ApiDoc
+  METHODS   = ["get", "put", "post", "delete", "options", "head", "patch", "trace"]
+  LOCATIONS = ["path", "query", "header", "cookie"]
+
   getter info : Info
   getter routes : Array(RouteDoc)
   getter schemas : SchemaRegistry
@@ -102,9 +400,39 @@ pub class ApiDoc
     params : Array(ParamDoc) = [] of ParamDoc,
     body : String | Nil = nil,
     res : String | Nil = nil,
-    status : Array(Int32) = [200]
+    status : Array(Int32) = [200],
   ) : Nil
-    @routes << RouteDoc.new(method, path, doc, tag, params, body, res, status)
+    at = "#{method.upcase} #{path}"
+    verb = method.downcase
+    raise "Tarif: #{at}: OpenAPI has no method #{method.inspect}" unless METHODS.includes?(verb)
+    raise "Tarif: #{at}: a path starts with '/'" unless path.starts_with?("/")
+    raise "Tarif: #{at}: at least one status is needed" if status.empty?
+    status.each do |code|
+      raise "Tarif: #{at}: #{code} is not an HTTP status" if code < 100 || code > 599
+    end
+
+    template = ApiDoc.format_path(path)
+    if @routes.any? { |r| r.method.downcase == verb && ApiDoc.shape(ApiDoc.format_path(r.path)) == ApiDoc.shape(template) }
+      raise "Tarif: #{at} is declared twice"
+    end
+
+    names = ApiDoc.path_names(template)
+    all = [] of ParamDoc
+    params.each do |p|
+      raise "Tarif: #{at}: parameter #{p.name.inspect} is in #{p.location.inspect}, not path, query, header or cookie" unless LOCATIONS.includes?(p.location)
+      raise "Tarif: #{at}: parameter #{p.name.inspect} is declared twice" if all.any? { |q| q.name == p.name && q.location == p.location }
+      if p.location == "path"
+        raise "Tarif: #{at}: the path has no {#{p.name}}" unless names.includes?(p.name)
+        # OpenAPI requires `required: true` on every path parameter.
+        all << ParamDoc.new(p.name, "path", p.type_name, true)
+      else
+        all << p
+      end
+    end
+    names.each do |name|
+      all << ParamDoc.new(name, "path", "String", true) unless all.any? { |p| p.location == "path" && p.name == name }
+    end
+    @routes << RouteDoc.new(method, path, doc, tag, all, body, res, status.uniq)
   end
 
   pub def to_json : String
@@ -150,7 +478,7 @@ pub class ApiDoc
                           b.field("in", p.location)
                           b.field("required", p.required)
                           b.field("schema")
-                          write_type_map(b, SchemaRegistry.map_type(p.type_name))
+                          write_type(b, p.type_name)
                         end
                       end
                     end
@@ -165,7 +493,7 @@ pub class ApiDoc
                         b.field("application/json")
                         b.object do
                           b.field("schema")
-                          write_type_map(b, SchemaRegistry.map_type(body_type))
+                          write_type(b, body_type)
                         end
                       end
                     end
@@ -177,14 +505,14 @@ pub class ApiDoc
                       b.field(code.to_s)
                       b.object do
                         b.field("description", ApiDoc.status_text(code))
-                        if code >= 200 && code < 300
+                        if code >= 200 && code < 300 && code != 204 && code != 205
                           if res_type = r.res
                             b.field("content")
                             b.object do
                               b.field("application/json")
                               b.object do
                                 b.field("schema")
-                                write_type_map(b, SchemaRegistry.map_type(res_type))
+                                write_type(b, res_type)
                               end
                             end
                           end
@@ -210,7 +538,7 @@ pub class ApiDoc
                 b.object do
                   fields.each do |fname, tname|
                     b.field(fname)
-                    write_type_map(b, SchemaRegistry.map_type(tname))
+                    write_type(b, tname)
                   end
                 end
               end
@@ -222,164 +550,140 @@ pub class ApiDoc
   end
 
   pub def ui_html(spec_path : String = "/openapi.json") : String
-    html = [] of String
-    html << "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\" />"
-    html << "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />"
-    html << "<title>#{@info.title} — Tarif</title>"
-    html << "<style>"
-    html << ":root{--bg:#f7f7f5;--surface:#ffffff;--line:#e4e4e0;--text:#18181b;--muted:#6b7280;--get:#0f766e;--post:#1d4ed8;--put:#b45309;--del:#b91c1c;--code:#f1f1ed;}"
-    html << "*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}"
-    html << "header{position:sticky;top:0;z-index:20;min-height:56px;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}"
-    html << "header h1{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em;}.meta{color:var(--muted);font-size:12px;}"
-    html << ".auth{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}.auth select,.auth input{width:auto;min-width:90px;max-width:170px;height:30px;padding:4px 8px;border:1px solid var(--line);border-radius:5px;background:#fff;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text);}.auth input.secret{width:170px;}"
-    html << ".layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 56px);}"
-    html << ".layout.try-open{grid-template-columns:300px minmax(0,1fr) 440px;}"
-    html << ".sidebar{background:var(--surface);border-right:1px solid var(--line);padding:14px;position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto;}"
-    html << ".search-btn{width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:var(--muted);font:12px inherit;cursor:pointer;margin-bottom:14px;}"
-    html << ".search-btn kbd{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:11px;color:var(--text);}"
-    html << ".nav-tag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:14px 4px 6px;}"
-    html << ".nav-item{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:6px;padding:6px 8px;cursor:pointer;text-align:left;color:var(--text);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;}"
-    html << ".nav-item:hover,.nav-item.active{background:var(--bg);}"
-    html << "main{padding:24px 32px 64px;max-width:860px;}"
-    html << ".desc{color:var(--muted);margin:0 0 20px;}.tag{margin:28px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;}"
-    html << ".op{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:14px;padding:16px;}"
-    html << ".op-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;}"
-    html << ".m{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;color:#fff;min-width:46px;text-align:center;text-transform:uppercase;display:inline-block;}"
-    html << ".m-get{background:var(--get)}.m-post{background:var(--post)}.m-put{background:var(--put)}.m-delete{background:var(--del)}"
-    html << ".path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;}.sum{color:var(--muted);font-size:13px;}"
-    html << ".try-btn{margin-left:auto;background:var(--text);color:#fff;border:0;border-radius:6px;padding:5px 12px;font:600 12px inherit;cursor:pointer;}.try-btn:hover{opacity:.88;}"
-    html << "h4{margin:12px 0 6px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}"
-    html << "table{width:100%;border-collapse:collapse;font-size:13px;}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);}"
-    html << "pre,textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%;margin:4px 0 0;overflow:auto;}"
-    html << ".code-wrap{position:relative;}.copy-btn{position:absolute;top:8px;right:8px;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:2px 7px;font:11px inherit;color:var(--muted);cursor:pointer;}.copy-btn:hover{color:var(--text);}"
-    html << ".jk{color:#0f766e}.js{color:#1d4ed8}.jn{color:#b45309}.jb{color:#7c3aed}.jnull{color:#6b7280}"
-    html << "main input,.try-panel input,.try-panel select{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;width:100%;background:#fff;color:var(--text);}"
-    html << ".try-panel{display:none;background:var(--surface);border-left:1px solid var(--line);padding:16px;position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto;}"
-    html << ".layout.try-open .try-panel{display:block;}"
-    html << ".try-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}"
-    html << ".icon-btn{background:none;border:1px solid var(--line);border-radius:5px;padding:3px 8px;cursor:pointer;color:var(--text);font:12px inherit;}"
-    html << ".btn{background:var(--text);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:600 12px inherit;cursor:pointer;margin-top:12px;width:100%;}.btn:hover{opacity:.88;}"
-    html << ".modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;align-items:flex-start;justify-content:center;padding-top:12vh;}.modal-bg.open{display:flex;}"
-    html << ".modal{background:var(--surface);border:1px solid var(--line);border-radius:10px;width:min(520px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.18);overflow:hidden;}"
-    html << ".modal input{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 14px;font-size:14px;outline:none;}"
-    html << ".modal-list{max-height:320px;overflow:auto;padding:6px;}"
-    html << ".modal-item{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:6px;padding:8px 10px;cursor:pointer;text-align:left;color:var(--text);font:13px inherit;}.modal-item:hover{background:var(--bg);}"
-    html << "@media(max-width:960px){.layout,.layout.try-open{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.try-panel{position:fixed;right:0;top:56px;width:min(390px,100vw);z-index:30;box-shadow:-12px 0 32px rgba(0,0,0,.12)}}"
-    html << "</style></head><body>"
-    html << "<header><div><h1 id=\"api-title\">#{@info.title}</h1><div class=\"meta\" id=\"api-meta\">Tarif</div></div><div class=\"auth\"><select id=\"auth-type\"><option value=\"none\">No Auth</option><option value=\"bearer\" selected>Bearer</option><option value=\"basic\">Basic</option><option value=\"apikey\">API Key</option></select><input id=\"auth-key\" type=\"text\" placeholder=\"X-API-Key\" style=\"display:none\" /><input id=\"auth-user\" type=\"text\" placeholder=\"user\" style=\"display:none\" /><input id=\"auth-val\" class=\"secret\" type=\"password\" placeholder=\"token / password\" /></div></header>"
-    html << "<div class=\"layout\" id=\"layout\">"
-    html << "<aside class=\"sidebar\"><button class=\"search-btn\" id=\"open-search\" type=\"button\"><span>Search endpoints...</span><kbd>Ctrl+K</kbd></button><nav id=\"nav\"></nav></aside>"
-    html << "<main><p class=\"desc\" id=\"api-desc\"></p><div id=\"endpoints\"></div><div id=\"schemas\"></div></main>"
-    html << "<aside class=\"try-panel\" id=\"try-panel\"><div class=\"try-head\"><strong id=\"try-title\">Try</strong><button class=\"icon-btn\" id=\"close-try\" type=\"button\">Close</button></div><div id=\"try-body\"></div></aside>"
-    html << "</div>"
-    html << "<div class=\"modal-bg\" id=\"search-modal\"><div class=\"modal\"><input id=\"search-input\" type=\"text\" placeholder=\"Search by path, method, summary or tag...\" /><div class=\"modal-list\" id=\"search-results\"></div></div></div>"
-    html << "<script>"
-    html << "const SPEC_URL='#{spec_path}';"
-    html << "function esc(s){return String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}"
-    html << "function pretty(s){try{return JSON.stringify(JSON.parse(s),null,2);}catch(_){return s;}}"
-    html << "function hlJson(raw){const e=esc(pretty(raw));return e.replace(/(\"(\\\\u[a-zA-Z0-9]{4}|\\\\[^u]|[^\\\\\"])*\"(\\s*:)?|\\b(true|false|null)\\b|-?\\d+(?:\\.\\d*)?(?:[eE][+\\-]?\\d+)?)/g,m=>{let c='jn';if(/^\"/.test(m))c=/:$/.test(m)?'jk':'js';else if(/true|false/.test(m))c='jb';else if(/null/.test(m))c='jnull';return `<span class=\"${c}\">${m}</span>`;});}"
-    html << "const authType=document.getElementById('auth-type'),authKey=document.getElementById('auth-key'),authUser=document.getElementById('auth-user'),authVal=document.getElementById('auth-val');"
-    html << "function syncAuth(){const t=authType.value;authKey.style.display=t==='apikey'?'':'none';authUser.style.display=t==='basic'?'':'none';authVal.style.display=t==='none'?'none':'';authVal.placeholder=t==='bearer'?'token':t==='basic'?'password':'key value';}"
-    html << "authType.onchange=syncAuth;syncAuth();"
-    html << "function applyAuth(headers){const t=authType.value,v=(authVal.value||'').trim();if(!v)return;if(t==='bearer')headers['Authorization']='Bearer '+v;else if(t==='basic')headers['Authorization']='Basic '+btoa((authUser.value||'')+':'+v);else if(t==='apikey'){const k=(authKey.value||'X-API-Key').trim()||'X-API-Key';headers[k]=v;}}"
-    html << "function prettyXml(xml){let pad=0;return xml.replace(/(>)(<)(\\/*)/g,'$1\\n$2$3').split('\\n').map(line=>{let indent=0;if(line.match(/.+<\\/\\w[^>]*>$/))indent=0;else if(line.match(/^<\\/\\w/))pad=Math.max(pad-1,0);else if(line.match(/^<\\w([^>]*[^\\/])?>.*$/))indent=1;const out='  '.repeat(pad)+line;pad+=indent;return out;}).join('\\n');}"
-    html << "function codeBlock(raw,ct){if((ct||'').includes('xml')||(raw||'').trim().startsWith('<'))return `<div class=\"code-wrap\"><button class=\"copy-btn\" type=\"button\" data-copy>Copy</button><pre>${esc(prettyXml(raw))}</pre></div>`;return `<div class=\"code-wrap\"><button class=\"copy-btn\" type=\"button\" data-copy>Copy</button><pre>${hlJson(raw)}</pre></div>`;}"
-    html << "document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;const wrap=b.closest('.code-wrap');const src=wrap&&(wrap.querySelector('textarea')||wrap.querySelector('pre'));if(!src)return;const txt=src.value!==undefined?src.value:src.textContent;navigator.clipboard.writeText(txt).then(()=>{const old=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=old,1200);});});"
-    html << "function refName(r){return r?r.split('/').pop():'';}"
-    html << "function renderSchema(s,schemas){if(!s)return'';if(s.$ref){const n=refName(s.$ref);return schemas[n]?JSON.stringify(schemas[n],null,2):n;}return JSON.stringify(s,null,2);}"
-    html << "function opId(m,p){return ('op-'+m+'-'+p).replace(/[^a-zA-Z0-9_-]/g,'-');}"
-    html << "let ALL_OPS=[];let SCHEMAS={};"
-    html << "function jumpTo(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}"
-    html << "function openTry(item){"
-    html << "const layout=document.getElementById('layout');layout.classList.add('try-open');"
-    html << "document.getElementById('try-title').innerHTML=`<span class=\"m m-${esc(item.method)}\">${esc(item.method)}</span> <span class=\"path\">${esc(item.path)}</span>`;"
-    html << "const params=item.op.parameters||[];"
-    html << "const pHtml=params.map(p=>`<div style=\"margin-bottom:8px\"><div class=\"meta\"><strong>${esc(p.name)}</strong> (${esc(p.in)}${p.required?', required':''})</div><input data-param=\"${esc(p.name)}\" data-in=\"${esc(p.in)}\" placeholder=\"${esc((p.schema&&p.schema.type)||'string')}\" /></div>`).join('');"
-    html << "const reqSchema=item.op.requestBody&&item.op.requestBody.content&&item.op.requestBody.content['application/json']&&item.op.requestBody.content['application/json'].schema;"
-    html << "const body=document.getElementById('try-body');"
-    html << "body.innerHTML=(params.length?`<h4>Parameters</h4>${pHtml}`:'')+`<h4>Content-Type</h4><select id=\"req-ct\"><option value=\"application/json\">application/json</option><option value=\"application/xml\">application/xml</option><option value=\"text/plain\">text/plain</option></select>`+(reqSchema?`<h4>Request Body</h4><div class=\"code-wrap\"><button class=\"copy-btn\" type=\"button\" data-copy>Copy</button><textarea rows=\"7\" data-body>${esc(renderSchema(reqSchema,SCHEMAS))}</textarea></div>`:'')+`<button class=\"btn\" id=\"send-req\" type=\"button\">Send Request</button><h4>Response</h4><div id=\"try-res\"><pre>Ready.</pre></div>`;"
-    html << "document.getElementById('send-req').onclick=async()=>{"
-    html << "let url=item.path;const qs=new URLSearchParams();"
-    html << "body.querySelectorAll('[data-param]').forEach(inp=>{const v=inp.value.trim();if(!v)return;if(inp.dataset.in==='path')url=url.replace('{'+inp.dataset.param+'}',encodeURIComponent(v));else if(inp.dataset.in==='query')qs.set(inp.dataset.param,v);});"
-    html << "if(qs.toString())url+='?'+qs.toString();"
-    html << "const ct=document.getElementById('req-ct').value;"
-    html << "const opts={method:item.method.toUpperCase(),headers:{'Accept':ct}};"
-    html << "applyAuth(opts.headers);"
-    html << "const bodyEl=body.querySelector('[data-body]');if(bodyEl&&bodyEl.value.trim()){opts.headers['Content-Type']=ct;opts.body=bodyEl.value;}"
-    html << "const out=document.getElementById('try-res');out.innerHTML='<pre>Loading...</pre>';"
-    html << "try{const res=await fetch(url,opts);const text=await res.text();const rct=res.headers.get('content-type')||'';out.innerHTML=`<div class=\"meta\" style=\"margin-bottom:4px\">${res.status} ${esc(res.statusText)} · ${esc(rct)}</div>${codeBlock(text,rct)}`;}catch(e){out.innerHTML=`<pre>${esc(e.message)}</pre>`;}};}"
-    html << "function renderSearch(q){const list=document.getElementById('search-results');const s=(q||'').toLowerCase().trim();"
-    html << "const matches=ALL_OPS.filter(x=>!s||x.path.toLowerCase().includes(s)||x.method.toLowerCase().includes(s)||x.tag.toLowerCase().includes(s)||(x.op.summary||'').toLowerCase().includes(s));"
-    html << "list.innerHTML=matches.length?matches.map(x=>`<button class=\"modal-item\" type=\"button\" data-jump=\"${opId(x.method,x.path)}\"><span class=\"m m-${esc(x.method)}\">${esc(x.method)}</span><span class=\"path\">${esc(x.path)}</span><span class=\"meta\" style=\"margin-left:auto\">${esc(x.tag)}</span></button>`).join(''):'<div class=\"meta\" style=\"padding:10px\">No matching endpoints.</div>';"
-    html << "list.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{closeSearch();jumpTo(b.dataset.jump);});}"
-    html << "function openSearch(){document.getElementById('search-modal').classList.add('open');const inp=document.getElementById('search-input');inp.value='';renderSearch('');setTimeout(()=>inp.focus(),10);}"
-    html << "function closeSearch(){document.getElementById('search-modal').classList.remove('open');}"
-    html << "document.getElementById('close-try').onclick=()=>document.getElementById('layout').classList.remove('try-open');"
-    html << "document.getElementById('open-search').onclick=openSearch;"
-    html << "document.getElementById('search-modal').onclick=e=>{if(e.target.id==='search-modal')closeSearch();};"
-    html << "document.getElementById('search-input').oninput=e=>renderSearch(e.target.value);"
-    html << "document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}else if(e.key==='Escape'){closeSearch();}});"
-    html << "fetch(SPEC_URL).then(r=>r.json()).then(spec=>{"
-    html << "document.getElementById('api-title').textContent=spec.info.title;"
-    html << "document.getElementById('api-meta').textContent='v'+spec.info.version+' · OpenAPI '+spec.openapi+' · Tarif';"
-    html << "document.getElementById('api-desc').textContent=spec.info.description||'';"
-    html << "SCHEMAS=(spec.components&&spec.components.schemas)||{};"
-    html << "const byTag={};"
-    html << "for(const [path,methods] of Object.entries(spec.paths||{})){"
-    html << "for(const [method,op] of Object.entries(methods)){"
-    html << "const tag=(op.tags&&op.tags[0])||'default';"
-    html << "const item={path,method,op,tag};ALL_OPS.push(item);(byTag[tag]=byTag[tag]||[]).push(item);}}"
-    html << "const nav=document.getElementById('nav');const root=document.getElementById('endpoints');"
-    html << "for(const [tag,items] of Object.entries(byTag)){"
-    html << "const nt=document.createElement('div');nt.className='nav-tag';nt.textContent=tag;nav.appendChild(nt);"
-    html << "const h=document.createElement('div');h.className='tag';h.textContent=tag;root.appendChild(h);"
-    html << "items.forEach(item=>{"
-    html << "const id=opId(item.method,item.path);"
-    html << "const nb=document.createElement('button');nb.type='button';nb.className='nav-item';nb.innerHTML=`<span class=\"m m-${esc(item.method)}\">${esc(item.method)}</span><span>${esc(item.path)}</span>`;nb.onclick=()=>jumpTo(id);nav.appendChild(nb);"
-    html << "const el=document.createElement('section');el.className='op';el.id=id;"
-    html << "const params=item.op.parameters||[];"
-    html << "const paramRows=params.map(p=>`<tr><td><code>${esc(p.name)}</code></td><td>${esc(p.in)}</td><td>${esc((p.schema&&p.schema.type)||'string')}</td><td>${p.required?'yes':'no'}</td></tr>`).join('');"
-    html << "const reqSchema=item.op.requestBody&&item.op.requestBody.content&&item.op.requestBody.content['application/json']&&item.op.requestBody.content['application/json'].schema;"
-    html << "const resHtml=Object.entries(item.op.responses||{}).map(([code,r])=>{const rs=r.content&&r.content['application/json']&&r.content['application/json'].schema;return `<div><strong>${esc(code)}</strong> ${esc(r.description)}${rs?codeBlock(renderSchema(rs,SCHEMAS)):''}</div>`;}).join('');"
-    html << "el.innerHTML=`<div class=\"op-head\"><span class=\"m m-${esc(item.method)}\">${esc(item.method)}</span><span class=\"path\">${esc(item.path)}</span><span class=\"sum\">${esc(item.op.summary||'')}</span><button class=\"try-btn\" type=\"button\">Try</button></div>`+(params.length?`<h4>Parameters</h4><table><thead><tr><th>Name</th><th>In</th><th>Type</th><th>Required</th></tr></thead><tbody>${paramRows}</tbody></table>`:'')+(reqSchema?`<h4>Request Body</h4>${codeBlock(renderSchema(reqSchema,SCHEMAS))}`:'')+`<h4>Responses</h4>${resHtml}`;"
-    html << "el.querySelector('.try-btn').onclick=()=>openTry(item);"
-    html << "root.appendChild(el);});}"
-    html << "const sc=document.getElementById('schemas');const names=Object.keys(SCHEMAS);"
-    html << "if(names.length){const nt=document.createElement('div');nt.className='nav-tag';nt.textContent='Schemas';nav.appendChild(nt);sc.innerHTML='<div class=\"tag\">Schemas</div>'+names.map(n=>{const id='schema-'+n;const nb=document.createElement('button');nb.type='button';nb.className='nav-item';nb.textContent=n;nb.onclick=()=>jumpTo(id);nav.appendChild(nb);return `<section class=\"op\" id=\"${esc(id)}\"><div class=\"op-head\"><span class=\"path\">${esc(n)}</span></div>${codeBlock(JSON.stringify(SCHEMAS[n],null,2))}</section>`;}).join('');}"
-    html << "});</script></body></html>"
-    html.join("\n")
+    # Inside <script> a `<` could close the element, so it is written escaped.
+    url = JSON.build { |b| b.string(spec_path) }.gsub("<", "\\u003c")
+    UI.gsub("__SPEC_URL__", url).gsub("__TITLE__", HTML.escape(@info.title))
   end
 
-  private def write_type_map(b : Builder, m : Hash(String, String)) : Nil
+  private def write_type(b : Builder, name : String) : Nil
+    type = name.strip
+    members = ApiDoc.split_top(type, '|')
+    if members.size == 1 && type.ends_with?("?")
+      members = [type[0, type.size - 1], "Nil"]
+    end
+
     b.object do
-      m.each do |k, v|
-        b.field(k, v)
+      if members.size > 1
+        b.field("anyOf")
+        b.array do
+          members.each { |m| write_type(b, m) }
+        end
+      elsif type.starts_with?("Array(") && type.ends_with?(")")
+        b.field("type", "array")
+        b.field("items")
+        write_type(b, type[6, type.size - 7])
+      elsif type.starts_with?("Hash(") && type.ends_with?(")")
+        pair = ApiDoc.split_top(type[5, type.size - 6], ',')
+        raise "Tarif: #{type}: JSON objects have String keys, as in Hash(String, Int32)" unless pair.size == 2 && pair[0].strip == "String"
+        b.field("type", "object")
+        b.field("additionalProperties")
+        write_type(b, pair[1])
+      else
+        case type
+        when "String"
+          b.field("type", "string")
+        when "Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"
+          b.field("type", "integer")
+        when "Float", "Float32", "Float64"
+          b.field("type", "number")
+        when "Bool"
+          b.field("type", "boolean")
+        when "Nil"
+          b.field("type", "null")
+        when "Time"
+          b.field("type", "string")
+          b.field("format", "date-time")
+        when "JSON::Any"
+          # The empty schema accepts any value.
+        else
+          unless @schemas.definitions.has_key?(type)
+            raise "Tarif: type #{type.inspect} is neither built in nor declared with doc.schema"
+          end
+          b.field("$ref", "#/components/schemas/#{type}")
+        end
       end
     end
   end
 
-  def self.format_path(path : String) : String
-    parts = path.split('/')
+  # Splits on *sep* outside parentheses: `Hash(String, Int32) | Nil` on `|`.
+  def self.split_top(text : String, sep : Char) : Array(String)
     out = [] of String
-    parts.each do |seg|
-      if seg.starts_with?(":") && seg.size > 1
-        out << "{#{seg[1, seg.size - 1]}}"
+    depth = 0
+    piece = ""
+    text.each_char do |c|
+      depth += 1 if c == '('
+      depth -= 1 if c == ')'
+      if c == sep && depth == 0
+        out << piece
+        piece = ""
       else
-        out << seg
+        piece += c.to_s
       end
     end
-    out.join("/")
+    out << piece
+  end
+
+  # `:name` anywhere in a segment becomes `{name}`; braces pass through.
+  def self.format_path(path : String) : String
+    out = ""
+    name : String | Nil = nil
+    path.each_char do |c|
+      if n = name
+        if c.ascii_letter? || c.ascii_number? || c == '_'
+          name = n + c.to_s
+          next
+        end
+        out += n.empty? ? ":" : "{#{n}}"
+        name = nil
+      end
+      if c == ':'
+        name = ""
+      else
+        out += c.to_s
+      end
+    end
+    if n = name
+      out += n.empty? ? ":" : "{#{n}}"
+    end
+    out
+  end
+
+  # The names between braces, in order.
+  def self.path_names(template : String) : Array(String)
+    names = [] of String
+    template.split('{').each_with_index do |piece, i|
+      names << piece.split('}')[0] if i > 0
+    end
+    names
+  end
+
+  # The template without its names: OpenAPI holds /a/{id} and /a/{uid} equal.
+  def self.shape(template : String) : String
+    path_names(template).reduce(template) { |t, name| t.gsub("{#{name}}", "{}") }
   end
 
   def self.status_text(code : Int32) : String
     case code
     when 200 then "OK"
     when 201 then "Created"
+    when 202 then "Accepted"
     when 204 then "No Content"
+    when 301 then "Moved Permanently"
+    when 302 then "Found"
+    when 304 then "Not Modified"
     when 400 then "Bad Request"
     when 401 then "Unauthorized"
+    when 403 then "Forbidden"
     when 404 then "Not Found"
+    when 405 then "Method Not Allowed"
+    when 409 then "Conflict"
+    when 413 then "Content Too Large"
+    when 415 then "Unsupported Media Type"
+    when 422 then "Unprocessable Content"
+    when 429 then "Too Many Requests"
     when 500 then "Internal Server Error"
+    when 502 then "Bad Gateway"
+    when 503 then "Service Unavailable"
     else          "Response"
     end
   end

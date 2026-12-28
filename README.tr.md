@@ -10,13 +10,7 @@
 
 ## GitHub'dan kurulum
 
-`iyi.mod` dosyanıza ekleyin:
-
-```text
-require github.com/hakansen/iyi-tarif
-```
-
-Repo private olduğu sürece yerel olarak klonlayıp kullanabilirsiniz:
+Repo private olduğu ve sürüm etiketi bulunmadığı sürece klonlayarak kullanın:
 
 ```sh
 git clone https://github.com/hakansen/iyi-tarif.git
@@ -77,7 +71,8 @@ Tarif mevcut handler kodlarınıza veya çalışma zamanı davranışınıza dok
 
 ```sh
 iyi run main.iyi     # OpenAPI 3.1 JSON çıktısını yazdırır
-iyi run serve.iyi    # http://127.0.0.1:8080/docs altında canlı örnek API + arayüzü başlatır
+iyi run serve.iyi    # http://127.0.0.1:8080/docs altında canlı tarif API'si + arayüzü başlatır
+iyi test             # test/tarif_test.iyi dosyasını çalıştırır
 ```
 
 ## Dokümanlar

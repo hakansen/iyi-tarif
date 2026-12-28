@@ -56,6 +56,22 @@ doc.route(
 )
 ```
 
+## Types
+
+| Type | OpenAPI schema |
+| --- | --- |
+| `String`, `Bool` | `string`, `boolean` |
+| `Int32`, `Int64`, `UInt8` and the other integers | `integer` |
+| `Float32`, `Float64` | `number` |
+| `Time` | `string` with format `date-time` |
+| `Array(User)` | `array` with `User` as its items |
+| `Hash(String, Int32)` | `object` whose values are integers |
+| `String?`, `User \| Nil` | either the type or `null` |
+| `JSON::Any` | any value |
+| `User` | a reference to `doc.schema("User", ...)` |
+
+Any other name must be declared with `doc.schema`, otherwise `to_json` stops and names it.
+
 ## Output
 
 ```crystal

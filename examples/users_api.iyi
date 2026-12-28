@@ -1,6 +1,8 @@
+module examples/users_api
+
 import src/tarif
 
-doc = Tarif::ApiDoc.new(
+doc = ApiDoc.new(
   title: "Users API",
   version: "0.1.0",
   description: "Example API documented with Tarif"
@@ -36,8 +38,8 @@ doc.route(
   doc: "List users",
   tag: "users",
   params: [
-    Tarif::ParamDoc.new("page", "query", "Int32", false),
-    Tarif::ParamDoc.new("limit", "query", "Int32", false),
+    ParamDoc.new("page", "query", "Int32", false),
+    ParamDoc.new("limit", "query", "Int32", false),
   ],
   res: "Array(User)",
   status: [200]
@@ -49,7 +51,7 @@ doc.route(
   doc: "Get a user by id",
   tag: "users",
   params: [
-    Tarif::ParamDoc.new("id", "path", "Int64", true),
+    ParamDoc.new("id", "path", "Int64", true),
   ],
   res: "User",
   status: [200, 404]

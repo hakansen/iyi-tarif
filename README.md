@@ -10,13 +10,7 @@ In the current prototype (`v0.1`), schemas and routes are registered explicitly 
 
 ## Install from GitHub
 
-Add Tarif to your `iyi.mod`:
-
-```text
-require github.com/hakansen/iyi-tarif
-```
-
-Or clone it locally while the repo is private:
+While the repo is private and has no release tag, clone it:
 
 ```sh
 git clone https://github.com/hakansen/iyi-tarif.git
@@ -77,7 +71,8 @@ Tarif does not modify your existing handlers or runtime behavior.
 
 ```sh
 iyi run main.iyi     # prints OpenAPI 3.1 JSON
-iyi run serve.iyi    # starts live sample API + /docs on http://127.0.0.1:8080/docs
+iyi run serve.iyi    # starts a live recipe API + /docs on http://127.0.0.1:8080/docs
+iyi test             # runs test/tarif_test.iyi
 ```
 
 ## Docs

@@ -1,0 +1,67 @@
+module test/tarif_test
+
+import std/json::{JSON, Any}
+import src/tarif
+
+def spec_of(doc : ApiDoc) : Any
+  JSON.parse(doc.to_json)
+end
+
+# The emitted schema of a response declared as *type*.
+def schema_of(type : String) : String
+  doc = ApiDoc.new
+  doc.schema("Item", {"id" => "Int64"})
+  doc.route(method: "GET", path: "/x", res: type)
+  spec_of(doc)["paths"]["/x"]["get"]["responses"]["200"]["content"]["application/json"]["schema"].to_json
+end
+
+doc = ApiDoc.new(title: "Test API", version: "1.0.0")
+doc.schema("Item", {"id" => "Int64", "title" => "String"})
+doc.route(method: "GET", path: "/items/:id", params: [ParamDoc.new("id", "path", "Int64", false)], res: "Item", status: [200, 200, 404])
+doc.route(method: "POST", path: "/items", body: "Item", res: "Item", status: [201, 400])
+doc.route(method: "DELETE", path: "/items/:id", res: "Item", status: [204])
+spec = spec_of(doc)
+
+assert_eq("3.1.0", spec["openapi"].as_s)
+assert_eq("Test API", spec["info"]["title"].as_s)
+item = spec["paths"]["/items/{id}"]
+assert_eq(2, item["get"]["responses"].as_h.size, "a repeated status is written once")
+assert(item["get"]["parameters"][0]["required"].as_bool, "a path parameter is always required")
+assert_eq("id", item["delete"]["parameters"][0]["name"].as_s, "an undeclared path parameter is added")
+assert_nil(item["delete"]["responses"]["204"]["content"]?, "204 has no body")
+assert_eq("#/components/schemas/Item", spec["paths"]["/items"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"].as_s)
+
+# Types
+item_ref = %({"$ref":"#/components/schemas/Item"})
+assert_eq(%({"type":"array","items":#{item_ref}}), schema_of("Array(Item)"))
+assert_eq(%({"type":"array","items":{"type":"array","items":{"type":"integer"}}}), schema_of("Array(Array(UInt8))"))
+assert_eq(%({"anyOf":[{"type":"string"},{"type":"null"}]}), schema_of("String?"))
+assert_eq(schema_of("Item?"), schema_of("Item | Nil"))
+assert_eq(%({"anyOf":[{"type":"array","items":#{item_ref}},{"type":"null"}]}), schema_of("Array(Item)?"))
+assert_eq(%({"type":"object","additionalProperties":{"type":"array","items":{"type":"number"}}}), schema_of("Hash(String, Array(Float64))"))
+assert_eq(%({"type":"string","format":"date-time"}), schema_of("Time"))
+assert_eq("{}", schema_of("JSON::Any"))
+
+# Paths
+assert_eq("/a/{from}-{to}.json", ApiDoc.format_path("/a/:from-:to.json"))
+assert_eq("/a/{id}", ApiDoc.format_path("/a/{id}"))
+assert_eq("/a:/b", ApiDoc.format_path("/a:/b"))
+
+# Declarations that cannot become a valid document are refused by name.
+assert_panics("GET /items/{key} is declared twice") { doc.route(method: "get", path: "/items/{key}") }
+assert_panics("no method") { doc.route(method: "ANY", path: "/y") }
+assert_panics("starts with '/'") { doc.route(method: "GET", path: "y") }
+assert_panics("not an HTTP status") { doc.route(method: "GET", path: "/y", status: [99]) }
+assert_panics("at least one status") { doc.route(method: "GET", path: "/y", status: [] of Int32) }
+assert_panics("the path has no {id}") { doc.route(method: "GET", path: "/y", params: [ParamDoc.new("id", "path", "Int64")]) }
+assert_panics("not path, query") { doc.route(method: "GET", path: "/y", params: [ParamDoc.new("id", "body", "Int64")]) }
+assert_panics("schema name") { doc.schema("My Type", {"a" => "Int32"}) }
+assert_panics(%("Itme" is neither)) { schema_of("Itme") }
+assert_panics("String keys") { schema_of("Hash(Int32, String)") }
+
+# The page: values from the declaration cannot leave the place they are put in.
+html = ApiDoc.new(title: "</title><script>x()</script>").ui_html("/o'b\"</script>.json")
+assert_includes(html, "<title>&lt;/title&gt;&lt;script&gt;")
+assert_includes(html, %q(const SPEC_URL="/o'b\"\u003c/script>.json";))
+assert_eq(2, html.split("</script>").size, "one script element")
+assert(!html.includes?("https://"), "the page loads nothing from elsewhere")

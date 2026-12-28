@@ -26,7 +26,7 @@ The core stays independent of any web framework. Adapters for `iyi-web` and `kur
 Collected metadata is emitted as OpenAPI 3.1 JSON:
 
 - `info` (title, version, description)
-- `paths` (route entries with `:id` converted to `{id}`)
+- `paths` (route entries with `:id` converted to `{id}`; a path parameter you did not declare is added as a string)
 - `components.schemas` (object schemas referenced via `$ref`)
 
 Output is served at `/openapi.json` and can also be exported to a file.
@@ -44,6 +44,10 @@ iyi-tarif/
 ├── docs/
 │   ├── architecture.md
 │   └── syntax.md
+├── examples/
+├── site/
+├── test/
+│   └── tarif_test.iyi
 ├── main.iyi
 ├── serve.iyi
 ├── iyi.mod
@@ -55,4 +59,4 @@ iyi-tarif/
 
 - Zero changes to existing handler bodies and no runtime overhead.
 - Deterministic output: the same declarations always produce the same `openapi.json`.
-- Missing or broken declarations caught early once `Tarif check` is added.
+- Broken declarations stop the program at startup with a message naming the route: a duplicate route, an unknown method or status, a type that is not declared.
