@@ -53,7 +53,9 @@ UI = <<-'HTML'
   h5{margin:16px 0 4px;font-size:13px;font-weight:600;color:var(--soft)}
   .fields{list-style:none;margin:0;padding:0}
   .fields li{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border-bottom:1px dotted var(--line)}
+  .fields li{flex-wrap:wrap;row-gap:0}
   .fields span{color:var(--soft);font-size:13px;text-align:right}
+  .fields p{flex-basis:100%;margin:0;font-size:13px;color:var(--soft)}
   .fields a,.type a{color:var(--accent)}
   .spec-link{display:inline-block;margin:0 8px 14px;color:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
   .note{color:var(--soft);font-size:13px;margin:4px 0}
@@ -132,6 +134,10 @@ UI = <<-'HTML'
     'The response has no body.':'Yanıtın gövdesi yok.','Request not completed: {0}':'İstek tamamlanamadı: {0}',
     'No endpoint matches. Try part of a path, such as "users".':'Eşleşen uç nokta yok. Yolun bir parçasını deneyin, örneğin "users".',
     'Version {0}, OpenAPI {1}':'Sürüm {0}, OpenAPI {1}','Returns':'Döner:','Try it':'Dene','You send':'Gönderdiğiniz','You get':'Aldığınız',
+    'One of: {0}':'Şunlardan biri: {0}','Default: {0}':'Varsayılan: {0}','Example: {0}':'Örnek: {0}',
+    'From {0} to {1}':'{0} ile {1} arası','At least {0}':'En az {0}','At most {0}':'En çok {0}',
+    'From {0} to {1} characters':'{0} ile {1} karakter arası','At least {0} characters':'En az {0} karakter','At most {0} characters':'En çok {0} karakter',
+    'Needs authorization: {0}':'Yetkilendirme gerekir: {0}','API key in {0}':'{0} başlığında API anahtarı',
     'Nothing but the request.':'İsteğin kendisinden başka bir şey yok.','Schemas':'Şemalar','the server answered {0}':'sunucu {0} yanıtını verdi',
     'Could not load the API description from {0}: {1}. Check that the server answers this address, then reload.':'API tanımı {0} adresinden yüklenemedi: {1}. Sunucunun bu adrese yanıt verdiğini kontrol edip sayfayı yenileyin.'
   };
@@ -143,7 +149,7 @@ UI = <<-'HTML'
     for(const a of ['aria-label','placeholder'])document.querySelectorAll(`[${a}]`).forEach(e=>e.setAttribute(a,t(e.getAttribute(a))));
   }
   $('spec-link').href=SPEC_URL;
-  const OPS=[];let SCHEMAS={},BASE='';
+  const OPS=[];let SCHEMAS={},SCHEMES={},BASE='';
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   // Works on the text, not on parsed values, so integers past 2^53 stay as sent.
   function pretty(s){
@@ -196,8 +202,25 @@ UI = <<-'HTML'
     if(s.additionalProperties)return t('map of {0}',typeHtml(s.additionalProperties));
     return esc(s.type||t('any'))+(s.format?` (${esc(s.format)})`:'');
   }
+  function leaf(s){return s?.anyOf?leaf(s.anyOf.find(x=>x.type!=='null')):s?.type==='array'?leaf(s.items):s||{};}
+  function show(v){return typeof v==='string'?v:JSON.stringify(v);}
+  // The sentences under a field: description, allowed values, limits, default, example.
+  function about(s,doc,ex){
+    const l=leaf(s),text=l.minLength!==undefined||l.maxLength!==undefined,min=l.minLength??l.minimum,max=l.maxLength??l.maximum,unit=text?' characters':'',out=[];
+    if(doc)out.push(esc(doc));
+    if(l.enum)out.push(t('One of: {0}',l.enum.map(v=>`<code>${esc(show(v))}</code>`).join(', ')));
+    if(min!==undefined&&max!==undefined)out.push(t('From {0} to {1}'+unit,min,max));
+    else if(min!==undefined)out.push(t('At least {0}'+unit,min));
+    else if(max!==undefined)out.push(t('At most {0}'+unit,max));
+    if(s?.default!==undefined)out.push(t('Default: {0}',`<code>${esc(show(s.default))}</code>`));
+    if(ex!==undefined)out.push(t('Example: {0}',`<code>${esc(show(ex))}</code>`));
+    return out.map(x=>`<p>${x}</p>`).join('');
+  }
   function example(s,seen=[]){
     if(!s)return null;
+    if(s.examples)return s.examples[0];
+    if(s.default!==undefined)return s.default;
+    if(s.enum)return s.enum[0];
     if(s.$ref){
       const n=refName(s.$ref);if(seen.includes(n)||!SCHEMAS[n])return null;
       return Object.fromEntries(Object.entries(SCHEMAS[n].properties||{}).map(([k,v])=>[k,example(v,[...seen,n])]));
@@ -206,12 +229,12 @@ UI = <<-'HTML'
     if(s.type==='array'){const x=example(s.items,seen);return x===null?[]:[x];}
     if(s.additionalProperties)return{key:example(s.additionalProperties,seen)};
     if(s.format==='date-time')return'2026-01-31T12:00:00Z';
-    return{string:'string',integer:1,number:1.5,boolean:true}[s.type]??null;
+    return{string:'string',integer:s.minimum??1,number:s.minimum??1.5,boolean:true}[s.type]??null;
   }
   function exampleBlock(s){return codeBlock(JSON.stringify(example(s)),true);}
   function jsonSchema(x){return x&&x.content&&x.content['application/json']&&x.content['application/json'].schema;}
   function method(m){return `<span class="m m-${esc(m)}">${esc(m.toUpperCase())}</span>`;}
-  function fields(rows){return `<ul class="fields">${rows.map(([n,t])=>`<li><code>${esc(n)}</code><span>${t}</span></li>`).join('')}</ul>`;}
+  function fields(rows){return `<ul class="fields">${rows.map(([n,type,more])=>`<li><code>${esc(n)}</code><span>${type}</span>${more||''}</li>`).join('')}</ul>`;}
 
   function syncAuth(){
     const type=$('auth-type').value;
@@ -226,16 +249,33 @@ UI = <<-'HTML'
     else if(type==='apikey'&&v.trim())headers.set($('auth-key').value.trim()||'X-API-Key',v.trim());
   }
 
+  // An operation's scheme as the form names it: bearer, basic or apikey.
+  function authOf(op){
+    const s=SCHEMES[Object.keys(op.security?.[0]||{})[0]];if(!s)return null;
+    const type=s.type==='apiKey'?'apikey':s.scheme;
+    return{type,header:s.name,doc:s.description||'',label:type==='apikey'?t('API key in {0}',s.name):t({bearer:'Bearer token',basic:'Basic'}[type]||type)};
+  }
   let opener=null;
   function openTry(item,button){
     opener=button;
     $('layout').classList.add('try-open');
     $('try-title').innerHTML=`${method(item.method)} <span class="path">${esc(item.path)}</span>`;
     $('try-status').textContent=t('Nothing sent yet.');$('try-res').innerHTML='';
+    const auth=authOf(item.op);
+    if(auth){
+      if(auth.type!==$('auth-type').value)$('auth-val').value='';
+      $('auth-type').value=auth.type;if(auth.header)$('auth-key').value=auth.header;syncAuth();
+    }
     const params=item.op.parameters||[],body=jsonSchema(item.op.requestBody),form=$('try-form');
+    // A required value starts filled in, an optional one is only suggested.
+    const input=(p,i)=>{
+      const s=p.schema||{},hint=p.example??s.default,l=s.type==='array'?{}:leaf(s),need=p.required?'required':'';
+      if(l.enum)return `<select data-i="${i}" ${need}>${p.required?'':'<option value=""></option>'}${l.enum.map(v=>`<option${p.required&&v===hint?' selected':''}>${esc(show(v))}</option>`).join('')}</select>`;
+      return `<input data-i="${i}" ${need} autocomplete="off" ${hint===undefined?'':`${p.required?'value':'placeholder'}="${esc(show(hint))}"`} />`;
+    };
     form.innerHTML=params.map((p,i)=>p.in==='cookie'
         ?`<p class="note">${t("{0} is a cookie. Browsers send cookies themselves, so it can't be set here.",esc(p.name))}</p>`
-        :`<label>${esc(p.name)} <span class="note">${esc(p.in)}${p.required?', '+t('required'):''}</span><input data-i="${i}" ${p.required?'required':''} autocomplete="off" /></label>`).join('')
+        :`<label>${esc(p.name)} <span class="note">${esc(p.in)}${p.required?', '+t('required'):''}</span>${input(p,i)}</label>`).join('')
       +(body?`<label>${t('Content type')} <select id="req-ct"><option>application/json</option><option>application/xml</option><option>text/plain</option></select></label><label for="req-body">${t('Body')}</label><div class="code-wrap"><button class="copy-btn" type="button" data-copy>${t('Copy')}</button><textarea id="req-body" rows="9" spellcheck="false">${esc(JSON.stringify(example(body),null,2))}</textarea></div>`:'')
       +`<button class="btn send" type="submit">${t('Send request')}</button>`;
     form.onsubmit=async e=>{
@@ -300,7 +340,7 @@ UI = <<-'HTML'
     $('api-title').textContent=spec.info.title;
     $('api-meta').textContent=t('Version {0}, OpenAPI {1}',spec.info.version,spec.openapi);
     $('api-desc').textContent=spec.info.description||'';
-    SCHEMAS=spec.components?.schemas||{};BASE=(spec.servers?.[0]?.url||'').replace(/\/$/,'');
+    SCHEMAS=spec.components?.schemas||{};SCHEMES=spec.components?.securitySchemes||{};BASE=(spec.servers?.[0]?.url||'').replace(/\/$/,'');
     const byTag=new Map();
     for(const [path,methods] of Object.entries(spec.paths||{}))for(const [m,op] of Object.entries(methods)){
       const item={path,method:m,op,tag:op.tags?.[0]||'default',id:'op-'+OPS.length};
@@ -312,13 +352,14 @@ UI = <<-'HTML'
       for(const item of items){
         navButton('',`${method(item.method)}<span class="path">${esc(item.path)}</span>`,item.id);
         const params=item.op.parameters||[],body=jsonSchema(item.op.requestBody);
-        const sends=(params.length?fields(params.map(p=>[p.name,`${typeHtml(p.schema)}, ${esc(p.in)}${p.required?'':', '+t('optional')}`])):'')
+        const sends=(params.length?fields(params.map(p=>[p.name,`${typeHtml(p.schema)}, ${esc(p.in)}${p.required?'':', '+t('optional')}`,about(p.schema,p.description,p.example)])):'')
           +(body?`<h5>${t('Body')}: <span class="type">${typeHtml(body)}</span></h5>${exampleBlock(body)}`:'');
         const gets=Object.entries(item.op.responses||{}).map(([code,r])=>{
           const s=jsonSchema(r);
-          return `<div class="res"><strong>${esc(code)}</strong> ${esc(r.description)}${s?`<h5>${t('Returns')} <span class="type">${typeHtml(s)}</span></h5>${exampleBlock(s)}`:''}</div>`;
+          return `<div class="res"><strong>${esc(code)}</strong> ${esc(r.description)}${s?`<h5>${t('Returns')} <span class="type">${typeHtml(s)}</span></h5>${code<400?exampleBlock(s):''}`:''}</div>`;
         }).join('');
-        const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} <span class="path">${esc(item.path)}</span></div><button class="btn" type="button">${t('Try it')}</button></div><div class="cols"><div><h4>${t('You send')}</h4>${sends||`<p class="note">${t('Nothing but the request.')}</p>`}</div><div><h4>${t('You get')}</h4>${gets}</div></div>`);
+        const auth=authOf(item.op);
+        const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} <span class="path">${esc(item.path)}</span>${auth?`<p class="note">${t('Needs authorization: {0}',esc(auth.label))}${auth.doc?`. ${esc(auth.doc)}`:''}</p>`:''}</div><button class="btn" type="button">${t('Try it')}</button></div><div class="cols"><div><h4>${t('You send')}</h4>${sends||`<p class="note">${t('Nothing but the request.')}</p>`}</div><div><h4>${t('You get')}</h4>${gets}</div></div>`);
         el.querySelector('.btn').onclick=e=>openTry(item,e.currentTarget);
       }
     }
@@ -327,7 +368,7 @@ UI = <<-'HTML'
     for(const n of names){
       const id='schema-'+n,props=Object.entries(SCHEMAS[n].properties||{});
       navButton('schema',esc(n),id);
-      sheet($('schemas'),id,`<div class="op-head"><h3>${esc(n)}</h3></div><div class="cols"><div>${fields(props.map(([k,v])=>[k,typeHtml(v)]))}</div><div>${exampleBlock({$ref:'#/components/schemas/'+n})}</div></div>`);
+      sheet($('schemas'),id,`<div class="op-head"><h3>${esc(n)}</h3></div><div class="cols"><div>${fields(props.map(([k,v])=>[k,typeHtml(v)+((SCHEMAS[n].required||[]).includes(k)?'':', '+t('optional')),about(v,v.description,v.examples?.[0])]))}</div><div>${exampleBlock({$ref:'#/components/schemas/'+n})}</div></div>`);
     }
   }
   fetch(SPEC_URL).then(r=>{if(!r.ok)throw new Error(t('the server answered {0}',r.status));return r.json();}).then(render)
@@ -346,13 +387,84 @@ pub struct Info
   end
 end
 
+# A value written in a declaration: a default, an example or an allowed value.
+pub alias DocValue = String | Int32 | Int64 | Float64 | Bool | Array(String)
+
+# What a field or parameter says beyond its type.
+pub struct DocDetail
+  getter doc : String
+  getter values : Array(DocValue)
+  getter min : Int32 | Int64 | Float64 | Nil
+  getter max : Int32 | Int64 | Float64 | Nil
+  getter default : DocValue | Nil
+  getter example : DocValue | Nil
+
+  pub def initialize(
+    @doc : String = "",
+    @values : Array(DocValue) = [] of DocValue,
+    @min : Int32 | Int64 | Float64 | Nil = nil,
+    @max : Int32 | Int64 | Float64 | Nil = nil,
+    @default : DocValue | Nil = nil,
+    @example : DocValue | Nil = nil,
+  )
+  end
+
+  # The part that belongs on the innermost type: `Array(String)?` limits its strings.
+  pub def limits : DocDetail
+    DocDetail.new(values: @values, min: @min, max: @max)
+  end
+
+  # Stops on a value that *type* cannot hold. *at* names the place in the message.
+  pub def check(at : String, type : String) : Nil
+    bare = Tarif.bare(type)
+    unless @min.nil? && @max.nil?
+      raise "Tarif: #{at}: min and max need a String or a number, not #{type}" unless bare == "String" || Tarif::INTEGERS.includes?(bare) || Tarif::FLOATS.includes?(bare)
+    end
+    item = bare.starts_with?("Array(") ? Tarif.bare(bare[6, bare.size - 7]) : bare
+    @values.each do |v|
+      raise "Tarif: #{at}: the value #{v.inspect} is not #{item}" unless Tarif.fits?(item, v)
+    end
+    [@default, @example].each do |v|
+      next if v.nil?
+      raise "Tarif: #{at}: #{v.inspect} is not #{type}" unless Tarif.fits?(bare, v)
+      raise "Tarif: #{at}: #{v.inspect} is not one of its values" unless @values.empty? || v.is_a?(Array) || @values.includes?(v)
+    end
+  end
+end
+
 pub struct ParamDoc
   getter name : String
   getter location : String
   getter type_name : String
   getter required : Bool
+  getter detail : DocDetail
 
-  pub def initialize(@name : String, @location : String, @type_name : String, @required : Bool = true)
+  # *min* and *max* limit a number, or the length of a String.
+  pub def initialize(
+    @name : String,
+    @location : String,
+    @type_name : String,
+    required : Bool = true,
+    doc : String = "",
+    values : Array(String) | Array(Int32) = [] of String,
+    min : Int32 | Int64 | Float64 | Nil = nil,
+    max : Int32 | Int64 | Float64 | Nil = nil,
+    default : DocValue | Nil = nil,
+    example : DocValue | Nil = nil,
+  )
+    # OpenAPI requires `required: true` on every path parameter.
+    @required = required || @location == "path"
+    @detail = DocDetail.new(doc, Tarif.values_of(values), min, max, default, example)
+    @detail.check("parameter #{@name.inspect}", @type_name)
+  end
+end
+
+pub struct AuthDoc
+  getter kind : String
+  getter header : String
+  getter doc : String
+
+  pub def initialize(@kind : String, @header : String, @doc : String)
   end
 end
 
@@ -365,6 +477,7 @@ pub struct RouteDoc
   getter body : String | Nil
   getter res : String | Nil
   getter status : Array(Int32)
+  getter auth : String | Nil
 
   pub def initialize(
     @method : String,
@@ -375,34 +488,58 @@ pub struct RouteDoc
     @body : String | Nil = nil,
     @res : String | Nil = nil,
     @status : Array(Int32) = [200],
+    @auth : String | Nil = nil,
   )
   end
 end
 
 pub class SchemaRegistry
   getter definitions : Hash(String, Hash(String, String))
+  # Keyed by "Schema.field".
+  getter details : Hash(String, DocDetail)
 
   pub def initialize
     @definitions = {} of String => Hash(String, String)
+    @details = {} of String => DocDetail
   end
 
   pub def define(name : String, fields : Hash(String, String)) : Nil
-    unless !name.empty? && name.chars.all? { |c| c.ascii_letter? || c.ascii_number? || c == '.' || c == '_' || c == '-' }
+    unless SchemaRegistry.name?(name)
       raise "Tarif: schema name #{name.inspect} may only hold ASCII letters, digits, '.', '_' and '-'"
     end
     @definitions[name] = fields
+  end
+
+  # The names OpenAPI allows under `components`.
+  def self.name?(name : String) : Bool
+    !name.empty? && name.chars.all? { |c| c.ascii_letter? || c.ascii_number? || c == '.' || c == '_' || c == '-' }
+  end
+
+  pub def describe(schema : String, field : String, detail : DocDetail) : Nil
+    at = "#{schema}.#{field}"
+    fields = @definitions[schema]?
+    raise "Tarif: #{at}: declare #{schema.inspect} with doc.schema first" unless fields
+    type = fields[field]?
+    raise "Tarif: #{at}: the schema has no field #{field.inspect}" unless type
+    detail.check(at, type)
+    @details[at] = detail
   end
 end
 
 pub class Tarif
   METHODS   = ["get", "put", "post", "delete", "options", "head", "patch", "trace"]
   LOCATIONS = ["path", "query", "header", "cookie"]
+  AUTHS     = ["bearer", "basic", "apikey"]
+  INTEGERS  = ["Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"]
+  FLOATS    = ["Float", "Float32", "Float64"]
 
   getter info : Info
   getter routes : Array(RouteDoc)
   getter schemas : SchemaRegistry
   getter openapi : String
   getter server : String
+  getter auths : Hash(String, AuthDoc)
+  getter error_type : String | Nil
 
   # *server* is the address in front of every path, such as "/api" behind a proxy.
   pub def initialize(title : String = "API", version : String = "0.1.0", description : String = "", @server : String = "")
@@ -410,6 +547,8 @@ pub class Tarif
     @routes = [] of RouteDoc
     @schemas = SchemaRegistry.new
     @openapi = "3.1.0"
+    @auths = {} of String => AuthDoc
+    @error_type = nil
   end
 
   pub def set_info(title : String, version : String, description : String = "") : Nil
@@ -418,6 +557,32 @@ pub class Tarif
 
   pub def schema(name : String, fields : Hash(String, String)) : Nil
     @schemas.define(name, fields)
+  end
+
+  # Adds to one field of a declared schema. *min* and *max* limit a number, or the length of a String.
+  pub def field(
+    schema : String,
+    name : String,
+    doc : String = "",
+    values : Array(String) | Array(Int32) = [] of String,
+    min : Int32 | Int64 | Float64 | Nil = nil,
+    max : Int32 | Int64 | Float64 | Nil = nil,
+    default : DocValue | Nil = nil,
+    example : DocValue | Nil = nil,
+  ) : Nil
+    @schemas.describe(schema, name, DocDetail.new(doc, Tarif.values_of(values), min, max, default, example))
+  end
+
+  # A way to authorize, which a route names with `auth:`. *kind* is "bearer", "basic" or "apikey".
+  pub def auth(name : String, kind : String, header : String = "X-API-Key", doc : String = "") : Nil
+    raise "Tarif: auth #{name.inspect}: #{kind.inspect} is not bearer, basic or apikey" unless AUTHS.includes?(kind)
+    raise "Tarif: auth name #{name.inspect} may only hold ASCII letters, digits, '.', '_' and '-'" unless SchemaRegistry.name?(name)
+    @auths[name] = AuthDoc.new(kind, header, doc)
+  end
+
+  # The type of the body behind every status of 400 and above.
+  pub def errors(type : String) : Nil
+    @error_type = type
   end
 
   pub def route(
@@ -429,6 +594,7 @@ pub class Tarif
     body : String | Nil = nil,
     res : String | Nil = nil,
     status : Array(Int32) = [200],
+    auth : String | Nil = nil,
   ) : Nil
     at = "#{method.upcase} #{path}"
     verb = method.downcase
@@ -451,16 +617,13 @@ pub class Tarif
       raise "Tarif: #{at}: parameter #{p.name.inspect} is declared twice" if all.any? { |q| q.name == p.name && q.location == p.location }
       if p.location == "path"
         raise "Tarif: #{at}: the path has no {#{p.name}}" unless names.includes?(p.name)
-        # OpenAPI requires `required: true` on every path parameter.
-        all << ParamDoc.new(p.name, "path", p.type_name, true)
-      else
-        all << p
       end
+      all << p
     end
     names.each do |name|
       all << ParamDoc.new(name, "path", "String", true) unless all.any? { |p| p.location == "path" && p.name == name }
     end
-    @routes << RouteDoc.new(method, path, doc, tag, all, body, res, status.uniq)
+    @routes << RouteDoc.new(method, path, doc, tag, all, body, res, status.uniq, auth)
   end
 
   pub def to_json : String
@@ -504,6 +667,19 @@ pub class Tarif
                     b.string(r.tag)
                   end
 
+                  if auth = r.auth
+                    unless @auths.has_key?(auth)
+                      raise "Tarif: #{r.method.upcase} #{r.path}: auth #{auth.inspect} is not declared with doc.auth"
+                    end
+                    b.field("security")
+                    b.array do
+                      b.object do
+                        b.field(auth)
+                        b.array { }
+                      end
+                    end
+                  end
+
                   unless r.params.empty?
                     b.field("parameters")
                     b.array do
@@ -512,8 +688,14 @@ pub class Tarif
                           b.field("name", p.name)
                           b.field("in", p.location)
                           b.field("required", p.required)
+                          b.field("description", p.detail.doc) unless p.detail.doc.empty?
+                          example = p.detail.example
+                          unless example.nil?
+                            b.field("example")
+                            write_value(b, example)
+                          end
                           b.field("schema")
-                          write_type(b, p.type_name)
+                          write_type(b, p.type_name, p.detail.limits, p.detail.default)
                         end
                       end
                     end
@@ -540,15 +722,15 @@ pub class Tarif
                       b.field(code.to_s)
                       b.object do
                         b.field("description", Tarif.status_text(code))
-                        if code >= 200 && code < 300 && code != 204 && code != 205
-                          if res_type = r.res
-                            b.field("content")
+                        sent = r.res if code >= 200 && code < 300 && code != 204 && code != 205
+                        sent = @error_type if code >= 400
+                        if sent
+                          b.field("content")
+                          b.object do
+                            b.field("application/json")
                             b.object do
-                              b.field("application/json")
-                              b.object do
-                                b.field("schema")
-                                write_type(b, res_type)
-                              end
+                              b.field("schema")
+                              write_type(b, sent)
                             end
                           end
                         end
@@ -573,12 +755,18 @@ pub class Tarif
                 b.object do
                   fields.each do |fname, tname|
                     b.field(fname)
-                    write_type(b, tname)
+                    write_field(b, tname, @schemas.details["#{name}.#{fname}"]?)
                   end
+                end
+                needed = fields.keys.reject { |fname| Tarif.nullable?(fields[fname]) }
+                unless needed.empty?
+                  b.field("required")
+                  b.array { needed.each { |fname| b.string(fname) } }
                 end
               end
             end
           end
+          write_auths(b) unless @auths.empty?
         end
       end
     end
@@ -592,37 +780,83 @@ pub class Tarif
     UI.gsub("__LANG__", lang).gsub("__SPEC_URL__", url).gsub("__TITLE__", HTML.escape(@info.title))
   end
 
-  private def write_type(b : Builder, name : String) : Nil
-    type = name.strip
-    members = Tarif.split_top(type, '|')
-    if members.size == 1 && type.ends_with?("?")
-      members = [type[0, type.size - 1], "Nil"]
+  private def write_auths(b : Builder) : Nil
+    b.field("securitySchemes")
+    b.object do
+      @auths.each do |name, auth|
+        b.field(name)
+        b.object do
+          if auth.kind == "apikey"
+            b.field("type", "apiKey")
+            b.field("in", "header")
+            b.field("name", auth.header)
+          else
+            b.field("type", "http")
+            b.field("scheme", auth.kind)
+          end
+          b.field("description", auth.doc) unless auth.doc.empty?
+        end
+      end
     end
+  end
+
+  private def write_value(b : Builder, value : DocValue) : Nil
+    case value
+    when Array   then b.array { value.each { |x| b.string(x) } }
+    when String  then b.string(value)
+    when Bool    then b.bool(value)
+    when Int32   then b.number(value)
+    when Int64   then b.number(value)
+    when Float64 then b.number(value)
+    end
+  end
+
+  private def write_field(b : Builder, type : String, detail : DocDetail | Nil) : Nil
+    if detail
+      write_type(b, type, detail.limits, detail.default, detail.doc, detail.example)
+    else
+      write_type(b, type)
+    end
+  end
+
+  # *limits* goes down to the innermost type, the rest stays on the outside.
+  private def write_type(b : Builder, name : String, limits : DocDetail | Nil = nil, default : DocValue | Nil = nil, doc : String = "", example : DocValue | Nil = nil) : Nil
+    type = name.strip
+    members = Tarif.members(type)
 
     b.object do
+      b.field("description", doc) unless doc.empty?
+      unless default.nil?
+        b.field("default")
+        write_value(b, default)
+      end
+      unless example.nil?
+        b.field("examples")
+        b.array { write_value(b, example) }
+      end
+
       if members.size > 1
         b.field("anyOf")
         b.array do
-          members.each { |m| write_type(b, m) }
+          members.each { |m| write_type(b, m, m.strip == "Nil" ? nil : limits) }
         end
       elsif type.starts_with?("Array(") && type.ends_with?(")")
         b.field("type", "array")
         b.field("items")
-        write_type(b, type[6, type.size - 7])
+        write_type(b, type[6, type.size - 7], limits)
       elsif type.starts_with?("Hash(") && type.ends_with?(")")
         pair = Tarif.split_top(type[5, type.size - 6], ',')
         raise "Tarif: #{type}: JSON objects have String keys, as in Hash(String, Int32)" unless pair.size == 2 && pair[0].strip == "String"
         b.field("type", "object")
         b.field("additionalProperties")
         write_type(b, pair[1])
+      elsif INTEGERS.includes?(type) || FLOATS.includes?(type)
+        b.field("type", INTEGERS.includes?(type) ? "integer" : "number")
+        write_limits(b, type, limits) if limits
       else
         case type
         when "String"
           b.field("type", "string")
-        when "Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"
-          b.field("type", "integer")
-        when "Float", "Float32", "Float64"
-          b.field("type", "number")
         when "Bool"
           b.field("type", "boolean")
         when "Nil"
@@ -638,7 +872,59 @@ pub class Tarif
           end
           b.field("$ref", "#/components/schemas/#{type}")
         end
+        write_limits(b, type, limits) if limits
       end
+    end
+  end
+
+  private def write_limits(b : Builder, type : String, limits : DocDetail) : Nil
+    unless limits.values.empty?
+      b.field("enum")
+      b.array { limits.values.each { |v| write_value(b, v) } }
+    end
+    text = type == "String"
+    if min = limits.min
+      b.field(text ? "minLength" : "minimum")
+      write_value(b, min)
+    end
+    if max = limits.max
+      b.field(text ? "maxLength" : "maximum")
+      write_value(b, max)
+    end
+  end
+
+  def self.values_of(list : Array(String) | Array(Int32)) : Array(DocValue)
+    out = [] of DocValue
+    list.each { |v| out << v }
+    out
+  end
+
+  # The sides of a union. `Item?` has two: Item and Nil.
+  def self.members(type : String) : Array(String)
+    all = split_top(type.strip, '|').map { |m| m.strip }
+    return all unless all.size == 1 && all[0].ends_with?("?")
+    [all[0][0, all[0].size - 1], "Nil"]
+  end
+
+  def self.nullable?(type : String) : Bool
+    members(type).includes?("Nil")
+  end
+
+  # The type without its Nil.
+  def self.bare(type : String) : String
+    members(type).reject { |m| m == "Nil" }.join(" | ")
+  end
+
+  def self.fits?(type : String, value : DocValue) : Bool
+    sides = members(type)
+    return sides.any? { |side| fits?(side, value) } if sides.size > 1
+    return true if type == "JSON::Any"
+    case value
+    when Array   then type.starts_with?("Array(") && value.all? { |v| fits?(bare(type[6, type.size - 7]), v) }
+    when String  then type == "String" || type == "Time"
+    when Bool    then type == "Bool"
+    when Float64 then FLOATS.includes?(type)
+    else              INTEGERS.includes?(type) || FLOATS.includes?(type)
     end
   end
 

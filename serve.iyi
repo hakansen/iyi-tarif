@@ -76,6 +76,24 @@ def recipe_doc(tr : Bool) : Tarif
   doc.schema("TokenResponse", {"token" => "String"})
   doc.schema("User", {"name" => "String", "email" => "String"})
   doc.schema("HealthStatus", {"ok" => "Bool"})
+  doc.schema("Error", {"error" => "String"})
+  doc.errors("Error")
+
+  doc.field("Ingredient", "name", example: "red lentils")
+  doc.field("Ingredient", "amount", example: 200.0)
+  doc.field("Ingredient", "unit", doc: tr ? "Adetle sayılanlarda boş" : "Empty for things you count", example: "g")
+  ["Recipe", "NewRecipe"].each do |name|
+    doc.field(name, "title", example: "Mercimek çorbası")
+    doc.field(name, "minutes", doc: tr ? "Baştan sona süre" : "From start to table", min: 1, example: 35)
+    doc.field(name, "servings", doc: tr ? "Malzemelerin yettiği kişi sayısı" : "How many people the amounts feed", min: 1, example: 4)
+    doc.field(name, "tags", example: ["soup", "vegetarian"])
+    doc.field(name, "note", example: "Serve with lemon.")
+  end
+  doc.field("LoginRequest", "email", example: "admin@example.com")
+  doc.field("LoginRequest", "password", example: "secret")
+  doc.field("Error", "error", doc: tr ? "Neyin yanlış olduğu, tek cümleyle" : "What went wrong, in one sentence", example: "No recipe has this id")
+
+  doc.auth("token", "bearer", doc: tr ? "Token POST /auth/login ile alınır" : "POST /auth/login gives you a token")
 
   doc.route(
     method: "GET",
@@ -83,8 +101,8 @@ def recipe_doc(tr : Bool) : Tarif
     doc: tr ? "Tarifleri listele" : "List recipes",
     tag: tr ? "Tarifler" : "Recipes",
     params: [
-      ParamDoc.new("tag", "query", "String", false),
-      ParamDoc.new("max_minutes", "query", "Int32", false),
+      ParamDoc.new("tag", "query", "String", false, doc: tr ? "Yalnızca bu etiketi taşıyan tarifler" : "Only recipes with this tag", example: "soup"),
+      ParamDoc.new("max_minutes", "query", "Int32", false, doc: tr ? "Yalnızca bu sürede hazır olanlar" : "Only recipes ready in this time", example: 30),
     ],
     res: "Array(Recipe)",
     status: [200, 400]
@@ -95,8 +113,8 @@ def recipe_doc(tr : Bool) : Tarif
     doc: tr ? "Bir tarifi kişi sayısına göre getir" : "Get a recipe, scaled to a number of servings",
     tag: tr ? "Tarifler" : "Recipes",
     params: [
-      ParamDoc.new("id", "path", "Int64"),
-      ParamDoc.new("servings", "query", "Int32", false),
+      ParamDoc.new("id", "path", "Int64", example: 1),
+      ParamDoc.new("servings", "query", "Int32", false, doc: tr ? "Malzemeler bu kadar kişiye göre hesaplanır" : "Amounts are worked out for this many people", min: 1, max: 100, example: 6),
     ],
     res: "Recipe",
     status: [200, 400, 404]
@@ -104,19 +122,21 @@ def recipe_doc(tr : Bool) : Tarif
   doc.route(
     method: "POST",
     path: "/recipes",
-    doc: tr ? "Tarif ekle (token gerekir)" : "Add a recipe (needs a token)",
+    doc: tr ? "Tarif ekle" : "Add a recipe",
     tag: tr ? "Tarifler" : "Recipes",
     body: "NewRecipe",
     res: "Recipe",
-    status: [201, 400, 401, 409]
+    status: [201, 400, 401, 409],
+    auth: "token"
   )
   doc.route(
     method: "DELETE",
     path: "/recipes/:id",
-    doc: tr ? "Tarif sil (token gerekir)" : "Delete a recipe (needs a token)",
+    doc: tr ? "Tarif sil" : "Delete a recipe",
     tag: tr ? "Tarifler" : "Recipes",
-    params: [ParamDoc.new("id", "path", "Int64")],
-    status: [204, 401, 404]
+    params: [ParamDoc.new("id", "path", "Int64", example: 1)],
+    status: [204, 401, 404],
+    auth: "token"
   )
   doc.route(
     method: "GET",
@@ -140,7 +160,8 @@ def recipe_doc(tr : Bool) : Tarif
     doc: tr ? "Token'ın kime ait olduğunu göster" : "Show who the token belongs to",
     tag: tr ? "Hesap" : "Account",
     res: "User",
-    status: [200, 401]
+    status: [200, 401],
+    auth: "token"
   )
   doc.route(
     method: "GET",

@@ -146,7 +146,12 @@
           "email": {
             "type": "string"
           }
-        }
+        },
+        "required": [
+          "id",
+          "name",
+          "email"
+        ]
       },
       "CreateUserRequest": {
         "type": "object",
@@ -157,7 +162,11 @@
           "email": {
             "type": "string"
           }
-        }
+        },
+        "required": [
+          "name",
+          "email"
+        ]
       },
       "HealthStatus": {
         "type": "object",
@@ -165,7 +174,10 @@
           "ok": {
             "type": "boolean"
           }
-        }
+        },
+        "required": [
+          "ok"
+        ]
       }
     }
   }

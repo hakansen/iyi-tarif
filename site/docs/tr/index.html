@@ -35,7 +35,7 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="Bu sayfada"><strong>Rehber</strong><a href="#start">Hızlı başlangıç</a><a href="#schemas">Şemalar</a><a href="#types">Tipler</a><a href="#routes">Route'lar</a><a href="#params">Parametreler</a><a href="#serving">Sayfayı sunmak</a><a href="#proxy">Proxy veya ön ek arkasında</a><a href="#page">Doküman sayfasını kullanmak</a><a href="#errors">Yakaladığı hatalar</a><strong>Örnekler</strong><a href="#ex-orders_api">Bütün tipler ve parametreler</a><a href="#ex-notes_api">API anahtarlı tam bir sunucu</a><a href="#ex-export">Belgeyi dosyaya yazmak</a><a href="#ex-users_api">İşe yarayan en küçük belge</a><strong>Durum</strong><a href="#limits">Henüz yapamadıkları</a></nav>
+    <nav class="toc" aria-label="Bu sayfada"><strong>Rehber</strong><a href="#start">Hızlı başlangıç</a><a href="#schemas">Şemalar</a><a href="#types">Tipler</a><a href="#routes">Route'lar</a><a href="#auth">Yetkilendirme ve hatalar</a><a href="#params">Parametreler</a><a href="#serving">Sayfayı sunmak</a><a href="#proxy">Proxy veya ön ek arkasında</a><a href="#page">Doküman sayfasını kullanmak</a><a href="#errors">Yakaladığı hatalar</a><strong>Örnekler</strong><a href="#ex-orders_api">Bütün tipler ve parametreler</a><a href="#ex-notes_api">API anahtarlı tam bir sunucu</a><a href="#ex-export">Belgeyi dosyaya yazmak</a><a href="#ex-users_api">İşe yarayan en küçük belge</a><strong>Durum</strong><a href="#limits">Henüz yapamadıkları</a></nav>
     <main>
       <h1>Tarif dokümanları</h1>
       <p>iyi ile yazdığınız API'nin route'larını ve verilerini tanımlayın; Tarif size bir OpenAPI 3.1 belgesi ve istek gönderebilen bir doküman sayfası versin.</p>
@@ -71,7 +71,15 @@ doc.schema("User", {
 })
 doc.schema("NewUser", {"name" =&gt; "String", "address" =&gt; "Address"})</code></pre>
 </div>
-<p>Adlarda harf, rakam, nokta, tire ve alt çizgi kullanılabilir. Tanımladığınız her alan doküman sayfasında listelenir. Tarif alanları zorunlu diye işaretlemez, handler'larınızın gönderdiği veya aldığı JSON'u da denetlemez.</p>
+<p>Adlarda harf, rakam, nokta, tire ve alt çizgi kullanılabilir. Tipi null'a izin vermeyen her alan zorunludur; <code>String?</code> gibi bir alan zorunlu değildir. Tarif, handler'larınızın gönderdiği veya aldığı JSON'u denetlemez.</p>
+<h3 id="fields">Açıklamalar, sınırlar ve örnekler</h3>
+<p><code>doc.field</code>, tanımladığınız bir alana bilgi ekler. Yalnızca gereken argümanları verin:</p><div class="code-wrap">
+  <div class="code-head"><span>alanlar</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.field("User", "name", doc: "Shown on the profile", min: 1, max: 80, example: "Ayşe")
+doc.schema("Post", {"title" =&gt; "String", "state" =&gt; "String"})
+doc.field("Post", "state", values: ["draft", "published"], default: "draft")</code></pre>
+</div><div class="table"><table><thead><tr><th>Argüman</th><th>Anlamı</th></tr></thead><tbody><tr><td><code>doc</code></td><td>Alanı anlatan bir cümle</td></tr><tr><td><code>values</code></td><td>Alabileceği değerlerin tamamı; hepsi metin veya hepsi tam sayı</td></tr><tr><td><code>min</code>, <code>max</code></td><td>Sayının sınırları veya metnin uzunluğu</td></tr><tr><td><code>default</code></td><td>Gönderilmediğinde kullandığınız değer</td></tr><tr><td><code>example</code></td><td>Doküman sayfasında görünür, istek formuna da yazılır</td></tr></tbody></table></div>
+<p>Tipe uymayan bir değer programı durdurur. Sınırlar belgeyi okuyanlar içindir, gelen veriyi yine handler'larınız denetler.</p>
 <h2 id="types">Tipler</h2>
 <p>Tipler, iyi'deki yazılışlarıyla metin olarak verilir.</p><div class="table"><table><thead><tr><th>Yazdığınız</th><th>Belgedeki karşılığı</th></tr></thead><tbody><tr><td><code>String</code>, <code>Bool</code></td><td>string, boolean</td></tr><tr><td><code>Int32</code>, <code>Int64</code>, <code>UInt8</code> ve diğer tam sayılar</td><td>integer</td></tr><tr><td><code>Float32</code>, <code>Float64</code></td><td>number</td></tr><tr><td><code>Time</code></td><td>date-time biçiminde string</td></tr><tr><td><code>Array(User)</code></td><td>User dizisi (array)</td></tr><tr><td><code>Hash(String, Int32)</code></td><td>değerleri integer olan object</td></tr><tr><td><code>String?</code> veya <code>String | Nil</code></td><td>string veya null</td></tr><tr><td><code>JSON::Any</code></td><td>herhangi bir değer</td></tr><tr><td><code>User</code></td><td>tanımladığınız şemaya bağlantı</td></tr></tbody></table></div>
 <p>Tipler iç içe yazılabilir, yani <code>Hash(String, Array(User))?</code> da çalışır. Bilinen bir tip veya tanımlı bir şema olmayan bir ad programı durdurur; mesajda o ad yazar.</p>
@@ -87,8 +95,20 @@ doc.schema("NewUser", {"name" =&gt; "String", "address" =&gt; "Address"})</code>
   res: "User",
   status: [201, 400]
 )</code></pre>
-</div><div class="table"><table><thead><tr><th>Argüman</th><th>Anlamı</th><th>Yazmazsanız</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH veya TRACE</td><td>zorunlu</td></tr><tr><td><code>path</code></td><td>Eğik çizgiyle başlar. <code>/users/:id</code> ile <code>/users/{id}</code> aynı anlama gelir</td><td>zorunlu</td></tr><tr><td><code>doc</code></td><td>Endpoint'in başlığı olarak görünen tek satır</td><td>boş</td></tr><tr><td><code>tag</code></td><td>Altında listelendiği grup</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header ve cookie parametreleri</td><td>yok</td></tr><tr><td><code>body</code></td><td>JSON istek gövdesinin tipi</td><td>gövde yok</td></tr><tr><td><code>res</code></td><td>JSON yanıtının tipi</td><td>gövde yok</td></tr><tr><td><code>status</code></td><td>Route'un dönebileceği durum kodları</td><td><code>[200]</code></td></tr></tbody></table></div>
+</div><div class="table"><table><thead><tr><th>Argüman</th><th>Anlamı</th><th>Yazmazsanız</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH veya TRACE</td><td>zorunlu</td></tr><tr><td><code>path</code></td><td>Eğik çizgiyle başlar. <code>/users/:id</code> ile <code>/users/{id}</code> aynı anlama gelir</td><td>zorunlu</td></tr><tr><td><code>doc</code></td><td>Endpoint'in başlığı olarak görünen tek satır</td><td>boş</td></tr><tr><td><code>tag</code></td><td>Altında listelendiği grup</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header ve cookie parametreleri</td><td>yok</td></tr><tr><td><code>body</code></td><td>JSON istek gövdesinin tipi</td><td>gövde yok</td></tr><tr><td><code>res</code></td><td>JSON yanıtının tipi</td><td>gövde yok</td></tr><tr><td><code>status</code></td><td>Route'un dönebileceği durum kodları</td><td><code>[200]</code></td></tr><tr><td><code>auth</code></td><td>Gereken yetkilendirmenin adı</td><td>herkese açık</td></tr></tbody></table></div>
 <p>Yanıt tipi başarılı durum kodlarına eklenir. Gövdesi olmayan 204 bunun dışındadır.</p>
+<h2 id="auth">Yetkilendirme ve hatalar</h2>
+<p>Her yetkilendirme yöntemine bir kez ad verin, sonra o adı gereken route'larda kullanın. Türü <code>bearer</code>, <code>basic</code> veya <code>apikey</code> olabilir.</p><div class="code-wrap">
+  <div class="code-head"><span>yetkilendirme</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.auth("token", "bearer", doc: "From your account page")
+doc.auth("key", "apikey", header: "X-API-Key")
+doc.route(method: "DELETE", path: "/users/:id", doc: "Delete a user", tag: "Users", status: [204, 404], auth: "token")</code></pre>
+</div><p>Doküman sayfası bunu endpoint'in üstünde gösterir ve istek formunda kendisi seçer. Token'ı denetlemek yine handler'ınızın işidir.</p>
+<p>Hatalarınız aynı JSON biçimini kullanıyorsa onu tanımlayın, 400 ve üstündeki bütün durum kodlarına eklenir:</p><div class="code-wrap">
+  <div class="code-head"><span>hatalar</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.schema("Error", {"error" =&gt; "String"})
+doc.errors("Error")</code></pre>
+</div>
 <h2 id="params">Parametreler</h2>
 <p><code>ParamDoc.new</code> sırayla ad, yer, tip ve zorunlu olup olmadığını alır. Sonuncuyu yazmazsanız parametre zorunlu sayılır.</p><div class="code-wrap">
   <div class="code-head"><span>parametreler</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
@@ -99,13 +119,13 @@ doc.schema("NewUser", {"name" =&gt; "String", "address" =&gt; "Address"})</code>
   tag: "Users",
   params: [
     ParamDoc.new("id", "path", "Int64"),
-    ParamDoc.new("page", "query", "Int32", false),
+    ParamDoc.new("page", "query", "Int32", false, doc: "Counted from 1", min: 1, default: 1),
     ParamDoc.new("Accept-Language", "header", "String", false),
   ],
   res: "Array(String)",
   status: [200, 404]
 )</code></pre>
-</div><p>Yer; <code>path</code>, <code>query</code>, <code>header</code> veya <code>cookie</code> olabilir. Path parametresi her zaman zorunludur. Tanımlamadığınız path parametresi string olarak eklenir.</p>
+</div><p>Yer; <code>path</code>, <code>query</code>, <code>header</code> veya <code>cookie</code> olabilir. Path parametresi her zaman zorunludur. Tanımlamadığınız path parametresi string olarak eklenir. <code>doc.field</code> argümanları burada da geçerlidir.</p>
 <h2 id="serving">Sayfayı sunmak</h2>
 <p><code>to_json</code> OpenAPI belgesini, <code>ui_html</code> doküman sayfasını döndürür. İkisini de sunucu başlamadan önce bir kez üretin ve <code>ui_html</code>'e belgenin adresini verin.</p><div class="code-wrap">
   <div class="code-head"><span>sunucu</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
@@ -139,7 +159,7 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 <ul>
 <li>Ctrl K (Mac'te Cmd K) endpoint'leri yola, metoda, başlığa veya etikete göre arar.</li>
 <li>Başlığın altındaki "openapi.json indir" bağlantısı, API'nin tanımını başka araçlarda kullanabilmeniz için indirir.</li>
-<li>Dene düğmesi, parametreleri ve şemadan üretilmiş örnek gövdeyi içeren bir form açar.</li>
+<li>Dene düğmesi, parametreleri ve gövdeyi örneklerinizle doldurulmuş bir formda açar.</li>
 <li>Yetkilendirme alanında bearer token, kullanıcı adı ve parola (Basic) veya adını sizin verdiğiniz bir başlıkta API anahtarı kullanabilirsiniz. Sayfayı yenileyene kadar her istekle gönderilir.</li>
 <li>Sayfa başka sitelerden hiçbir şey yüklemez; internet olmadan ve kapalı ağlarda da çalışır.</li>
 </ul>
@@ -149,7 +169,7 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 </div>
 <p><a href="/tarif/demo/docs/tr">Canlı demoda</a> deneyin: <code>POST /auth/login</code> ile giriş yapın, token'ı Yetkilendirme alanına yapıştırın, sonra bir tarif ekleyin.</p>
 <h2 id="errors">Yakaladığı hatalar</h2>
-<p>Geçerli bir belgeye dönüşemeyecek bir tanım, programı daha açılırken durdurur. Mesaj <code>Tarif:</code> ile başlar ve hangi route olduğunu söyler.</p><div class="table"><table><thead><tr><th>Mesajda geçen</th><th>Ne yapmalı</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>Aynı metot ve yol daha önce tanımlanmış. <code>/users/:id</code> ile <code>/users/:name</code> aynı yol sayılır.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Route'lar bölümündeki sekiz metottan birini kullanın.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Yolun başına eğik çizgi ekleyin.</td></tr><tr><td><code>the path has no {id}</code></td><td>Tanımladığınız path parametresi yolun içinde geçmiyor.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Durum kodları 100 ile 599 arasındadır.</td></tr></tbody></table></div><p>Bilinmeyen tipi <code>to_json</code> bildirir, çünkü şemalar kendilerini kullanan route'lardan sonra da tanımlanabilir.</p>
+<p>Geçerli bir belgeye dönüşemeyecek bir tanım, programı daha açılırken durdurur. Mesaj <code>Tarif:</code> ile başlar ve hangi route olduğunu söyler.</p><div class="table"><table><thead><tr><th>Mesajda geçen</th><th>Ne yapmalı</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>Aynı metot ve yol daha önce tanımlanmış. <code>/users/:id</code> ile <code>/users/:name</code> aynı yol sayılır.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Route'lar bölümündeki sekiz metottan birini kullanın.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Yolun başına eğik çizgi ekleyin.</td></tr><tr><td><code>the path has no {id}</code></td><td>Tanımladığınız path parametresi yolun içinde geçmiyor.</td></tr><tr><td><code>"long" is not Int32</code></td><td>Örnek, varsayılan veya izin verilen bir değer alanın tipine uymuyor.</td></tr><tr><td><code>auth "tokn" is not declared</code></td><td><code>doc.auth</code> ile tanımlayın veya route'taki adı düzeltin.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Durum kodları 100 ile 599 arasındadır.</td></tr></tbody></table></div><p>Bilinmeyen tipi <code>to_json</code> bildirir, çünkü şemalar kendilerini kullanan route'lardan sonra da tanımlanabilir.</p>
 <h2 id="examples">Örnekler</h2>
 <p>Hepsi depoda bulunur ve deponun kök klasöründen çalıştırılır. Canlı demodaki yemek tarifi API'sinin kodu <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a> dosyasındadır.</p><h3 id="ex-orders_api">Bütün tipler ve parametreler</h3><p>İç içe şemalar, null olabilen bir alan, bir map, bir tarih, bir header parametresi ve iki parametreli bir yol. Belgeyi ekrana yazar.</p><div class="code-wrap tall">
   <div class="code-head"><span>iyi run examples/orders_api.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
@@ -182,6 +202,7 @@ doc.schema("Order", {
   "id"        =&gt; "Int64",
   "customer"  =&gt; "Customer",
   "lines"     =&gt; "Array(OrderLine)",
+  "status"    =&gt; "String",
   "paid"      =&gt; "Bool",
   "placed_at" =&gt; "Time",
   "labels"    =&gt; "Hash(String, String)",
@@ -191,9 +212,20 @@ doc.schema("Order", {
 doc.schema("NewOrder", {
   "customer_id" =&gt; "Int64",
   "lines"       =&gt; "Array(OrderLine)",
+  "note"        =&gt; "String?",
 })
 
+doc.field("OrderLine", "sku", doc: "Code on the label", example: "MUG-01")
+doc.field("OrderLine", "quantity", min: 1, max: 99, default: 1)
+doc.field("OrderLine", "price", min: 0, example: 12.5)
+doc.field("Order", "status", values: ["placed", "shipped", "delivered"])
+doc.field("NewOrder", "note", doc: "Printed on the parcel", max: 200)
+
+# Every status of 400 and above answers with this.
 doc.schema("Error", {"error" =&gt; "String"})
+doc.errors("Error")
+
+doc.auth("token", "bearer", doc: "From your account page")
 
 doc.route(
   method: "GET",
@@ -201,11 +233,13 @@ doc.route(
   doc: "List orders",
   tag: "Orders",
   params: [
+    ParamDoc.new("status", "query", "String", false, values: ["placed", "shipped", "delivered"]),
     ParamDoc.new("paid", "query", "Bool", false),
-    ParamDoc.new("since", "query", "Time", false),
+    ParamDoc.new("since", "query", "Time", false, doc: "Placed at or after this time", example: "2026-01-31T12:00:00Z"),
   ],
   res: "Array(Order)",
-  status: [200, 400]
+  status: [200, 400, 401],
+  auth: "token"
 )
 
 doc.route(
@@ -213,10 +247,11 @@ doc.route(
   path: "/orders",
   doc: "Place an order",
   tag: "Orders",
-  params: [ParamDoc.new("Idempotency-Key", "header", "String")],
+  params: [ParamDoc.new("Idempotency-Key", "header", "String", doc: "The same key never places a second order")],
   body: "NewOrder",
   res: "Order",
-  status: [201, 409, 422]
+  status: [201, 401, 409, 422],
+  auth: "token"
 )
 
 doc.route(
@@ -229,7 +264,8 @@ doc.route(
     ParamDoc.new("number", "path", "Int32"),
   ],
   res: "Hash(String, Float64)",
-  status: [200, 404]
+  status: [200, 401, 404],
+  auth: "token"
 )
 
 puts doc.to_json</code></pre>
@@ -238,7 +274,7 @@ puts doc.to_json</code></pre>
   <pre tabindex="0"><code data-lang="iyi">module examples/notes_api
 
 # A complete server: a list of notes, changed only with an API key.
-# In the docs page choose "API key" and enter: demo-key
+# The docs page asks for the key on those routes: demo-key
 
 import std/http::{Server, Request, Response}
 import std/json::{JSON, serializable}
@@ -258,10 +294,14 @@ end
 doc = Tarif.new(title: "Notes API", version: "0.1.0", description: "Reading is open, changes need an API key.")
 doc.schema("Note", {"id" =&gt; "Int32", "text" =&gt; "String"})
 doc.schema("NewNote", {"text" =&gt; "String"})
+doc.schema("Error", {"error" =&gt; "String"})
+doc.field("NewNote", "text", doc: "Spaces alone do not count", min: 1, example: "Buy lentils")
+doc.errors("Error")
+doc.auth("key", "apikey", header: "X-API-Key")
 
 doc.route(method: "GET", path: "/notes", doc: "List notes", tag: "Notes", res: "Array(Note)")
-doc.route(method: "POST", path: "/notes", doc: "Add a note", tag: "Notes", body: "NewNote", res: "Note", status: [201, 401, 422])
-doc.route(method: "DELETE", path: "/notes/:id", doc: "Delete a note", tag: "Notes", params: [ParamDoc.new("id", "path", "Int32")], status: [204, 401, 404])
+doc.route(method: "POST", path: "/notes", doc: "Add a note", tag: "Notes", body: "NewNote", res: "Note", status: [201, 401, 422], auth: "key")
+doc.route(method: "DELETE", path: "/notes/:id", doc: "Delete a note", tag: "Notes", params: [ParamDoc.new("id", "path", "Int32", example: 1)], status: [204, 401, 404], auth: "key")
 
 html = doc.ui_html("/openapi.json")
 spec = doc.to_json
@@ -406,7 +446,7 @@ puts doc.to_json</code></pre>
 <li>Route'ları kodunuzdan veya bir web çatısından okumaz, siz tanımlarsınız.</li>
 <li>Komut satırı aracı ve YAML çıktısı yok.</li>
 <li>İstek ve yanıt gövdeleri yalnızca JSON olarak tanımlanır.</li>
-<li>Alanlara açıklama, örnek veya en fazla uzunluk gibi sınırlar eklenemez.</li>
+<li>Bir route tek bir yetkilendirme türü alır. OAuth 2 ile query veya çerezde gönderilen anahtarlar desteklenmez.</li>
 </ul>
     </main>
   </div>

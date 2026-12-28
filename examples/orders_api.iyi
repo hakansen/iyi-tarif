@@ -27,6 +27,7 @@ doc.schema("Order", {
   "id"        => "Int64",
   "customer"  => "Customer",
   "lines"     => "Array(OrderLine)",
+  "status"    => "String",
   "paid"      => "Bool",
   "placed_at" => "Time",
   "labels"    => "Hash(String, String)",
@@ -36,9 +37,20 @@ doc.schema("Order", {
 doc.schema("NewOrder", {
   "customer_id" => "Int64",
   "lines"       => "Array(OrderLine)",
+  "note"        => "String?",
 })
 
+doc.field("OrderLine", "sku", doc: "Code on the label", example: "MUG-01")
+doc.field("OrderLine", "quantity", min: 1, max: 99, default: 1)
+doc.field("OrderLine", "price", min: 0, example: 12.5)
+doc.field("Order", "status", values: ["placed", "shipped", "delivered"])
+doc.field("NewOrder", "note", doc: "Printed on the parcel", max: 200)
+
+# Every status of 400 and above answers with this.
 doc.schema("Error", {"error" => "String"})
+doc.errors("Error")
+
+doc.auth("token", "bearer", doc: "From your account page")
 
 doc.route(
   method: "GET",
@@ -46,11 +58,13 @@ doc.route(
   doc: "List orders",
   tag: "Orders",
   params: [
+    ParamDoc.new("status", "query", "String", false, values: ["placed", "shipped", "delivered"]),
     ParamDoc.new("paid", "query", "Bool", false),
-    ParamDoc.new("since", "query", "Time", false),
+    ParamDoc.new("since", "query", "Time", false, doc: "Placed at or after this time", example: "2026-01-31T12:00:00Z"),
   ],
   res: "Array(Order)",
-  status: [200, 400]
+  status: [200, 400, 401],
+  auth: "token"
 )
 
 doc.route(
@@ -58,10 +72,11 @@ doc.route(
   path: "/orders",
   doc: "Place an order",
   tag: "Orders",
-  params: [ParamDoc.new("Idempotency-Key", "header", "String")],
+  params: [ParamDoc.new("Idempotency-Key", "header", "String", doc: "The same key never places a second order")],
   body: "NewOrder",
   res: "Order",
-  status: [201, 409, 422]
+  status: [201, 401, 409, 422],
+  auth: "token"
 )
 
 doc.route(
@@ -74,7 +89,8 @@ doc.route(
     ParamDoc.new("number", "path", "Int32"),
   ],
   res: "Hash(String, Float64)",
-  status: [200, 404]
+  status: [200, 401, 404],
+  auth: "token"
 )
 
 puts doc.to_json

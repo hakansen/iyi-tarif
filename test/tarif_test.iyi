@@ -73,3 +73,66 @@ assert(!html.includes?("https://"), "the page loads nothing from elsewhere")
 assert_includes(html, %(<html lang="en">))
 assert_includes(Tarif.new.ui_html(lang: "tr"), %(<html lang="tr">))
 assert_panics("the docs page is in") { Tarif.new.ui_html(lang: "de") }
+
+# Required fields: all but the ones that may be null
+full = Tarif.new
+full.schema("Dish", {"name" => "String", "kind" => "String?", "tags" => "Array(String)", "time" => "Int32", "next" => "Dish | Nil"})
+full.schema("Empty", {"note" => "String?"})
+full.schema("Error", {"error" => "String"})
+full.field("Dish", "name", doc: "As on the menu", min: 1, max: 80, example: "Menemen")
+full.field("Dish", "kind", values: ["soup", "main"], default: "main")
+full.field("Dish", "tags", values: ["hot", "cold"], example: ["hot"])
+full.field("Dish", "time", min: 0)
+full.field("Dish", "next", doc: "Served after")
+full.auth("token", "bearer", doc: "From /login")
+full.auth("key", "apikey", header: "X-Key")
+full.auth("user", "basic")
+full.errors("Error")
+full.route(method: "GET", path: "/dishes/:id", auth: "token", res: "Dish", status: [200, 404], params: [
+  ParamDoc.new("id", "path", "Int64", example: 7),
+  ParamDoc.new("sort", "query", "String", false, doc: "Order of the list", values: ["name", "time"], default: "name"),
+  ParamDoc.new("page", "query", "Int32", false, values: [10, 20]),
+])
+full.route(method: "DELETE", path: "/dishes/:id", status: [204, 500])
+full_spec = spec_of(full)
+dish = full_spec["components"]["schemas"]["Dish"]
+assert_eq(%(["name","tags","time"]), dish["required"].to_json)
+assert_nil(full_spec["components"]["schemas"]["Empty"]["required"]?, "an empty required list is left out")
+
+# Details
+assert_eq(%({"description":"As on the menu","examples":["Menemen"],"type":"string","minLength":1,"maxLength":80}), dish["properties"]["name"].to_json)
+assert_eq(%({"default":"main","anyOf":[{"type":"string","enum":["soup","main"]},{"type":"null"}]}), dish["properties"]["kind"].to_json)
+assert_eq(%({"examples":[["hot"]],"type":"array","items":{"type":"string","enum":["hot","cold"]}}), dish["properties"]["tags"].to_json)
+assert_eq(%({"type":"integer","minimum":0}), dish["properties"]["time"].to_json, "a limit of 0 is kept")
+assert_eq("Served after", dish["properties"]["next"]["description"].as_s)
+get = full_spec["paths"]["/dishes/{id}"]["get"]
+assert_eq(%({"name":"id","in":"path","required":true,"example":7,"schema":{"type":"integer"}}), get["parameters"][0].to_json)
+assert_eq(%({"name":"sort","in":"query","required":false,"description":"Order of the list","schema":{"default":"name","type":"string","enum":["name","time"]}}), get["parameters"][1].to_json)
+assert_eq("[10,20]", get["parameters"][2]["schema"]["enum"].to_json)
+flag = Tarif.new
+flag.route(method: "GET", path: "/f", params: [ParamDoc.new("all", "query", "Bool", false, default: false, example: false)])
+assert_eq(%({"name":"all","in":"query","required":false,"example":false,"schema":{"default":false,"type":"boolean"}}), spec_of(flag)["paths"]["/f"]["get"]["parameters"][0].to_json, "false is a value")
+
+# Authorization and error bodies
+assert_eq(%([{"token":[]}]), get["security"].to_json)
+assert_nil(full_spec["paths"]["/dishes/{id}"]["delete"]["security"]?, "open unless it names one")
+schemes = full_spec["components"]["securitySchemes"]
+assert_eq(%({"type":"http","scheme":"bearer","description":"From /login"}), schemes["token"].to_json)
+assert_eq(%({"type":"apiKey","in":"header","name":"X-Key"}), schemes["key"].to_json)
+assert_eq(%({"type":"http","scheme":"basic"}), schemes["user"].to_json)
+assert_eq("#/components/schemas/Error", get["responses"]["404"]["content"]["application/json"]["schema"]["$ref"].as_s)
+assert_nil(spec["paths"]["/items/{id}"]["get"]["responses"]["404"]["content"]?, "no error body unless one is declared")
+
+assert_panics("is not bearer, basic or apikey") { full.auth("x", "oauth") }
+assert_panics("auth name") { full.auth("my token", "bearer") }
+assert_panics(%(auth "tokn" is not declared)) do
+  typo = Tarif.new
+  typo.route(method: "GET", path: "/x", auth: "tokn")
+  typo.to_json
+end
+assert_panics("Dish.nam: the schema has no field") { full.field("Dish", "nam") }
+assert_panics("with doc.schema first") { full.field("Dich", "name") }
+assert_panics("Dish.time: \"long\" is not Int32") { full.field("Dish", "time", example: "long") }
+assert_panics("is not one of its values") { full.field("Dish", "kind", values: ["soup"], default: "main") }
+assert_panics("min and max need") { full.field("Dish", "tags", max: 3) }
+assert_panics("the value 1 is not String") { ParamDoc.new("sort", "query", "String", values: [1]) }

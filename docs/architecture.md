@@ -18,6 +18,8 @@ Collected fields:
 - Request body schema (`body`)
 - Response schema and status codes (`res`, `status`)
 - Tag / group (`tag`)
+- Authorization the route needs (`auth`)
+- Descriptions, allowed values, limits and examples of fields and parameters
 
 The core stays independent of any web framework. Adapters for `iyi-web` and `kurt` sit on top of it.
 
@@ -28,6 +30,7 @@ Collected metadata is emitted as OpenAPI 3.1 JSON:
 - `info` (title, version, description)
 - `paths` (route entries with `:id` converted to `{id}`; a path parameter you did not declare is added as a string)
 - `components.schemas` (object schemas referenced via `$ref`)
+- `components.securitySchemes` (from `doc.auth`)
 
 Output is served at `/openapi.json` and can also be exported to a file.
 

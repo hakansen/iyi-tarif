@@ -31,6 +31,27 @@ doc.schema("CreateUserRequest", {
 })
 ```
 
+A field is required unless its type allows null. `doc.field` adds a description, allowed values, limits, a default and an example:
+
+```crystal
+doc.field("User", "name", doc: "Shown on the profile", min: 1, max: 80, example: "Ayşe")
+```
+
+`min` and `max` limit a number, or the length of a `String`. `ParamDoc.new` takes the same arguments.
+
+## Authorization and errors
+
+```crystal
+doc.auth("token", "bearer")
+doc.auth("key", "apikey", header: "X-API-Key")
+doc.schema("Error", {"error" => "String"})
+doc.errors("Error")  # the body of every status of 400 and above
+
+doc.route(method: "DELETE", path: "/users/:id", status: [204, 404], auth: "token")
+```
+
+The kind is `bearer`, `basic` or `apikey`.
+
 ## Routes
 
 ```crystal

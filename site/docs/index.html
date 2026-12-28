@@ -35,7 +35,7 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#errors">Mistakes it catches</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The smallest useful document</a><strong>Status</strong><a href="#limits">What it does not do yet</a></nav>
+    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#errors">Mistakes it catches</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The smallest useful document</a><strong>Status</strong><a href="#limits">What it does not do yet</a></nav>
     <main>
       <h1>Tarif docs</h1>
       <p>Describe the routes and data of an API written in iyi, and get an OpenAPI 3.1 document and a docs page that sends requests.</p>
@@ -71,7 +71,15 @@ doc.schema("User", {
 })
 doc.schema("NewUser", {"name" =&gt; "String", "address" =&gt; "Address"})</code></pre>
 </div>
-<p>Names may contain letters, digits, dots, hyphens and underscores. Every declared field is listed on the docs page. Tarif does not mark fields as required, and it does not check the JSON your handlers send or receive.</p>
+<p>Names may contain letters, digits, dots, hyphens and underscores. A field is required unless its type allows null, as <code>String?</code> does. Tarif does not check the JSON your handlers send or receive.</p>
+<h3 id="fields">Descriptions, limits and examples</h3>
+<p><code>doc.field</code> adds to a field you have declared. Give only the arguments you need:</p><div class="code-wrap">
+  <div class="code-head"><span>fields</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.field("User", "name", doc: "Shown on the profile", min: 1, max: 80, example: "Ayşe")
+doc.schema("Post", {"title" =&gt; "String", "state" =&gt; "String"})
+doc.field("Post", "state", values: ["draft", "published"], default: "draft")</code></pre>
+</div><div class="table"><table><thead><tr><th>Argument</th><th>Meaning</th></tr></thead><tbody><tr><td><code>doc</code></td><td>One sentence about the field</td></tr><tr><td><code>values</code></td><td>The only values it can have, all strings or all integers</td></tr><tr><td><code>min</code>, <code>max</code></td><td>Limits of a number, or the length of a string</td></tr><tr><td><code>default</code></td><td>What you use when it is left out</td></tr><tr><td><code>example</code></td><td>Shown on the docs page and filled into the request form</td></tr></tbody></table></div>
+<p>A value that does not match the type stops the program. The limits are for readers of the document, your handlers still have to check what they receive.</p>
 <h2 id="types">Types</h2>
 <p>Types are written as strings, the way iyi writes them.</p><div class="table"><table><thead><tr><th>You write</th><th>In the document</th></tr></thead><tbody><tr><td><code>String</code>, <code>Bool</code></td><td>string, boolean</td></tr><tr><td><code>Int32</code>, <code>Int64</code>, <code>UInt8</code> and the other integers</td><td>integer</td></tr><tr><td><code>Float32</code>, <code>Float64</code></td><td>number</td></tr><tr><td><code>Time</code></td><td>string with format date-time</td></tr><tr><td><code>Array(User)</code></td><td>array of User</td></tr><tr><td><code>Hash(String, Int32)</code></td><td>object whose values are integers</td></tr><tr><td><code>String?</code> or <code>String | Nil</code></td><td>string or null</td></tr><tr><td><code>JSON::Any</code></td><td>any value</td></tr><tr><td><code>User</code></td><td>a link to the schema you declared</td></tr></tbody></table></div>
 <p>They nest, so <code>Hash(String, Array(User))?</code> works too. A name that is neither a known type nor a declared schema stops the program and is named in the message.</p>
@@ -87,8 +95,20 @@ doc.schema("NewUser", {"name" =&gt; "String", "address" =&gt; "Address"})</code>
   res: "User",
   status: [201, 400]
 )</code></pre>
-</div><div class="table"><table><thead><tr><th>Argument</th><th>Meaning</th><th>If you leave it out</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH or TRACE</td><td>needed</td></tr><tr><td><code>path</code></td><td>Starts with a slash. <code>/users/:id</code> and <code>/users/{id}</code> mean the same</td><td>needed</td></tr><tr><td><code>doc</code></td><td>One line shown as the title of the endpoint</td><td>empty</td></tr><tr><td><code>tag</code></td><td>The group it is listed under</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header and cookie parameters</td><td>none</td></tr><tr><td><code>body</code></td><td>Type of the JSON request body</td><td>no body</td></tr><tr><td><code>res</code></td><td>Type of the JSON response</td><td>no body</td></tr><tr><td><code>status</code></td><td>Status codes the route can answer with</td><td><code>[200]</code></td></tr></tbody></table></div>
+</div><div class="table"><table><thead><tr><th>Argument</th><th>Meaning</th><th>If you leave it out</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH or TRACE</td><td>needed</td></tr><tr><td><code>path</code></td><td>Starts with a slash. <code>/users/:id</code> and <code>/users/{id}</code> mean the same</td><td>needed</td></tr><tr><td><code>doc</code></td><td>One line shown as the title of the endpoint</td><td>empty</td></tr><tr><td><code>tag</code></td><td>The group it is listed under</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header and cookie parameters</td><td>none</td></tr><tr><td><code>body</code></td><td>Type of the JSON request body</td><td>no body</td></tr><tr><td><code>res</code></td><td>Type of the JSON response</td><td>no body</td></tr><tr><td><code>status</code></td><td>Status codes the route can answer with</td><td><code>[200]</code></td></tr><tr><td><code>auth</code></td><td>Name of the authorization it needs</td><td>open to everyone</td></tr></tbody></table></div>
 <p>The response type is attached to the success codes, except 204, which has no body.</p>
+<h2 id="auth">Authorization and errors</h2>
+<p>Name each way to authorize once, then give that name to the routes that need it. The kind is <code>bearer</code>, <code>basic</code> or <code>apikey</code>.</p><div class="code-wrap">
+  <div class="code-head"><span>authorization</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.auth("token", "bearer", doc: "From your account page")
+doc.auth("key", "apikey", header: "X-API-Key")
+doc.route(method: "DELETE", path: "/users/:id", doc: "Delete a user", tag: "Users", status: [204, 404], auth: "token")</code></pre>
+</div><p>The docs page shows it on the endpoint and picks it in the request form. Checking the token stays in your handler.</p>
+<p>If your errors share one JSON shape, declare it and it is attached to every status of 400 and above:</p><div class="code-wrap">
+  <div class="code-head"><span>errors</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.schema("Error", {"error" =&gt; "String"})
+doc.errors("Error")</code></pre>
+</div>
 <h2 id="params">Parameters</h2>
 <p><code>ParamDoc.new</code> takes a name, a place, a type and whether it is required, which is the default.</p><div class="code-wrap">
   <div class="code-head"><span>parameters</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
@@ -99,13 +119,13 @@ doc.schema("NewUser", {"name" =&gt; "String", "address" =&gt; "Address"})</code>
   tag: "Users",
   params: [
     ParamDoc.new("id", "path", "Int64"),
-    ParamDoc.new("page", "query", "Int32", false),
+    ParamDoc.new("page", "query", "Int32", false, doc: "Counted from 1", min: 1, default: 1),
     ParamDoc.new("Accept-Language", "header", "String", false),
   ],
   res: "Array(String)",
   status: [200, 404]
 )</code></pre>
-</div><p>The place is <code>path</code>, <code>query</code>, <code>header</code> or <code>cookie</code>. A path parameter is always required, and one you do not declare is added as a string.</p>
+</div><p>The place is <code>path</code>, <code>query</code>, <code>header</code> or <code>cookie</code>. A path parameter is always required, and one you do not declare is added as a string. The arguments of <code>doc.field</code> work here too.</p>
 <h2 id="serving">Serving the page</h2>
 <p><code>to_json</code> returns the OpenAPI document and <code>ui_html</code> returns the docs page. Build both once, before the server starts, and give <code>ui_html</code> the address of the document.</p><div class="code-wrap">
   <div class="code-head"><span>serving</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
@@ -139,7 +159,7 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 <ul>
 <li>Ctrl K (Cmd K on a Mac) searches endpoints by path, method, title or tag.</li>
 <li>Download openapi.json, under the title, saves the description of the API for use in other tools.</li>
-<li>Try it opens a form with the parameters and an example body made from the schema.</li>
+<li>Try it opens a form with the parameters and a body, filled in from your examples.</li>
 <li>Authorization can be a bearer token, a user and password (Basic) or an API key in a header you name. It is sent with every request until you reload the page.</li>
 <li>The page loads nothing from other sites, so it works offline and inside a closed network.</li>
 </ul>
@@ -149,7 +169,7 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 </div>
 <p>Try it on the <a href="/tarif/demo/docs">live demo</a>: log in with <code>POST /auth/login</code>, paste the token into Authorization, then add a recipe.</p>
 <h2 id="errors">Mistakes it catches</h2>
-<p>A declaration that cannot become a valid document stops the program at startup. The message begins with <code>Tarif:</code> and names the route.</p><div class="table"><table><thead><tr><th>Message contains</th><th>What to do</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>The same method and path were declared before. <code>/users/:id</code> and <code>/users/:name</code> count as the same path.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Use one of the eight methods listed under Routes.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Add the leading slash.</td></tr><tr><td><code>the path has no {id}</code></td><td>A path parameter was declared, but the path does not contain it.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Status codes go from 100 to 599.</td></tr></tbody></table></div><p>An unknown type is reported by <code>to_json</code>, because schemas may be declared after the routes that use them.</p>
+<p>A declaration that cannot become a valid document stops the program at startup. The message begins with <code>Tarif:</code> and names the route.</p><div class="table"><table><thead><tr><th>Message contains</th><th>What to do</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>The same method and path were declared before. <code>/users/:id</code> and <code>/users/:name</code> count as the same path.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Use one of the eight methods listed under Routes.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Add the leading slash.</td></tr><tr><td><code>the path has no {id}</code></td><td>A path parameter was declared, but the path does not contain it.</td></tr><tr><td><code>"long" is not Int32</code></td><td>An example, default or allowed value does not match the type of the field.</td></tr><tr><td><code>auth "tokn" is not declared</code></td><td>Declare it with <code>doc.auth</code>, or correct the name on the route.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Status codes go from 100 to 599.</td></tr></tbody></table></div><p>An unknown type is reported by <code>to_json</code>, because schemas may be declared after the routes that use them.</p>
 <h2 id="examples">Examples</h2>
 <p>Each one is in the repository and runs from its root folder. The recipe API behind the live demo is <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a>.</p><h3 id="ex-orders_api">Every type and parameter</h3><p>Nested schemas, a nullable field, a map, a date, a header parameter and a path with two parameters in one segment. Prints the document.</p><div class="code-wrap tall">
   <div class="code-head"><span>iyi run examples/orders_api.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
@@ -182,6 +202,7 @@ doc.schema("Order", {
   "id"        =&gt; "Int64",
   "customer"  =&gt; "Customer",
   "lines"     =&gt; "Array(OrderLine)",
+  "status"    =&gt; "String",
   "paid"      =&gt; "Bool",
   "placed_at" =&gt; "Time",
   "labels"    =&gt; "Hash(String, String)",
@@ -191,9 +212,20 @@ doc.schema("Order", {
 doc.schema("NewOrder", {
   "customer_id" =&gt; "Int64",
   "lines"       =&gt; "Array(OrderLine)",
+  "note"        =&gt; "String?",
 })
 
+doc.field("OrderLine", "sku", doc: "Code on the label", example: "MUG-01")
+doc.field("OrderLine", "quantity", min: 1, max: 99, default: 1)
+doc.field("OrderLine", "price", min: 0, example: 12.5)
+doc.field("Order", "status", values: ["placed", "shipped", "delivered"])
+doc.field("NewOrder", "note", doc: "Printed on the parcel", max: 200)
+
+# Every status of 400 and above answers with this.
 doc.schema("Error", {"error" =&gt; "String"})
+doc.errors("Error")
+
+doc.auth("token", "bearer", doc: "From your account page")
 
 doc.route(
   method: "GET",
@@ -201,11 +233,13 @@ doc.route(
   doc: "List orders",
   tag: "Orders",
   params: [
+    ParamDoc.new("status", "query", "String", false, values: ["placed", "shipped", "delivered"]),
     ParamDoc.new("paid", "query", "Bool", false),
-    ParamDoc.new("since", "query", "Time", false),
+    ParamDoc.new("since", "query", "Time", false, doc: "Placed at or after this time", example: "2026-01-31T12:00:00Z"),
   ],
   res: "Array(Order)",
-  status: [200, 400]
+  status: [200, 400, 401],
+  auth: "token"
 )
 
 doc.route(
@@ -213,10 +247,11 @@ doc.route(
   path: "/orders",
   doc: "Place an order",
   tag: "Orders",
-  params: [ParamDoc.new("Idempotency-Key", "header", "String")],
+  params: [ParamDoc.new("Idempotency-Key", "header", "String", doc: "The same key never places a second order")],
   body: "NewOrder",
   res: "Order",
-  status: [201, 409, 422]
+  status: [201, 401, 409, 422],
+  auth: "token"
 )
 
 doc.route(
@@ -229,7 +264,8 @@ doc.route(
     ParamDoc.new("number", "path", "Int32"),
   ],
   res: "Hash(String, Float64)",
-  status: [200, 404]
+  status: [200, 401, 404],
+  auth: "token"
 )
 
 puts doc.to_json</code></pre>
@@ -238,7 +274,7 @@ puts doc.to_json</code></pre>
   <pre tabindex="0"><code data-lang="iyi">module examples/notes_api
 
 # A complete server: a list of notes, changed only with an API key.
-# In the docs page choose "API key" and enter: demo-key
+# The docs page asks for the key on those routes: demo-key
 
 import std/http::{Server, Request, Response}
 import std/json::{JSON, serializable}
@@ -258,10 +294,14 @@ end
 doc = Tarif.new(title: "Notes API", version: "0.1.0", description: "Reading is open, changes need an API key.")
 doc.schema("Note", {"id" =&gt; "Int32", "text" =&gt; "String"})
 doc.schema("NewNote", {"text" =&gt; "String"})
+doc.schema("Error", {"error" =&gt; "String"})
+doc.field("NewNote", "text", doc: "Spaces alone do not count", min: 1, example: "Buy lentils")
+doc.errors("Error")
+doc.auth("key", "apikey", header: "X-API-Key")
 
 doc.route(method: "GET", path: "/notes", doc: "List notes", tag: "Notes", res: "Array(Note)")
-doc.route(method: "POST", path: "/notes", doc: "Add a note", tag: "Notes", body: "NewNote", res: "Note", status: [201, 401, 422])
-doc.route(method: "DELETE", path: "/notes/:id", doc: "Delete a note", tag: "Notes", params: [ParamDoc.new("id", "path", "Int32")], status: [204, 401, 404])
+doc.route(method: "POST", path: "/notes", doc: "Add a note", tag: "Notes", body: "NewNote", res: "Note", status: [201, 401, 422], auth: "key")
+doc.route(method: "DELETE", path: "/notes/:id", doc: "Delete a note", tag: "Notes", params: [ParamDoc.new("id", "path", "Int32", example: 1)], status: [204, 401, 404], auth: "key")
 
 html = doc.ui_html("/openapi.json")
 spec = doc.to_json
@@ -406,7 +446,7 @@ puts doc.to_json</code></pre>
 <li>It does not read routes from your code or from a web framework. You declare them.</li>
 <li>There is no command line tool and no YAML output.</li>
 <li>Request and response bodies are described as JSON only.</li>
-<li>Fields have no descriptions, examples or limits such as a maximum length.</li>
+<li>A route takes one kind of authorization. OAuth 2 and keys sent in the query or a cookie are not covered.</li>
 </ul>
     </main>
   </div>
