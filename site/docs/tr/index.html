@@ -181,6 +181,11 @@ doc.server("http://127.0.0.1:8080", doc: "Local")</code></pre>
   <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", lang: "tr")</code></pre>
 </div>
 <p><a href="/tarif/demo/docs/tr">Canlı demoda</a> deneyin: <code>POST /auth/login</code> ile giriş yapın, token'ı Yetkilendirme alanına yapıştırın, sonra bir tarif ekleyin.</p>
+<h3 id="icon">Kendi simgeniz</h3>
+<p>Tarayıcı sekmesinde Tarif'in tenceresi görünür. Kendi simgeniz için <code>icon</code> verin:</p><div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", icon: "/favicon.svg")</code></pre>
+</div><p>Adres, sunucunuzun zaten sunduğu bir SVG, PNG veya ICO dosyası olabilir. <code>data:</code> ile başlayan bir adres de olur, o zaman ayrı dosya gerekmez.</p>
 <h2 id="postman">Postman'de kullanmak</h2>
 <ol>
 <li>Doküman sayfasında "openapi.json indir" bağlantısına tıklayın. İndirilen dosyaya API'nizin tam adresi yazılır; Postman'in buna ihtiyacı var.</li>

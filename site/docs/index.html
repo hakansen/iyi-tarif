@@ -181,6 +181,11 @@ doc.server("http://127.0.0.1:8080", doc: "Local")</code></pre>
   <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", lang: "tr")</code></pre>
 </div>
 <p>Try it on the <a href="/tarif/demo/docs">live demo</a>: log in with <code>POST /auth/login</code>, paste the token into Authorization, then add a recipe.</p>
+<h3 id="icon">Your own icon</h3>
+<p>The browser tab shows the Tarif pot. Pass <code>icon</code> to show your own:</p><div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", icon: "/favicon.svg")</code></pre>
+</div><p>The address can be an SVG, PNG or ICO file that your server already answers. A <code>data:</code> address works too, and needs no extra file.</p>
 <h2 id="postman">Using it in Postman</h2>
 <ol>
 <li>On the docs page click Download openapi.json. The file gets the full address of your API, which Postman needs.</li>

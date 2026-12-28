@@ -77,6 +77,8 @@ assert_includes(html, %(download="openapi.json"))
 assert(!html.includes?("https://"), "the page loads nothing from elsewhere")
 assert_includes(html, %(<html lang="en">))
 assert_includes(Tarif.new.ui_html(lang: "tr"), %(<html lang="tr">))
+assert_includes(html, %(<link rel="icon" href="data:image/svg+xml,))
+assert_includes(Tarif.new.ui_html(icon: "/my\"icon.svg?a=1&b=2"), %(<link rel="icon" href="/my&quot;icon.svg?a=1&amp;b=2" />))
 assert_panics("the docs page is in") { Tarif.new.ui_html(lang: "de") }
 
 # Required fields: all but the ones that may be null
