@@ -6,9 +6,9 @@
 
 API'nizin route'larını ve veri tiplerini siz bildirirsiniz. Tarif bunlardan `openapi.json` dosyasını ve `/docs` sayfasını üretir. İkisini de kendi sunucunuz yayınlar, CDN'den hiçbir şey yüklenmez. Handler'larınızı okumaz ve değiştirmez.
 
-Web sitesi: [hqn.com.tr/tarif](https://hqn.com.tr/tarif/tr/)  
-Canlı demo: [hqn.com.tr/tarif/demo](https://hqn.com.tr/tarif/demo/docs/tr)  
-Dokümanlar ve örnekler: [hqn.com.tr/tarif/docs/tr](https://hqn.com.tr/tarif/docs/tr/)
+Web sitesi: [hakan.sen.com.tr/tarif](https://hakan.sen.com.tr/tarif/tr/)  
+Canlı demo: [hakan.sen.com.tr/tarif/demo](https://hakan.sen.com.tr/tarif/demo/docs/tr)  
+Dokümanlar ve örnekler: [hakan.sen.com.tr/tarif/docs/tr](https://hakan.sen.com.tr/tarif/docs/tr/)
 
 ## Mevcut durum
 

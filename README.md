@@ -6,9 +6,9 @@ Generates OpenAPI 3.1 and a docs page you can send requests from, for APIs writt
 
 You declare the routes and data types of your API. Tarif turns them into `openapi.json` and a `/docs` page that your own server serves, with nothing loaded from a CDN. It does not read or change your handlers.
 
-Website: [hqn.com.tr/tarif](https://hqn.com.tr/tarif/)  
-Live demo: [hqn.com.tr/tarif/demo](https://hqn.com.tr/tarif/demo/docs)  
-Docs and examples: [hqn.com.tr/tarif/docs](https://hqn.com.tr/tarif/docs/)
+Website: [hakan.sen.com.tr/tarif](https://hakan.sen.com.tr/tarif/)  
+Live demo: [hakan.sen.com.tr/tarif/demo](https://hakan.sen.com.tr/tarif/demo/docs)  
+Docs and examples: [hakan.sen.com.tr/tarif/docs](https://hakan.sen.com.tr/tarif/docs/)
 
 ## Current status
 
