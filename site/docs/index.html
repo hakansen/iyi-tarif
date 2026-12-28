@@ -37,12 +37,12 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#postman">Using it in Postman</a><a href="#errors">Mistakes it catches</a><a href="#check">Check for gaps</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The smallest useful document</a><strong>Status</strong><a href="#limits">What it does not do yet</a></nav>
+    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#postman">Using it in Postman</a><a href="#errors">If the program won't start</a><a href="#check">Finding what is missing</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The shortest example</a><strong>Status</strong><a href="#limits">Not there yet</a></nav>
     <main>
       <h1>Tarif docs</h1>
-      <p>Describe the routes and data of an API written in iyi, and get an OpenAPI 3.1 document and a docs page that sends requests.</p>
+      <p>You write down the routes and data of your API as shown here. You get an OpenAPI 3.1 document and a docs page that can send requests.</p>
 <h2 id="start">Quick start</h2>
-<p>Tarif has no release tag yet, so clone the repository and run the recipe API that comes with it. You need <a href="https://iyi.dev">iyi</a> 0.22 or newer.</p>
+<p>There is no release yet, so clone the repository. The recipe API inside is there as an example. You need <a href="https://iyi.dev">iyi</a> 0.22 or newer.</p>
 <div class="code-wrap">
   <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="sh">git clone https://github.com/hakansen/iyi-tarif.git
@@ -50,7 +50,7 @@ cd iyi-tarif
 iyi run serve.iyi</code></pre>
 </div>
 <p>Open <code>http://127.0.0.1:8080/docs</code>. The same program runs as the <a href="/tarif/demo/docs">live demo</a>.</p>
-<p>To use Tarif in your own project, copy <code>src/tarif.iyi</code> into its <code>src</code> folder. It is one file and uses only iyi's standard library. Then describe the API:</p>
+<p>To use Tarif in your own project, copy <code>src/tarif.iyi</code> into its <code>src</code> folder. There is nothing else to install. Then name your API:</p>
 <div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">import src/tarif
@@ -62,7 +62,7 @@ doc = Tarif.new(
 )</code></pre>
 </div>
 <h2 id="schemas">Schemas</h2>
-<p>A schema names the fields of a JSON object. Routes and other schemas refer to it by name, in any order.</p>
+<p>A schema says which fields a JSON object has. Routes and other schemas use it by name. It doesn't matter which you write first.</p>
 <div class="code-wrap">
   <div class="code-head"><span>schemas</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">doc.schema("Address", {"city" =&gt; "String", "zip" =&gt; "String?"})
@@ -73,20 +73,20 @@ doc.schema("User", {
 })
 doc.schema("NewUser", {"name" =&gt; "String", "address" =&gt; "Address"})</code></pre>
 </div>
-<p>Names may contain letters, digits, dots, hyphens and underscores. A field is required unless its type allows null, as <code>String?</code> does. Tarif does not check the JSON your handlers send or receive.</p>
+<p>Names may contain letters, digits, dots, hyphens and underscores. A field is required unless its type allows null, as <code>String?</code> does. Tarif does not check the JSON that goes in or out of your handlers.</p>
 <h3 id="fields">Descriptions, limits and examples</h3>
-<p><code>doc.field</code> adds to a field you have declared. Give only the arguments you need:</p><div class="code-wrap">
+<p><code>doc.field</code> adds a description, a limit or an example to a field. Write the ones you need:</p><div class="code-wrap">
   <div class="code-head"><span>fields</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">doc.field("User", "name", doc: "Shown on the profile", min: 1, max: 80, example: "Ayşe")
 doc.schema("Post", {"title" =&gt; "String", "state" =&gt; "String"})
 doc.field("Post", "state", values: ["draft", "published"], default: "draft")</code></pre>
 </div><div class="table"><table><thead><tr><th>Argument</th><th>Meaning</th></tr></thead><tbody><tr><td><code>doc</code></td><td>One sentence about the field</td></tr><tr><td><code>values</code></td><td>The only values it can have, all strings or all integers</td></tr><tr><td><code>min</code>, <code>max</code></td><td>Limits of a number, or the length of a string</td></tr><tr><td><code>default</code></td><td>What you use when it is left out</td></tr><tr><td><code>example</code></td><td>Shown on the docs page and filled into the request form</td></tr></tbody></table></div>
-<p>A value that does not match the type stops the program. The limits are for readers of the document, your handlers still have to check what they receive.</p>
+<p>The program stops if a value does not fit the type. Limits only show up in the document, so you still have to check incoming data in the handler.</p>
 <h2 id="types">Types</h2>
-<p>Types are written as strings, the way iyi writes them.</p><div class="table"><table><thead><tr><th>You write</th><th>In the document</th></tr></thead><tbody><tr><td><code>String</code>, <code>Bool</code></td><td>string, boolean</td></tr><tr><td><code>Int32</code>, <code>Int64</code>, <code>UInt8</code> and the other integers</td><td>integer</td></tr><tr><td><code>Float32</code>, <code>Float64</code></td><td>number</td></tr><tr><td><code>Time</code></td><td>string with format date-time</td></tr><tr><td><code>Array(User)</code></td><td>array of User</td></tr><tr><td><code>Hash(String, Int32)</code></td><td>object whose values are integers</td></tr><tr><td><code>String?</code> or <code>String | Nil</code></td><td>string or null</td></tr><tr><td><code>JSON::Any</code></td><td>any value</td></tr><tr><td><code>User</code></td><td>a link to the schema you declared</td></tr></tbody></table></div>
-<p>They nest, so <code>Hash(String, Array(User))?</code> works too. A name that is neither a known type nor a declared schema stops the program and is named in the message.</p>
+<p>Write types the way you do in iyi, in quotes.</p><div class="table"><table><thead><tr><th>You write</th><th>In the document</th></tr></thead><tbody><tr><td><code>String</code>, <code>Bool</code></td><td>string, boolean</td></tr><tr><td><code>Int32</code>, <code>Int64</code>, <code>UInt8</code> and the other integers</td><td>integer</td></tr><tr><td><code>Float32</code>, <code>Float64</code></td><td>number</td></tr><tr><td><code>Time</code></td><td>string with format date-time</td></tr><tr><td><code>Array(User)</code></td><td>array of User</td></tr><tr><td><code>Hash(String, Int32)</code></td><td>object whose values are integers</td></tr><tr><td><code>String?</code> or <code>String | Nil</code></td><td>string or null</td></tr><tr><td><code>JSON::Any</code></td><td>any value</td></tr><tr><td><code>User</code></td><td>a link to the schema you declared</td></tr></tbody></table></div>
+<p>You can nest them, as in <code>Hash(String, Array(User))?</code>. If it meets a name it doesn't know, the program stops and prints that name.</p>
 <h2 id="routes">Routes</h2>
-<p>One call per method and path:</p><div class="code-wrap">
+<p>Call <code>doc.route</code> once for each method and path:</p><div class="code-wrap">
   <div class="code-head"><span>routes</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">doc.route(
   method: "POST",
@@ -98,21 +98,21 @@ doc.field("Post", "state", values: ["draft", "published"], default: "draft")</co
   status: [201, 400]
 )</code></pre>
 </div><div class="table"><table><thead><tr><th>Argument</th><th>Meaning</th><th>If you leave it out</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH or TRACE</td><td>needed</td></tr><tr><td><code>path</code></td><td>Starts with a slash. <code>/users/:id</code> and <code>/users/{id}</code> mean the same</td><td>needed</td></tr><tr><td><code>doc</code></td><td>One line shown as the title of the endpoint</td><td>empty</td></tr><tr><td><code>tag</code></td><td>The group it is listed under</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header and cookie parameters</td><td>none</td></tr><tr><td><code>body</code></td><td>Type of the JSON request body</td><td>no body</td></tr><tr><td><code>res</code></td><td>Type of the JSON response</td><td>no body</td></tr><tr><td><code>status</code></td><td>Status codes the route can answer with</td><td><code>[200]</code></td></tr><tr><td><code>auth</code></td><td>Name of the authorization it needs</td><td>open to everyone</td></tr></tbody></table></div>
-<p>The response type is attached to the success codes, except 204, which has no body.</p>
+<p>The response type shows up on the success codes. 204 has no body, so it is left out there.</p>
 <h2 id="auth">Authorization and errors</h2>
-<p>Name each way to authorize once, then give that name to the routes that need it. The kind is <code>bearer</code>, <code>basic</code> or <code>apikey</code>.</p><div class="code-wrap">
+<p>Give the authorization a name, then put that name on the routes that need it. The kind is <code>bearer</code>, <code>basic</code> or <code>apikey</code>.</p><div class="code-wrap">
   <div class="code-head"><span>authorization</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">doc.auth("token", "bearer", doc: "From your account page")
 doc.auth("key", "apikey", header: "X-API-Key")
 doc.route(method: "DELETE", path: "/users/:id", doc: "Delete a user", tag: "Users", status: [204, 404], auth: "token")</code></pre>
-</div><p>The docs page shows it on the endpoint and picks it in the request form. Checking the token stays in your handler.</p>
-<p>If your errors share one JSON shape, declare it and it is attached to every status of 400 and above:</p><div class="code-wrap">
+</div><p>The endpoint gets a lock icon and Try it has the right kind selected. Whether the token is valid is for your handler to check.</p>
+<p>If all your errors come back in the same JSON, declare it once and every status from 400 up gets it:</p><div class="code-wrap">
   <div class="code-head"><span>errors</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">doc.schema("Error", {"error" =&gt; "String"})
 doc.errors("Error")</code></pre>
 </div>
 <h2 id="params">Parameters</h2>
-<p><code>ParamDoc.new</code> takes a name, a place, a type and whether it is required, which is the default.</p><div class="code-wrap">
+<p><code>ParamDoc.new</code> takes the name, the place, the type and whether it is required. Leave the last one out and it counts as required.</p><div class="code-wrap">
   <div class="code-head"><span>parameters</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">doc.route(
   method: "GET",
@@ -127,9 +127,9 @@ doc.errors("Error")</code></pre>
   res: "Array(String)",
   status: [200, 404]
 )</code></pre>
-</div><p>The place is <code>path</code>, <code>query</code>, <code>header</code> or <code>cookie</code>. A path parameter is always required, and one you do not declare is added as a string. The arguments of <code>doc.field</code> work here too.</p>
+</div><p>The place is <code>path</code>, <code>query</code>, <code>header</code> or <code>cookie</code>. Path parameters are always required, and if you forget one it is added as a string. You can use the arguments of <code>doc.field</code> here too.</p>
 <h2 id="serving">Serving the page</h2>
-<p><code>to_json</code> returns the OpenAPI document and <code>ui_html</code> returns the docs page. Build both once, before the server starts, and give <code>ui_html</code> the address of the document.</p><div class="code-wrap">
+<p><code>to_json</code> returns the OpenAPI document and <code>ui_html</code> returns the docs page. Create both once, before the server starts. <code>ui_html</code> needs to know where the document is served.</p><div class="code-wrap">
   <div class="code-head"><span>serving</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">import std/http::{Server, Response}
 import std/socket::{IyiSocket}
@@ -145,10 +145,10 @@ Server.serve(listener) do |req|
   else                      Response.new(404, "Not Found", {"Content-Type" =&gt; "text/plain"})
   end
 end</code></pre>
-</div><p>Anyone who can reach <code>/docs</code> can read the description of your API and send requests from it. If the API is private, put both addresses behind the same login.</p>
-<p><code>doc.to_yaml</code> returns the same document as YAML. Build it before the server starts too, and serve it as <code>application/yaml</code>. <a href="/tarif/demo/openapi.yaml">The demo's YAML document</a>.</p>
+</div><p>Anyone who can reach <code>/docs</code> can read about your API and send requests to it. If the API is not public, put both addresses behind your login.</p>
+<p><code>doc.to_yaml</code> is the same document in YAML. If you want to serve it as well, use the type <code>application/yaml</code>. <a href="/tarif/demo/openapi.yaml">The demo's YAML document</a>.</p>
 <h2 id="proxy">Behind a proxy or prefix</h2>
-<p>If a proxy serves your API under a prefix, pass it as <code>server</code>. The docs page puts it in front of every path when it sends a request, and OpenAPI clients read the same value.</p><div class="code-wrap">
+<p>If your API sits behind a proxy, under a prefix such as <code>/api</code>, say so with <code>server</code>. The page puts it in front of the path when it sends a request, and other OpenAPI tools read it from there.</p><div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">doc = Tarif.new(title: "Users API", version: "0.1.0", server: "/users-api")
 html = doc.ui_html("/users-api/openapi.json")</code></pre>
@@ -157,52 +157,50 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
   <pre tabindex="0"><code data-lang="text">location /users-api/ {
     proxy_pass http://127.0.0.1:8080/;
 }</code></pre>
-</div><p><code>server</code> can also be a full address, such as <code>https://api.example.com/v1</code>. If the docs page is on another origin, the API has to allow it with CORS headers. The live demo runs this way, under <code>/tarif/demo</code>.</p>
+</div><p><code>server</code> can also be a full address, such as <code>https://api.example.com/v1</code>. If the docs page is at another address, the API has to allow it through CORS. The live demo runs like this under <code>/tarif/demo</code>.</p>
 <h3 id="servers">More than one server</h3>
-<p>Add the other addresses with <code>doc.server</code>. "Try it" then offers a choice, and the first one is the default:</p><div class="code-wrap">
+<p>Add the other addresses with <code>doc.server</code>. Try it then shows a list of servers with your first one selected:</p><div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">doc = Tarif.new(title: "Users API", server: "https://api.example.com")
 doc.server("https://test.example.com", doc: "Test")
 doc.server("http://127.0.0.1:8080", doc: "Local")</code></pre>
-</div><p>A server on another address than the page must allow the page with CORS headers.</p>
+</div><p>CORS applies here too: if a server at another address does not allow the page, the browser blocks the request.</p>
 <h2 id="page">Using the docs page</h2>
 <ul>
-<li>Ctrl K (Cmd K on a Mac) searches endpoints by path, method, title or tag.</li>
-<li>Download openapi.json, under the title, saves the description of the API for use in other tools. YAML, next to it, saves the same document as YAML.</li>
-<li>Try it opens a form with the parameters and a body, filled in from your examples. The panel opens over the page and closes with a click outside it.</li>
-<li>Copy as curl, in that form, gives the same request as one command for a terminal on Linux or macOS, or Git Bash on Windows. It includes the token you entered, so remove it before you share the command.</li>
-<li>The chain icon next to a path copies the address of that endpoint. Whoever opens it lands on that endpoint.</li>
-<li>The response shows its status and how many milliseconds it took.</li>
-<li>Authorization can be a bearer token, a user and password (Basic) or an API key in a header you name. It is sent with every request.</li>
-<li>What you enter there survives a reload and is forgotten when you close the tab. Tick "Remember after I close this tab" to keep it in this browser; leave it off on a shared computer. Every server keeps its own token, so a test token never goes to the live server.</li>
-<li>The page loads nothing from other sites, so it works offline and inside a closed network.</li>
-<li>A small link at the bottom says the page was generated by Tarif.</li>
+<li>Ctrl K (Cmd K on a Mac) finds an endpoint by path, method, title or tag.</li>
+<li>Under the title you can download the API description as <code>openapi.json</code> or as YAML.</li>
+<li>Try it opens a form already filled in with your examples. Click outside to close it.</li>
+<li>Copy as curl, in that form, turns the request into a terminal command. It works on Linux, macOS and Git Bash on Windows. Your token is part of the command, so take it out before you send it to anyone.</li>
+<li>The chain icon next to a path copies a link to that endpoint.</li>
+<li>Authorization takes a bearer token, a user and password (Basic) or an API key. You choose which header the key goes in.</li>
+<li>Your token is still there after a reload and gone once you close the tab. To keep it, tick "Remember after I close this tab", but not on a shared computer. Each server has its own token, so the test one never reaches the live server.</li>
+<li>The page works without internet. It loads nothing from outside.</li>
 </ul>
-<p>The labels on the page are in English. Pass <code>lang: "tr"</code> for Turkish; the titles and descriptions you declare are shown as you wrote them. The demo has both: <a href="/tarif/demo/docs">English</a> and <a href="/tarif/demo/docs/tr">Turkish</a>.</p><div class="code-wrap">
+<p>The page's own labels are in English, or in Turkish with <code>lang: "tr"</code>. Titles and descriptions you write are not translated. The demo has both: <a href="/tarif/demo/docs">English</a> and <a href="/tarif/demo/docs/tr">Turkish</a>.</p><div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", lang: "tr")</code></pre>
 </div>
 <p>Try it on the <a href="/tarif/demo/docs">live demo</a>: log in with <code>POST /auth/login</code>, paste the token into Authorization, then add a recipe.</p>
 <h3 id="icon">Your own icon</h3>
-<p>The browser tab shows the Tarif pot. Pass <code>icon</code> to show your own:</p><div class="code-wrap">
+<p>The browser tab shows the Tarif pot. To put your own there:</p><div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", icon: "/favicon.svg")</code></pre>
-</div><p>The address can be an SVG, PNG or ICO file that your server already answers. A <code>data:</code> address works too, and needs no extra file.</p>
+</div><p>SVG, PNG and ICO all work. If you don't want a separate file, give the icon as a <code>data:</code> address.</p>
 <h2 id="postman">Using it in Postman</h2>
 <ol>
-<li>On the docs page click Download openapi.json. The file gets the full address of your API, which Postman needs.</li>
-<li>In Postman click Import, choose the file and import it as a collection.</li>
-<li>If the requests show <code>&lt;string&gt;</code> instead of your examples, import again and set Parameter generation to Example under View Import Settings. Newer versions of Postman use the examples on their own.</li>
+<li>Download <code>openapi.json</code> or the YAML file from the docs page, Postman treats them the same. The full address of your API is in the file.</li>
+<li>In Postman press Import, pick the file and take it in as a collection.</li>
+<li>If the requests show <code>&lt;string&gt;</code> instead of your examples, import it once more and set Parameter generation to Example under View Import Settings. Newer versions don't need this.</li>
 <li>Routes with <code>auth</code> read their token from a variable. Add it to the collection: <code>bearerToken</code> for bearer, <code>apiKey</code> for an API key.</li>
 </ol>
 <p>To import from a link instead of a file, give Tarif the full address: <code>server: "https://api.example.com"</code>. A single request can also go through Copy as curl, since Postman imports curl commands.</p>
-<h2 id="errors">Mistakes it catches</h2>
-<p>A declaration that cannot become a valid document stops the program at startup. The message begins with <code>Tarif:</code> and names the route.</p><div class="table"><table><thead><tr><th>Message contains</th><th>What to do</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>The same method and path were declared before. <code>/users/:id</code> and <code>/users/:name</code> count as the same path.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Use one of the eight methods listed under Routes.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Add the leading slash.</td></tr><tr><td><code>the path has no {id}</code></td><td>A path parameter was declared, but the path does not contain it.</td></tr><tr><td><code>"long" is not Int32</code></td><td>An example, default or allowed value does not match the type of the field.</td></tr><tr><td><code>auth "tokn" is not declared</code></td><td>Declare it with <code>doc.auth</code>, or correct the name on the route.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Status codes go from 100 to 599.</td></tr></tbody></table></div><p>An unknown type is reported by <code>to_json</code>, because schemas may be declared after the routes that use them.</p>
-<h2 id="check">Check for gaps</h2>
-<p><code>doc.check</code> lists what is missing or wrong, one line each. Call it after your last declaration:</p><div class="code-wrap">
+<h2 id="errors">If the program won't start</h2>
+<p>If a mistake in a declaration would break the document, the program does not start. The message begins with <code>Tarif:</code> and says which route it is.</p><div class="table"><table><thead><tr><th>Message contains</th><th>What to do</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>The same method and path were declared before. <code>/users/:id</code> and <code>/users/:name</code> count as the same path.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Use one of the eight methods listed under Routes.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Add the leading slash.</td></tr><tr><td><code>the path has no {id}</code></td><td>A path parameter was declared, but the path does not contain it.</td></tr><tr><td><code>"long" is not Int32</code></td><td>An example, default or allowed value does not match the type of the field.</td></tr><tr><td><code>auth "tokn" is not declared</code></td><td>Declare it with <code>doc.auth</code>, or correct the name on the route.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Status codes go from 100 to 599.</td></tr></tbody></table></div><p>Unknown types are reported by <code>to_json</code>, because you may write a schema after the route that uses it.</p>
+<h2 id="check">Finding what is missing</h2>
+<p><code>doc.check</code> tells you what is still missing, one line each. Call it after all your declarations:</p><div class="code-wrap">
   <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">doc.check.each { |line| puts line }</code></pre>
-</div><p>A document with gaps prints something like this:</p><div class="code-wrap">
+</div><p>The output looks like this:</p><div class="code-wrap">
   <div class="code-head"><span>output</span></div>
   <pre tabindex="0"><code>POST /users: no description
 GET /users/:id: parameter "id": no description or example
@@ -216,12 +214,12 @@ schema OldUser: no route uses it</code></pre>
 <li>types and authorizations that are not declared, all of them at once</li>
 <li>schemas no route uses</li>
 </ul>
-<p>It never stops your program. To keep gaps out of a release, put the declarations in a file that both your server and a test import, and add this to the test:</p><div class="code-wrap">
+<p>It does not stop the program, it only tells you. If you don't want to ship with gaps, move the declarations to their own file and import it from both the server and a test. In the test, write:</p><div class="code-wrap">
   <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">assert_eq([] of String, doc.check)</code></pre>
 </div>
 <h2 id="examples">Examples</h2>
-<p>Each one is in the repository and runs from its root folder. The recipe API behind the live demo is <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a>.</p><h3 id="ex-orders_api">Every type and parameter</h3><p>Nested schemas, a nullable field, a map, a date, a header parameter and a path with two parameters in one segment. Prints the document.</p><div class="code-wrap tall">
+<p>They are all in the repository. Run them from its root folder. The code of the live demo is in <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a>.</p><h3 id="ex-orders_api">Every type and parameter</h3><p>Nested schemas, a nullable field, a map, a date, a header parameter and a path with two parameters in one segment. Prints the document.</p><div class="code-wrap tall">
   <div class="code-head"><span>iyi run examples/orders_api.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">module examples/orders_api
 
@@ -404,7 +402,7 @@ listener = IyiSocket.listen("127.0.0.1", 8081)
 puts "Notes API running at http://127.0.0.1:8081/docs"
 # One worker, because the handlers share the list.
 Server.serve(listener, workers: 1, max_body: 65536) { |req| router.call(req) }</code></pre>
-</div><h3 id="ex-export">Write the document to a file</h3><p>For client generators, or for a CI job that fails when the committed file is out of date.</p><div class="code-wrap tall">
+</div><h3 id="ex-export">Write the document to a file</h3><p>For generating client code, or for checking in CI that the file in your repository is still current.</p><div class="code-wrap tall">
   <div class="code-head"><span>iyi run examples/export.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">module examples/export
 
@@ -419,7 +417,7 @@ doc.route(method: "GET", path: "/health", doc: "Check that the service is up", r
 
 File.write("openapi.json", doc.to_json + "\n")
 puts "Wrote openapi.json"</code></pre>
-</div><h3 id="ex-users_api">The smallest useful document</h3><p>A few routes and three schemas.</p><div class="code-wrap tall">
+</div><h3 id="ex-users_api">The shortest example</h3><p>A few routes and three schemas.</p><div class="code-wrap tall">
   <div class="code-head"><span>iyi run examples/users_api.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">module examples/users_api
 
@@ -494,18 +492,18 @@ doc.route(
 
 puts doc.to_json</code></pre>
 </div>
-<h2 id="limits">What it does not do yet</h2>
+<h2 id="limits">Not there yet</h2>
 <ul>
-<li>It does not read routes from your code or from a web framework. You declare them.</li>
+<li>It does not find routes in your code or your web framework. You write them down.</li>
 <li>There is no command line tool.</li>
 <li>Request and response bodies are described as JSON only.</li>
-<li>A route takes one kind of authorization. OAuth 2 and keys sent in the query or a cookie are not covered.</li>
+<li>A route can have one kind of authorization. No OAuth 2, and no keys in the query or a cookie.</li>
 </ul>
     </main>
   </div>
 
   <footer class="wrap">
-    <span>hakan.sen.com.tr/tarif · MIT License</span>
+    <span>Open source under the MIT license</span>
     <span><a href="https://github.com/hakansen/iyi-tarif">github.com/hakansen/iyi-tarif</a></span>
   </footer>
   <script src="/tarif/site.js?v=cc0c9d3f"></script>

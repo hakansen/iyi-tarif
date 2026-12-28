@@ -2,17 +2,17 @@
 
 # Tarif
 
-Generates OpenAPI 3.1 and a docs page you can send requests from, for APIs written in [iyi](https://iyi.dev).
+Makes the OpenAPI 3.1 document and a docs page you can send requests from, for APIs written in [iyi](https://iyi.dev).
 
-You declare the routes and data types of your API. Tarif turns them into `openapi.json` and a `/docs` page that your own server serves, with nothing loaded from a CDN. It does not read or change your handlers.
+You write down the routes and data types, Tarif makes `openapi.json` and the `/docs` page. Both live on your own server and load nothing from outside. Your handlers are left alone.
 
 Website: [hakan.sen.com.tr/tarif](https://hakan.sen.com.tr/tarif/)  
 Live demo: [hakan.sen.com.tr/tarif/demo](https://hakan.sen.com.tr/tarif/demo/docs)  
 Docs and examples: [hakan.sen.com.tr/tarif/docs](https://hakan.sen.com.tr/tarif/docs/)
 
-## Current status
+## Where it stands
 
-In the current prototype (`v0.1`), schemas and routes are registered explicitly via `Tarif` (`doc.schema(...)`, `doc.route(...)`). Reading routes straight from web frameworks such as `iyi-web` and `kurt`, and a command-line scanner (`Tarif export`, `Tarif check`), are planned next.
+This is an early version (`v0.1`). You write schemas and routes by hand with `doc.schema(...)` and `doc.route(...)`. Next up: reading routes from frameworks such as `iyi-web` and `kurt`, and a command line tool (`Tarif export`, `Tarif check`).
 
 ## Install from GitHub
 
@@ -71,11 +71,9 @@ Open `http://127.0.0.1:8080/docs`.
 3. Precompute `html = doc.ui_html("/openapi.json")` and `spec_json = doc.to_json` before `Server.serve` (keeps the handler thread-safe across all workers).
 4. Add two routes to your existing request handler: `/docs` and `/openapi.json`.
 
-Tarif does not modify your existing handlers or runtime behavior.
+## Finding what is missing
 
-## Check for gaps
-
-`doc.check` returns a line for every missing description, missing example, unknown type and unused schema. Print the lines, or add a test that expects none:
+`doc.check` lists missing descriptions and examples, unknown types and unused schemas, one line each. Print them, or put this in a test:
 
 ```crystal
 assert_eq([] of String, doc.check)
@@ -98,14 +96,12 @@ iyi test             # runs test/tarif_test.iyi
 - [Syntax](docs/syntax.md)
 - [Türkçe README](README.tr.md)
 
-## Credits
+## Other projects written in iyi
 
-Tarif is an independent, personal project. It is written in [iyi](https://iyi.dev). Two other projects written in iyi, each by its own author, are worth a look:
+Tarif is my personal project, written in [iyi](https://iyi.dev). Two more projects written in iyi, by other developers:
 
 - [kurt](https://iyikurt.com), an MVC web framework
 - [kilim](https://kilim.tuntii.com), a GUI library
-
-Tarif is not part of either project.
 
 ## License
 

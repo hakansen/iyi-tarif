@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tarif — iyi için OpenAPI 3.1 dokümanları</title>
-  <meta name="description" content="iyi ile yazılan API'ler için OpenAPI 3.1 belgesi ve istek gönderebileceğiniz bir doküman sayfası üretir." />
+  <title>Tarif: iyi için OpenAPI 3.1 dokümanları</title>
+  <meta name="description" content="iyi ile yazılan API'lerin OpenAPI 3.1 belgesini ve istek atılabilen doküman sayfasını çıkarır." />
   <link rel="icon" href="/tarif/favicon.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="/tarif/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/tarif/apple-touch-icon.png" />
@@ -13,8 +13,8 @@
   <link rel="alternate" hreflang="tr" href="https://hakan.sen.com.tr/tarif/tr/" />
   <link rel="alternate" hreflang="x-default" href="https://hakan.sen.com.tr/tarif/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Tarif — iyi için OpenAPI 3.1 dokümanları" />
-  <meta property="og:description" content="iyi ile yazılan API'ler için OpenAPI 3.1 belgesi ve istek gönderebileceğiniz bir doküman sayfası üretir." />
+  <meta property="og:title" content="Tarif: iyi için OpenAPI 3.1 dokümanları" />
+  <meta property="og:description" content="iyi ile yazılan API'lerin OpenAPI 3.1 belgesini ve istek atılabilen doküman sayfasını çıkarır." />
   <meta property="og:url" content="https://hakan.sen.com.tr/tarif/tr/" />
   <meta property="og:image" content="https://hakan.sen.com.tr/apps/tarif/media/shot-1.webp" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -37,16 +37,14 @@
   </header>
 
   <section class="wrap hero">
-      <h1>Route'u tanımlayın, doküman sayfası hazır.</h1>
-      <p>
-        Tarif, iyi ile yazdığınız route ve şema tanımlarından bir OpenAPI 3.1 belgesi ve istek gönderebileceğiniz bir doküman sayfası üretir. İkisini de kendi sunucunuz yayınlar, CDN'den hiçbir şey yüklenmez.
-      </p>
+      <h1>iyi ile yazdığınız API için doküman sayfası</h1>
+      <p>Route'ları ve şemaları siz yazıyorsunuz. Tarif bunlardan bir OpenAPI 3.1 belgesi, bir de içinden istek atabildiğiniz bir sayfa çıkarıyor. İkisi de kendi sunucunuzda durur, dışarıdan dosya çekmez.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="/tarif/demo/docs/tr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Canlı demoyu deneyin</a>
+        <a class="btn btn-primary" href="/tarif/demo/docs/tr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Canlı demoyu açın</a>
         <a class="btn" href="/tarif/docs/tr/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v14M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z"/></svg>Dokümanları okuyun</a>
         <a class="btn" href="https://github.com/hakansen/iyi-tarif">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-          GitHub'da görün
+          GitHub'da kaynak kodu
         </a>
       </div>
 
@@ -201,14 +199,14 @@ doc.route(
     </section>
 
     <section class="features" id="features">
-      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Handler'larınız olduğu gibi kalır</h2><p>Tarif yalnızca verdiğiniz tanımları okur, handler'ların içine bakmaz.</p></div>
-      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10l7 4 4 7zM21 3L10 14"/></svg>Sayfadan istek gönderin</h2><p>Parametreleri ve gövdeyi doldurup gönderin. Bearer, Basic ve API anahtarıyla yetkilendirme hazır gelir.</p></div>
-      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.5 20h19zM12 10v4M12 17v.01"/></svg>Hatalar açılışta yakalanır</h2><p>Tekrarlanan route, geçersiz durum kodu veya yanlış yazılmış tip, sunucu istek almaya başlamadan adıyla bildirilir.</p></div>
+      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Handler'larınıza dokunmaz</h2><p>Tarif sadece yazdığınız tanımlara bakar. Handler'ın içinde ne olup bittiğini bilmez.</p></div>
+      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10l7 4 4 7zM21 3L10 14"/></svg>İsteği sayfadan atarsınız</h2><p>Dene'ye basın, alanları doldurup gönderin. Token, parola veya API anahtarı gerekiyorsa o da aynı panele yazılır.</p></div>
+      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.5 20h19zM12 10v4M12 17v.01"/></svg>Yanlış tanımla açılmaz</h2><p>Aynı route'u iki kez yazdıysanız ya da bir tipin adını yanlış girdiyseniz program durur ve hangisi olduğunu söyler.</p></div>
     </section>
 
     <section class="section" id="install">
       <h2>Kurun ve çalıştırın</h2>
-      <p>Depoyu klonlayıp içindeki yemek tarifi API'sini çalıştırın:</p>
+      <p>Depoda örnek olarak küçük bir yemek tarifi API'si var. Klonlayıp çalıştırın:</p>
       <div class="code-wrap">
         <div class="code-head">
           <span>shell</span>
@@ -218,22 +216,22 @@ doc.route(
 cd iyi-tarif
 iyi run serve.iyi</code></pre>
       </div>
-      <p style="margin-top:12px;"><strong>http://127.0.0.1:8080/docs/tr</strong> adresini açıp bir istek gönderin veya hiçbir şey kurmadan <a href="/tarif/demo/docs/tr" style="text-decoration:underline">canlı demoyu</a> kullanın. Bütün seçenekler <a href="/tarif/docs/tr/" style="text-decoration:underline">dokümanlarda</a> anlatılıyor.</p>
+      <p style="margin-top:12px;"><strong>http://127.0.0.1:8080/docs/tr</strong> adresini açın. Kurmadan bakmak isterseniz <a href="/tarif/demo/docs/tr" style="text-decoration:underline">canlı demoyu</a> kullanın. Bütün seçenekler <a href="/tarif/docs/tr/" style="text-decoration:underline">dokümanlarda</a> anlatılıyor.</p>
     </section>
 
     <section class="section">
-      <h2>Atıflar</h2>
-      <p>Tarif, iyi ile yazılmış bağımsız ve kişisel bir projedir. kurt ve kilim kendi geliştiricilerine ait ayrı projelerdir.</p>
+      <h2>iyi ile yazılan başka projeler</h2>
+      <p>Tarif, iyi ile yazdığım kişisel bir proje. kurt ve kilim benim değil, başka geliştiricilerin projeleri; iyi ile neler yapıldığını merak ediyorsanız bakın.</p>
       <div class="eco">
-        <a href="https://iyi.dev"><strong>iyi</strong> — programlama dili</a>
-        <a href="https://iyikurt.com"><strong>kurt</strong> — MVC web çatısı</a>
-        <a href="https://kilim.tuntii.com"><strong>kilim</strong> — yerel masaüstü arayüzü</a>
+        <a href="https://iyi.dev"><strong>iyi</strong> dilin kendisi</a>
+        <a href="https://iyikurt.com"><strong>kurt</strong> web framework'ü</a>
+        <a href="https://kilim.tuntii.com"><strong>kilim</strong> masaüstü arayüzü</a>
       </div>
     </section>
   </main>
 
   <footer class="wrap">
-    <span>hakan.sen.com.tr/tarif · MIT Lisansı</span>
+    <span>MIT lisansıyla açık kaynak</span>
     <span><a href="https://github.com/hakansen/iyi-tarif">github.com/hakansen/iyi-tarif</a></span>
   </footer>
 

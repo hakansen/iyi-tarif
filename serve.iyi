@@ -46,7 +46,7 @@ def recipe_doc(tr : Bool) : Tarif
   doc = Tarif.new(
     title: tr ? "Tarif API" : "Recipe API",
     version: "0.2.0",
-    description: tr ? "Türk ev yemekleri, sofradaki kişi sayısına göre ölçeklenir. Okumak herkese açık. Tarif eklemek veya silmek için admin@example.com ve secret parolasıyla giriş yapın, gelen token'ı Yetkilendirme alanına yapıştırın. Sunucu yeniden başlayınca liste bu dört tarife döner." : "Turkish home recipes, scaled to the number of people at the table. Reading is open. To add or delete a recipe, log in as admin@example.com with the password secret, then paste the token into Authorization. The list goes back to these four recipes when the server restarts.",
+    description: tr ? "Birkaç ev yemeği tarifi. Kaç kişi olduğunuzu yazarsanız malzemeleri ona göre hesaplar. Tariflere bakmak için giriş gerekmez. Eklemek veya silmek için admin@example.com ve secret parolasıyla giriş yapın, gelen token'ı Yetkilendirme alanına yapıştırın. Sunucu yeniden başlayınca liste ilk hâline döner." : "A few Turkish home recipes. Say how many people are eating and it works out the amounts. You can read them without logging in. To add or delete one, log in as admin@example.com with the password secret, then paste the token into Authorization. The list goes back to how it was when the server restarts.",
     server: ENV["SERVER_URL"]? || BASE
   )
 
@@ -91,7 +91,7 @@ def recipe_doc(tr : Bool) : Tarif
   end
   doc.field("LoginRequest", "email", example: "admin@example.com")
   doc.field("LoginRequest", "password", example: "secret")
-  doc.field("Error", "error", doc: tr ? "Neyin yanlış olduğu, tek cümleyle" : "What went wrong, in one sentence", example: "No recipe has this id")
+  doc.field("Error", "error", doc: tr ? "Neyin yanlış gittiği" : "What went wrong, in one sentence", example: "No recipe has this id")
 
   doc.auth("token", "bearer", doc: tr ? "Token POST /auth/login ile alınır" : "POST /auth/login gives you a token")
 

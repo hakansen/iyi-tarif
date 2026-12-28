@@ -2,17 +2,17 @@
 
 # Tarif
 
-[iyi](https://iyi.dev) ile yazılan API'ler için OpenAPI 3.1 belgesi ve istek gönderebileceğiniz bir dokümantasyon sayfası üretir.
+[iyi](https://iyi.dev) ile yazılan API'lerin OpenAPI 3.1 belgesini ve istek atılabilen doküman sayfasını çıkarır.
 
-API'nizin route'larını ve veri tiplerini siz bildirirsiniz. Tarif bunlardan `openapi.json` dosyasını ve `/docs` sayfasını üretir. İkisini de kendi sunucunuz yayınlar, CDN'den hiçbir şey yüklenmez. Handler'larınızı okumaz ve değiştirmez.
+Route'ları ve veri tiplerini siz yazarsınız, Tarif de `openapi.json` ile `/docs` sayfasını hazırlar. İkisi de kendi sunucunuzda durur, dışarıdan dosya çekmez. Handler'larınıza dokunmaz.
 
 Web sitesi: [hakan.sen.com.tr/tarif](https://hakan.sen.com.tr/tarif/tr/)  
 Canlı demo: [hakan.sen.com.tr/tarif/demo](https://hakan.sen.com.tr/tarif/demo/docs/tr)  
 Dokümanlar ve örnekler: [hakan.sen.com.tr/tarif/docs/tr](https://hakan.sen.com.tr/tarif/docs/tr/)
 
-## Mevcut durum
+## Şu anki hâli
 
-Şu anki prototipte (`v0.1`) şemalar ve route'lar `Tarif` üzerinden (`doc.schema(...)`, `doc.route(...)`) açıkça tanımlanır. Route'ları `iyi-web` ve `kurt` gibi web çatılarından doğrudan okumak ve bir komut satırı tarayıcısı (`Tarif export`, `Tarif check`) sıradaki işler.
+Bu daha ilk sürüm (`v0.1`). Şemaları ve route'ları `doc.schema(...)` ve `doc.route(...)` ile elle yazıyorsunuz. Sırada route'ları `iyi-web` ve `kurt` gibi framework'lerden okumak ve bir komut satırı aracı (`Tarif export`, `Tarif check`) var.
 
 ## GitHub'dan kurulum
 
@@ -64,18 +64,16 @@ iyi run serve.iyi
 
 Tarayıcıda `http://127.0.0.1:8080/docs` adresini açın.
 
-## Eski (mevcut) projeye ekleme
+## Var olan projeye ekleme
 
 1. Sunucu giriş dosyanızda `import src/tarif` ekleyin.
 2. Tek bir `Tarif` örneği oluşturup mevcut route'larınızı ve istek/yanıt şemalarınızı tanımlayın.
 3. `Server.serve` öncesinde `html = doc.ui_html("/openapi.json")` ve `spec_json = doc.to_json` satırlarını hazırlayın (tüm worker thread'lerde güvenle paylaşılır).
 4. Mevcut request handler'ınıza `/docs` ve `/openapi.json` yollarını ekleyin.
 
-Tarif mevcut handler kodlarınıza veya çalışma zamanı davranışınıza dokunmaz.
-
 ## Eksikleri bulmak
 
-`doc.check` her eksik açıklama, eksik örnek, bilinmeyen tip ve kullanılmayan şema için bir satır döndürür. Satırları yazdırın veya hiç satır beklemeyen bir test ekleyin:
+`doc.check` eksik açıklama ve örnekleri, bilinmeyen tipleri, kullanılmayan şemaları satır satır verir. Ekrana yazdırabilir ya da teste koyabilirsiniz:
 
 ```crystal
 assert_eq([] of String, doc.check)
@@ -98,14 +96,12 @@ iyi test             # test/tarif_test.iyi dosyasını çalıştırır
 - [Sözdizimi](docs/syntax.md)
 - [English README](README.md)
 
-## Atıflar
+## iyi ile yazılan başka projeler
 
-Tarif bağımsız, kişisel bir projedir ve [iyi](https://iyi.dev) diliyle yazılmıştır. iyi ile yazılmış, her biri kendi geliştiricisine ait iki projeye de göz atabilirsiniz:
+Tarif, [iyi](https://iyi.dev) ile yazdığım kişisel bir proje. iyi ile yazılmış, başka geliştiricilere ait iki proje daha:
 
-- [kurt](https://iyikurt.com): MVC web çatısı
+- [kurt](https://iyikurt.com): MVC web framework'ü
 - [kilim](https://kilim.tuntii.com): arayüz kütüphanesi
-
-Tarif bu projelerin parçası değildir.
 
 ## Lisans
 

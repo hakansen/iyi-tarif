@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tarif — OpenAPI 3.1 docs for iyi</title>
-  <meta name="description" content="Generates OpenAPI 3.1 and a docs page you can send requests from, for APIs written in iyi." />
+  <title>Tarif: OpenAPI 3.1 docs for iyi</title>
+  <meta name="description" content="Makes the OpenAPI 3.1 document and a docs page you can send requests from, for APIs written in iyi." />
   <link rel="icon" href="/tarif/favicon.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="/tarif/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/tarif/apple-touch-icon.png" />
@@ -13,8 +13,8 @@
   <link rel="alternate" hreflang="tr" href="https://hakan.sen.com.tr/tarif/tr/" />
   <link rel="alternate" hreflang="x-default" href="https://hakan.sen.com.tr/tarif/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Tarif — OpenAPI 3.1 docs for iyi" />
-  <meta property="og:description" content="Generates OpenAPI 3.1 and a docs page you can send requests from, for APIs written in iyi." />
+  <meta property="og:title" content="Tarif: OpenAPI 3.1 docs for iyi" />
+  <meta property="og:description" content="Makes the OpenAPI 3.1 document and a docs page you can send requests from, for APIs written in iyi." />
   <meta property="og:url" content="https://hakan.sen.com.tr/tarif/" />
   <meta property="og:image" content="https://hakan.sen.com.tr/apps/tarif/media/shot-1.webp" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -37,16 +37,14 @@
   </header>
 
   <section class="wrap hero">
-      <h1>Declare a route, get its docs page.</h1>
-      <p>
-        Tarif turns route and schema declarations in iyi into OpenAPI 3.1 and a docs page you can send requests from. Your own server serves both, and nothing loads from a CDN.
-      </p>
+      <h1>A docs page for the API you wrote in iyi</h1>
+      <p>You write down your routes and schemas. Tarif makes an OpenAPI 3.1 document out of them, plus a page you can send requests from. Both live on your own server and load nothing from outside.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="/tarif/demo/docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Try the live demo</a>
+        <a class="btn btn-primary" href="/tarif/demo/docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Open the live demo</a>
         <a class="btn" href="/tarif/docs/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v14M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z"/></svg>Read the docs</a>
         <a class="btn" href="https://github.com/hakansen/iyi-tarif">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-          View on GitHub
+          Source on GitHub
         </a>
       </div>
 
@@ -79,9 +77,9 @@
     <section>
       <div id="examples">
         <div class="tabs">
-          <button class="tab active" type="button" data-tab="setup">Setup &amp; Server</button>
-          <button class="tab" type="button" data-tab="routes">Auth &amp; Routes</button>
-          <button class="tab" type="button" data-tab="output">OpenAPI Output</button>
+          <button class="tab active" type="button" data-tab="setup">Server</button>
+          <button class="tab" type="button" data-tab="routes">Login and routes</button>
+          <button class="tab" type="button" data-tab="output">OpenAPI output</button>
         </div>
 
         <div class="tab-panel active" data-panel="setup">
@@ -201,14 +199,14 @@ doc.route(
     </section>
 
     <section class="features" id="features">
-      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Your handlers stay as they are</h2><p>Tarif reads the declarations you give it and never looks inside a handler.</p></div>
-      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10l7 4 4 7zM21 3L10 14"/></svg>Requests from the page</h2><p>Fill in the parameters and body and send. Bearer, Basic and API key authorization are built in.</p></div>
-      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.5 20h19zM12 10v4M12 17v.01"/></svg>Mistakes stop at startup</h2><p>A duplicate route, an unknown status or a misspelled type is named before the server takes a request.</p></div>
+      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>It leaves your handlers alone</h2><p>Tarif only looks at what you declare. It has no idea what goes on inside a handler.</p></div>
+      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10l7 4 4 7zM21 3L10 14"/></svg>Send requests from the page</h2><p>Press Try it, fill in the fields and send. If the endpoint wants a token, a password or an API key, it goes in the same panel.</p></div>
+      <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.5 20h19zM12 10v4M12 17v.01"/></svg>It won't start with a bad declaration</h2><p>Declare a route twice or misspell a type and the program stops, telling you which one.</p></div>
     </section>
 
     <section class="section" id="install">
-      <h2>Install &amp; run</h2>
-      <p>Clone the repository and run the recipe API that comes with it:</p>
+      <h2>Run it yourself</h2>
+      <p>The repository comes with a small recipe API as an example. Clone it and run it:</p>
       <div class="code-wrap">
         <div class="code-head">
           <span>shell</span>
@@ -218,22 +216,22 @@ doc.route(
 cd iyi-tarif
 iyi run serve.iyi</code></pre>
       </div>
-      <p style="margin-top:12px;">Open <strong>http://127.0.0.1:8080/docs</strong> and send it a request, or use the <a href="/tarif/demo/docs" style="text-decoration:underline">live demo</a> without installing anything. The <a href="/tarif/docs/" style="text-decoration:underline">docs</a> cover every option.</p>
+      <p style="margin-top:12px;">Open <strong>http://127.0.0.1:8080/docs</strong> in a browser. To look around without installing, there is a <a href="/tarif/demo/docs" style="text-decoration:underline">live demo</a>. The <a href="/tarif/docs/" style="text-decoration:underline">docs</a> cover every option.</p>
     </section>
 
     <section class="section">
-      <h2>Credits</h2>
-      <p>Tarif is an independent, personal project written in iyi. kurt and kilim are separate projects by their own authors.</p>
+      <h2>Other projects written in iyi</h2>
+      <p>Tarif is my personal project, written in iyi. kurt and kilim are not mine, they belong to other developers. Have a look if you want to see what else people make with iyi.</p>
       <div class="eco">
-        <a href="https://iyi.dev"><strong>iyi</strong> — programming language</a>
-        <a href="https://iyikurt.com"><strong>kurt</strong> — MVC web framework</a>
-        <a href="https://kilim.tuntii.com"><strong>kilim</strong> — native desktop GUI</a>
+        <a href="https://iyi.dev"><strong>iyi</strong> the language itself</a>
+        <a href="https://iyikurt.com"><strong>kurt</strong> web framework</a>
+        <a href="https://kilim.tuntii.com"><strong>kilim</strong> desktop GUI</a>
       </div>
     </section>
   </main>
 
   <footer class="wrap">
-    <span>hakan.sen.com.tr/tarif · MIT License</span>
+    <span>Open source under the MIT license</span>
     <span><a href="https://github.com/hakansen/iyi-tarif">github.com/hakansen/iyi-tarif</a></span>
   </footer>
 
