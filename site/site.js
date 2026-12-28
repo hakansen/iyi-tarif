@@ -3,7 +3,7 @@ function esc(s) {
 }
 // One pass over the raw text, so inserted markup is never matched again.
 function highlightIyi(code) {
-  const token = /(#(?!\{).*)|("(?:\\.|[^"\\])*")|\b(import|do|end|case|when|then|else|if|def|pub|struct|class)\b|\b(ApiDoc|ParamDoc|Server|Response|IyiSocket)\b|\b(\d+)\b/g;
+  const token = /(#(?!\{).*)|("(?:\\.|[^"\\])*")|\b(import|do|end|case|when|then|else|if|def|pub|struct|class)\b|\b(Tarif|ParamDoc|Server|Response|IyiSocket)\b|\b(\d+)\b/g;
   const names = ['cmt', 'str', 'kw', 'type', 'num'];
   let out = '', last = 0;
   for (const m of code.matchAll(token)) {

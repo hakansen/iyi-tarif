@@ -368,7 +368,7 @@ pub class SchemaRegistry
   end
 end
 
-pub class ApiDoc
+pub class Tarif
   METHODS   = ["get", "put", "post", "delete", "options", "head", "patch", "trace"]
   LOCATIONS = ["path", "query", "header", "cookie"]
 
@@ -413,12 +413,12 @@ pub class ApiDoc
       raise "Tarif: #{at}: #{code} is not an HTTP status" if code < 100 || code > 599
     end
 
-    template = ApiDoc.format_path(path)
-    if @routes.any? { |r| r.method.downcase == verb && ApiDoc.shape(ApiDoc.format_path(r.path)) == ApiDoc.shape(template) }
+    template = Tarif.format_path(path)
+    if @routes.any? { |r| r.method.downcase == verb && Tarif.shape(Tarif.format_path(r.path)) == Tarif.shape(template) }
       raise "Tarif: #{at} is declared twice"
     end
 
-    names = ApiDoc.path_names(template)
+    names = Tarif.path_names(template)
     all = [] of ParamDoc
     params.each do |p|
       raise "Tarif: #{at}: parameter #{p.name.inspect} is in #{p.location.inspect}, not path, query, header or cookie" unless LOCATIONS.includes?(p.location)
@@ -459,7 +459,7 @@ pub class ApiDoc
         b.object do
           grouped = {} of String => Array(RouteDoc)
           @routes.each do |r|
-            key = ApiDoc.format_path(r.path)
+            key = Tarif.format_path(r.path)
             unless grouped.has_key?(key)
               grouped[key] = [] of RouteDoc
             end
@@ -513,7 +513,7 @@ pub class ApiDoc
                     r.status.each do |code|
                       b.field(code.to_s)
                       b.object do
-                        b.field("description", ApiDoc.status_text(code))
+                        b.field("description", Tarif.status_text(code))
                         if code >= 200 && code < 300 && code != 204 && code != 205
                           if res_type = r.res
                             b.field("content")
@@ -566,7 +566,7 @@ pub class ApiDoc
 
   private def write_type(b : Builder, name : String) : Nil
     type = name.strip
-    members = ApiDoc.split_top(type, '|')
+    members = Tarif.split_top(type, '|')
     if members.size == 1 && type.ends_with?("?")
       members = [type[0, type.size - 1], "Nil"]
     end
@@ -582,7 +582,7 @@ pub class ApiDoc
         b.field("items")
         write_type(b, type[6, type.size - 7])
       elsif type.starts_with?("Hash(") && type.ends_with?(")")
-        pair = ApiDoc.split_top(type[5, type.size - 6], ',')
+        pair = Tarif.split_top(type[5, type.size - 6], ',')
         raise "Tarif: #{type}: JSON objects have String keys, as in Hash(String, Int32)" unless pair.size == 2 && pair[0].strip == "String"
         b.field("type", "object")
         b.field("additionalProperties")

@@ -4,7 +4,7 @@ module examples/orders_api
 
 import src/tarif
 
-doc = ApiDoc.new(
+doc = Tarif.new(
   title: "Orders API",
   version: "1.4.0",
   description: "Orders of a small shop",

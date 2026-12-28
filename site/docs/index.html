@@ -49,7 +49,7 @@ iyi run serve.iyi</code></pre>
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">import src/tarif
 
-doc = ApiDoc.new(
+doc = Tarif.new(
   title: "Users API",
   version: "0.1.0",
   description: "Accounts and their profiles"
@@ -123,7 +123,7 @@ end</code></pre>
 <h2 id="proxy">Behind a proxy or prefix</h2>
 <p>If a proxy serves your API under a prefix, pass it as <code>server</code>. The docs page puts it in front of every path when it sends a request, and OpenAPI clients read the same value.</p><div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
-  <pre tabindex="0"><code data-lang="iyi">doc = ApiDoc.new(title: "Users API", version: "0.1.0", server: "/users-api")
+  <pre tabindex="0"><code data-lang="iyi">doc = Tarif.new(title: "Users API", version: "0.1.0", server: "/users-api")
 html = doc.ui_html("/users-api/openapi.json")</code></pre>
 </div><div class="code-wrap">
   <div class="code-head"><span>nginx</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
@@ -150,7 +150,7 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 
 import src/tarif
 
-doc = ApiDoc.new(
+doc = Tarif.new(
   title: "Orders API",
   version: "1.4.0",
   description: "Orders of a small shop",
@@ -246,7 +246,7 @@ struct Note
   end
 end
 
-doc = ApiDoc.new(title: "Notes API", version: "0.1.0", description: "Reading is open, changes need an API key.")
+doc = Tarif.new(title: "Notes API", version: "0.1.0", description: "Reading is open, changes need an API key.")
 doc.schema("Note", {"id" =&gt; "Int32", "text" =&gt; "String"})
 doc.schema("NewNote", {"text" =&gt; "String"})
 
@@ -313,7 +313,7 @@ Server.serve(listener, workers: 1, max_body: 65536) { |req| router.call(req) }</
 import std/file::{File}
 import src/tarif
 
-doc = ApiDoc.new(title: "Status API", version: "0.1.0")
+doc = Tarif.new(title: "Status API", version: "0.1.0")
 doc.schema("HealthStatus", {"ok" =&gt; "Bool"})
 doc.route(method: "GET", path: "/health", doc: "Check that the service is up", res: "HealthStatus")
 
@@ -325,7 +325,7 @@ puts "Wrote openapi.json"</code></pre>
 
 import src/tarif
 
-doc = ApiDoc.new(
+doc = Tarif.new(
   title: "Users API",
   version: "0.1.0",
   description: "Example API documented with Tarif"

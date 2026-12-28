@@ -88,7 +88,7 @@
 import std/socket::{IyiSocket}
 import src/tarif
 
-doc = ApiDoc.new(title: "Users API", version: "0.1.0")
+doc = Tarif.new(title: "Users API", version: "0.1.0")
 doc.schema("HealthStatus", {"ok" => "Bool"})
 doc.route(
   method: "GET",

@@ -7,7 +7,7 @@ Tarif is meant to stay short and readable, without separate config files or verb
 ```crystal
 import src/tarif
 
-doc = ApiDoc.new(
+doc = Tarif.new(
   title: "Users API",
   version: "0.1.0",
   description: "Example API documented with Tarif"

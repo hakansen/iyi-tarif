@@ -12,7 +12,7 @@ Docs and examples: [hqn.com.tr/tarif/docs](https://hqn.com.tr/tarif/docs/)
 
 ## Current status
 
-In the current prototype (`v0.1`), schemas and routes are registered explicitly via `ApiDoc` (`doc.schema(...)`, `doc.route(...)`). Reading routes straight from web frameworks such as `iyi-web` and `kurt`, and a command-line scanner (`Tarif export`, `Tarif check`), are planned next.
+In the current prototype (`v0.1`), schemas and routes are registered explicitly via `Tarif` (`doc.schema(...)`, `doc.route(...)`). Reading routes straight from web frameworks such as `iyi-web` and `kurt`, and a command-line scanner (`Tarif export`, `Tarif check`), are planned next.
 
 ## Install from GitHub
 
@@ -33,7 +33,7 @@ import std/http::{Server, Response}
 import std/socket::{IyiSocket}
 import src/tarif
 
-doc = ApiDoc.new(title: "My API", version: "0.1.0", description: "My service")
+doc = Tarif.new(title: "My API", version: "0.1.0", description: "My service")
 
 doc.schema("HealthStatus", {"ok" => "Bool"})
 doc.route(method: "GET", path: "/health", doc: "Health check", tag: "system", res: "HealthStatus", status: [200])
@@ -67,7 +67,7 @@ Open `http://127.0.0.1:8080/docs`.
 ## Adding to an existing project
 
 1. Import `src/tarif` in your server entry file.
-2. Create one `ApiDoc` instance and declare your existing routes and request/response schemas.
+2. Create one `Tarif` instance and declare your existing routes and request/response schemas.
 3. Precompute `html = doc.ui_html("/openapi.json")` and `spec_json = doc.to_json` before `Server.serve` (keeps the handler thread-safe across all workers).
 4. Add two routes to your existing request handler: `/docs` and `/openapi.json`.
 

@@ -5,7 +5,7 @@ module examples/export
 import std/file::{File}
 import src/tarif
 
-doc = ApiDoc.new(title: "Status API", version: "0.1.0")
+doc = Tarif.new(title: "Status API", version: "0.1.0")
 doc.schema("HealthStatus", {"ok" => "Bool"})
 doc.route(method: "GET", path: "/health", doc: "Check that the service is up", res: "HealthStatus")
 

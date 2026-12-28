@@ -18,7 +18,7 @@ struct Note
   end
 end
 
-doc = ApiDoc.new(title: "Notes API", version: "0.1.0", description: "Reading is open, changes need an API key.")
+doc = Tarif.new(title: "Notes API", version: "0.1.0", description: "Reading is open, changes need an API key.")
 doc.schema("Note", {"id" => "Int32", "text" => "String"})
 doc.schema("NewNote", {"text" => "String"})
 

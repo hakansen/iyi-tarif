@@ -41,7 +41,7 @@ struct Recipe
   end
 end
 
-doc = ApiDoc.new(
+doc = Tarif.new(
   title: "Recipe API",
   version: "0.2.0",
   description: "Turkish home recipes, scaled to the number of people at the table. Reading is open. To add or delete a recipe, log in as admin@example.com with the password secret, then paste the token into Authorization. The list goes back to these four recipes when the server restarts.",

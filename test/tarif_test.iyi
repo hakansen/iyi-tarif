@@ -3,19 +3,19 @@ module test/tarif_test
 import std/json::{JSON, Any}
 import src/tarif
 
-def spec_of(doc : ApiDoc) : Any
+def spec_of(doc : Tarif) : Any
   JSON.parse(doc.to_json)
 end
 
 # The emitted schema of a response declared as *type*.
 def schema_of(type : String) : String
-  doc = ApiDoc.new
+  doc = Tarif.new
   doc.schema("Item", {"id" => "Int64"})
   doc.route(method: "GET", path: "/x", res: type)
   spec_of(doc)["paths"]["/x"]["get"]["responses"]["200"]["content"]["application/json"]["schema"].to_json
 end
 
-doc = ApiDoc.new(title: "Test API", version: "1.0.0")
+doc = Tarif.new(title: "Test API", version: "1.0.0")
 doc.schema("Item", {"id" => "Int64", "title" => "String"})
 doc.route(method: "GET", path: "/items/:id", params: [ParamDoc.new("id", "path", "Int64", false)], res: "Item", status: [200, 200, 404])
 doc.route(method: "POST", path: "/items", body: "Item", res: "Item", status: [201, 400])
@@ -33,7 +33,7 @@ assert_eq("#/components/schemas/Item", spec["paths"]["/items"]["post"]["requestB
 
 # The address in front of the paths
 assert_nil(spec["servers"]?, "no server unless one is given")
-assert_eq("/api", spec_of(ApiDoc.new(server: "/api"))["servers"][0]["url"].as_s)
+assert_eq("/api", spec_of(Tarif.new(server: "/api"))["servers"][0]["url"].as_s)
 
 # Types
 item_ref = %({"$ref":"#/components/schemas/Item"})
@@ -47,9 +47,9 @@ assert_eq(%({"type":"string","format":"date-time"}), schema_of("Time"))
 assert_eq("{}", schema_of("JSON::Any"))
 
 # Paths
-assert_eq("/a/{from}-{to}.json", ApiDoc.format_path("/a/:from-:to.json"))
-assert_eq("/a/{id}", ApiDoc.format_path("/a/{id}"))
-assert_eq("/a:/b", ApiDoc.format_path("/a:/b"))
+assert_eq("/a/{from}-{to}.json", Tarif.format_path("/a/:from-:to.json"))
+assert_eq("/a/{id}", Tarif.format_path("/a/{id}"))
+assert_eq("/a:/b", Tarif.format_path("/a:/b"))
 
 # Declarations that cannot become a valid document are refused by name.
 assert_panics("GET /items/{key} is declared twice") { doc.route(method: "get", path: "/items/{key}") }
@@ -64,7 +64,7 @@ assert_panics(%("Itme" is neither)) { schema_of("Itme") }
 assert_panics("String keys") { schema_of("Hash(Int32, String)") }
 
 # The page: values from the declaration cannot leave the place they are put in.
-html = ApiDoc.new(title: "</title><script>x()</script>").ui_html("/o'b\"</script>.json")
+html = Tarif.new(title: "</title><script>x()</script>").ui_html("/o'b\"</script>.json")
 assert_includes(html, "<title>&lt;/title&gt;&lt;script&gt;")
 assert_includes(html, %q(const SPEC_URL="/o'b\"\u003c/script>.json";))
 assert_eq(2, html.split("</script>").size, "one script element")
