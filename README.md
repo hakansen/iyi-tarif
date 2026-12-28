@@ -10,7 +10,7 @@ In the current prototype (`v0.1`), schemas and routes are registered explicitly 
 
 ## Install from GitHub
 
-While the repo is private and has no release tag, clone it:
+There is no release tag yet, so clone it:
 
 ```sh
 git clone https://github.com/hakansen/iyi-tarif.git

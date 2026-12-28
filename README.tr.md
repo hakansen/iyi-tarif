@@ -10,7 +10,7 @@
 
 ## GitHub'dan kurulum
 
-Repo private olduğu ve sürüm etiketi bulunmadığı sürece klonlayarak kullanın:
+Henüz sürüm etiketi yok, klonlayarak kullanın:
 
 ```sh
 git clone https://github.com/hakansen/iyi-tarif.git
