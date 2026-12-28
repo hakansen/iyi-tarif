@@ -8,7 +8,7 @@ API'nizin route'larını ve veri tiplerini siz bildirirsiniz. Tarif bunlardan `o
 
 Web sitesi: [hqn.com.tr/tarif](https://hqn.com.tr/tarif/)  
 Canlı demo: [hqn.com.tr/tarif/demo](https://hqn.com.tr/tarif/demo/docs)  
-Dokümanlar ve örnekler (İngilizce): [hqn.com.tr/tarif/docs](https://hqn.com.tr/tarif/docs/)
+Dokümanlar ve örnekler: [hqn.com.tr/tarif/docs/tr](https://hqn.com.tr/tarif/docs/tr/)
 
 ## Mevcut durum
 

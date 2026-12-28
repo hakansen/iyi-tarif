@@ -68,4 +68,5 @@ html = Tarif.new(title: "</title><script>x()</script>").ui_html("/o'b\"</script>
 assert_includes(html, "<title>&lt;/title&gt;&lt;script&gt;")
 assert_includes(html, %q(const SPEC_URL="/o'b\"\u003c/script>.json";))
 assert_eq(2, html.split("</script>").size, "one script element")
+assert_includes(html, %(download="openapi.json"))
 assert(!html.includes?("https://"), "the page loads nothing from elsewhere")

@@ -42,7 +42,7 @@ document.querySelectorAll('[data-copy]').forEach(btn => {
     if (!code) return;
     navigator.clipboard.writeText(code.textContent).then(() => {
       const old = btn.textContent;
-      btn.textContent = 'Copied';
+      btn.textContent = document.documentElement.lang === 'tr' ? 'Kopyalandı' : 'Copied';
       setTimeout(() => btn.textContent = old, 1200);
     });
   };

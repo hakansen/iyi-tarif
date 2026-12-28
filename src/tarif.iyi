@@ -55,6 +55,7 @@ UI = <<-'HTML'
   .fields li{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border-bottom:1px dotted var(--line)}
   .fields span{color:var(--soft);font-size:13px;text-align:right}
   .fields a,.type a{color:var(--accent)}
+  .spec-link{display:inline-block;margin:0 0 14px;color:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
   .note{color:var(--soft);font-size:13px;margin:4px 0}
   .res{padding:6px 0;border-bottom:1px dotted var(--line)}
   pre,textarea{display:block;width:100%;margin:0;padding:12px;background:var(--code);border:1px solid var(--line);border-radius:4px;overflow:auto;line-height:1.5}
@@ -90,6 +91,7 @@ UI = <<-'HTML'
   <aside class="side">
   <h1 id="api-title">__TITLE__</h1>
   <p id="api-meta"></p>
+  <a class="spec-link" id="spec-link" download="openapi.json">Download openapi.json</a>
   <button class="search-btn" id="open-search" type="button"><span>Search endpoints</span><kbd>Ctrl K</kbd></button>
   <nav id="nav" aria-label="Endpoints"></nav>
   </aside>
@@ -117,6 +119,7 @@ UI = <<-'HTML'
   <script>
   const SPEC_URL=__SPEC_URL__;
   const $=id=>document.getElementById(id);
+  $('spec-link').href=SPEC_URL;
   const OPS=[];let SCHEMAS={},BASE='';
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   // Works on the text, not on parsed values, so integers past 2^53 stay as sent.

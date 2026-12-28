@@ -7,6 +7,9 @@
   <meta name="description" content="How to describe an API with Tarif: schemas, types, routes, parameters, serving the docs page, and examples you can run." />
   <link rel="icon" href="/tarif/favicon.svg" type="image/svg+xml" />
   <link rel="canonical" href="https://hqn.com.tr/tarif/docs/" />
+  <link rel="alternate" hreflang="en" href="https://hqn.com.tr/tarif/docs/" />
+  <link rel="alternate" hreflang="tr" href="https://hqn.com.tr/tarif/docs/tr/" />
+  <link rel="alternate" hreflang="x-default" href="https://hqn.com.tr/tarif/docs/" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Tarif docs and examples" />
   <meta property="og:description" content="How to describe an API with Tarif: schemas, types, routes, parameters, serving the docs page, and examples you can run." />
@@ -25,6 +28,7 @@
         <a href="/tarif/docs/" aria-current="page">Docs</a>
         <a href="#examples">Examples</a>
         <a href="https://github.com/hakansen/iyi-tarif">GitHub</a>
+        <a href="/tarif/docs/tr/" lang="tr" hreflang="tr">Türkçe</a>
       </nav>
     </div>
   </header>
@@ -134,6 +138,7 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 <h2 id="page">Using the docs page</h2>
 <ul>
 <li>Ctrl K (Cmd K on a Mac) searches endpoints by path, method, title or tag.</li>
+<li>Download openapi.json, under the title, saves the description of the API for use in other tools.</li>
 <li>Try it opens a form with the parameters and an example body made from the schema.</li>
 <li>Authorization can be a bearer token, a user and password (Basic) or an API key in a header you name. It is sent with every request until you reload the page.</li>
 <li>The page loads nothing from other sites, so it works offline and inside a closed network.</li>
