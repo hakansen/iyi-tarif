@@ -11,8 +11,8 @@ UI = <<-'HTML'
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>__TITLE__</title>
   <style>
-  :root{color-scheme:light dark;--bg:#f6f5f9;--sheet:#fff;--ink:#231a2c;--soft:#665c70;--line:#dcd7e2;--side:#33193f;--side-ink:#f1eaf5;--side-soft:#c0afcb;--side-line:#553a62;--accent:#5b2a72;--on-accent:#fff;--code:#f0edf4;--get:#4b6b1f;--post:#5b2a72;--put:#8a5700;--del:#a3243b;--other:#3f5a78}
-  @media(prefers-color-scheme:dark){:root{--bg:#19141d;--sheet:#231c29;--ink:#eee8f2;--soft:#b0a4b9;--line:#3d3246;--side:#120d16;--side-line:#3d3246;--accent:#d3a6ea;--on-accent:#24102e;--code:#1b151f;--get:#a9cc74;--post:#d3a6ea;--put:#e8b45c;--del:#f28b9c;--other:#9dbbdc}}
+  :root{color-scheme:light dark;--bg:#f6f5f9;--sheet:#fff;--ink:#231a2c;--soft:#665c70;--line:#dcd7e2;--side:#33193f;--side-ink:#f1eaf5;--side-soft:#c0afcb;--side-line:#553a62;--accent:#5b2a72;--on-accent:#fff;--code:#f0edf4;--here:#eadcf2;--get:#4b6b1f;--post:#5b2a72;--put:#8a5700;--del:#a3243b;--other:#3f5a78}
+  @media(prefers-color-scheme:dark){:root{--bg:#19141d;--sheet:#231c29;--ink:#eee8f2;--soft:#b0a4b9;--line:#3d3246;--side:#120d16;--side-line:#3d3246;--accent:#d3a6ea;--on-accent:#24102e;--code:#1b151f;--here:#442d50;--get:#a9cc74;--post:#d3a6ea;--put:#e8b45c;--del:#f28b9c;--other:#9dbbdc}}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
   button,input,select,textarea{font:inherit;color:inherit}
@@ -30,6 +30,7 @@ UI = <<-'HTML'
   .nav-tag{margin:18px 8px 4px;font-weight:600;font-size:14px}
   .nav-item{display:grid;grid-template-columns:52px minmax(0,1fr);width:100%;background:none;border:0;border-radius:6px;padding:5px 8px;text-align:left;color:var(--side-ink)}
   .nav-item:hover{background:var(--side-line)}
+  .nav-item[aria-current]{background:var(--side-line);box-shadow:inset 3px 0 var(--side-ink)}
   .nav-item .m{color:var(--side-soft)}
   .nav-item .path{overflow-wrap:anywhere}
   .nav-item.schema{display:block}
@@ -40,6 +41,9 @@ UI = <<-'HTML'
   main h2{font-size:26px;letter-spacing:-.02em;margin:48px 0 14px}
   .op{background:var(--sheet);border:1px solid var(--line);border-radius:4px;margin-bottom:20px;scroll-margin-top:16px}
   .op-head{display:flex;align-items:flex-start;gap:16px;padding:18px 22px;border-bottom:3px double var(--line)}
+  .op.here{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .op.here .op-head{background:var(--here)}
+  .op:focus{outline:0}
   .op-head div{flex:1;min-width:0}
   .op h3{margin:0 0 2px;font-size:18px;line-height:1.35}
   .op .path{overflow-wrap:anywhere}
@@ -321,7 +325,10 @@ UI = <<-'HTML'
 
   // The address of a section: the page's own, ending in #get/recipes/{id} or #schema-Recipe.
   function linkTo(id){return location.href.split('#')[0]+'#'+encodeURI(id);}
-  function jumpTo(id){const el=$(id);if(!el)return;history.replaceState(null,'',linkTo(id));el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true});}
+  function jumpTo(id){const el=$(id);if(!el)return;history.replaceState(null,'',linkTo(id));
+    document.querySelectorAll('.op').forEach(x=>x.classList.toggle('here',x===el));
+    document.querySelectorAll('.nav-item').forEach(b=>b.dataset.id===id?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+    el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true});}
   function renderHits(){
     const q=$('search-input').value.toLowerCase().trim();
     const hits=OPS.filter(x=>[x.path,x.method,x.tag,x.op.summary].some(t=>(t||'').toLowerCase().includes(q)));
@@ -343,7 +350,7 @@ UI = <<-'HTML'
   });
 
   function navButton(cls,html,id){
-    const b=document.createElement('button');b.type='button';b.className='nav-item '+cls;b.innerHTML=html;b.onclick=()=>jumpTo(id);$('nav').append(b);
+    const b=document.createElement('button');b.type='button';b.className='nav-item '+cls;b.innerHTML=html;b.dataset.id=id;b.onclick=()=>jumpTo(id);$('nav').append(b);
   }
   function heading(root,text){
     const n=document.createElement('div');n.className='nav-tag';n.textContent=text;$('nav').append(n);
