@@ -143,6 +143,10 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 <li>Authorization can be a bearer token, a user and password (Basic) or an API key in a header you name. It is sent with every request until you reload the page.</li>
 <li>The page loads nothing from other sites, so it works offline and inside a closed network.</li>
 </ul>
+<p>The labels on the page are in English. Pass <code>lang: "tr"</code> for Turkish; the titles and descriptions you declare are shown as you wrote them. The demo has both: <a href="/tarif/demo/docs">English</a> and <a href="/tarif/demo/docs/tr">Turkish</a>.</p><div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", lang: "tr")</code></pre>
+</div>
 <p>Try it on the <a href="/tarif/demo/docs">live demo</a>: log in with <code>POST /auth/login</code>, paste the token into Authorization, then add a recipe.</p>
 <h2 id="errors">Mistakes it catches</h2>
 <p>A declaration that cannot become a valid document stops the program at startup. The message begins with <code>Tarif:</code> and names the route.</p><div class="table"><table><thead><tr><th>Message contains</th><th>What to do</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>The same method and path were declared before. <code>/users/:id</code> and <code>/users/:name</code> count as the same path.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Use one of the eight methods listed under Routes.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Add the leading slash.</td></tr><tr><td><code>the path has no {id}</code></td><td>A path parameter was declared, but the path does not contain it.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Status codes go from 100 to 599.</td></tr></tbody></table></div><p>An unknown type is reported by <code>to_json</code>, because schemas may be declared after the routes that use them.</p>

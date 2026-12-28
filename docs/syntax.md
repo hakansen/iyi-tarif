@@ -79,6 +79,7 @@ Any other name must be declared with `doc.schema`, otherwise `to_json` stops and
 ```crystal
 json = doc.to_json
 html = doc.ui_html("/openapi.json")
+html = doc.ui_html("/openapi.json", lang: "tr")  # the page's labels in Turkish
 ```
 
 ## Planned CLI

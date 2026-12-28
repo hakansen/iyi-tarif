@@ -22,9 +22,9 @@
   <div class="band">
   <header>
     <div class="wrap nav">
-      <a class="brand" href="/tarif/"><img src="/tarif/icon.svg" alt="" width="40" height="40" />tarif</a>
+      <a class="brand" href="/tarif/tr/"><img src="/tarif/icon.svg" alt="" width="40" height="40" />tarif</a>
       <nav class="links">
-        <a href="/tarif/demo/docs">Canlı demo</a>
+        <a href="/tarif/demo/docs/tr">Canlı demo</a>
         <a href="/tarif/docs/tr/" aria-current="page">Dokümanlar</a>
         <a href="#examples">Örnekler</a>
         <a href="https://github.com/hakansen/iyi-tarif">GitHub</a>
@@ -47,7 +47,7 @@
 cd iyi-tarif
 iyi run serve.iyi</code></pre>
 </div>
-<p><code>http://127.0.0.1:8080/docs</code> adresini açın. <a href="/tarif/demo/docs">Canlı demo</a> da aynı program.</p>
+<p><code>http://127.0.0.1:8080/docs</code> adresini açın. <a href="/tarif/demo/docs/tr">Canlı demo</a> da aynı program.</p>
 <p>Kendi projenizde kullanmak için <code>src/tarif.iyi</code> dosyasını projenizin <code>src</code> klasörüne kopyalayın. Tek dosyadır, iyi'nin standart kütüphanesinden başka bir şey istemez. Sonra API'yi tanıtın:</p>
 <div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
@@ -138,12 +138,16 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 <h2 id="page">Doküman sayfasını kullanmak</h2>
 <ul>
 <li>Ctrl K (Mac'te Cmd K) endpoint'leri yola, metoda, başlığa veya etikete göre arar.</li>
-<li>Başlığın altındaki Download openapi.json, API'nin tanımını başka araçlarda kullanabilmeniz için indirir.</li>
-<li>Try it düğmesi, parametreleri ve şemadan üretilmiş örnek gövdeyi içeren bir form açar.</li>
-<li>Authorization alanında bearer token, kullanıcı adı ve parola (Basic) veya adını sizin verdiğiniz bir başlıkta API anahtarı kullanabilirsiniz. Sayfayı yenileyene kadar her istekle gönderilir.</li>
+<li>Başlığın altındaki "openapi.json indir" bağlantısı, API'nin tanımını başka araçlarda kullanabilmeniz için indirir.</li>
+<li>Dene düğmesi, parametreleri ve şemadan üretilmiş örnek gövdeyi içeren bir form açar.</li>
+<li>Yetkilendirme alanında bearer token, kullanıcı adı ve parola (Basic) veya adını sizin verdiğiniz bir başlıkta API anahtarı kullanabilirsiniz. Sayfayı yenileyene kadar her istekle gönderilir.</li>
 <li>Sayfa başka sitelerden hiçbir şey yüklemez; internet olmadan ve kapalı ağlarda da çalışır.</li>
 </ul>
-<p><a href="/tarif/demo/docs">Canlı demoda</a> deneyin: <code>POST /auth/login</code> ile giriş yapın, token'ı Authorization alanına yapıştırın, sonra bir tarif ekleyin.</p>
+<p>Sayfadaki düğme ve başlıklar varsayılan olarak İngilizcedir. Türkçe için <code>lang: "tr"</code> verin; tanımlarda yazdığınız başlık ve açıklamalar olduğu gibi gösterilir. Demoda ikisi de var: <a href="/tarif/demo/docs/tr">Türkçe</a> ve <a href="/tarif/demo/docs">İngilizce</a>.</p><div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", lang: "tr")</code></pre>
+</div>
+<p><a href="/tarif/demo/docs/tr">Canlı demoda</a> deneyin: <code>POST /auth/login</code> ile giriş yapın, token'ı Yetkilendirme alanına yapıştırın, sonra bir tarif ekleyin.</p>
 <h2 id="errors">Yakaladığı hatalar</h2>
 <p>Geçerli bir belgeye dönüşemeyecek bir tanım, programı daha açılırken durdurur. Mesaj <code>Tarif:</code> ile başlar ve hangi route olduğunu söyler.</p><div class="table"><table><thead><tr><th>Mesajda geçen</th><th>Ne yapmalı</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>Aynı metot ve yol daha önce tanımlanmış. <code>/users/:id</code> ile <code>/users/:name</code> aynı yol sayılır.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Route'lar bölümündeki sekiz metottan birini kullanın.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Yolun başına eğik çizgi ekleyin.</td></tr><tr><td><code>the path has no {id}</code></td><td>Tanımladığınız path parametresi yolun içinde geçmiyor.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Durum kodları 100 ile 599 arasındadır.</td></tr></tbody></table></div><p>Bilinmeyen tipi <code>to_json</code> bildirir, çünkü şemalar kendilerini kullanan route'lardan sonra da tanımlanabilir.</p>
 <h2 id="examples">Örnekler</h2>

@@ -41,115 +41,123 @@ struct Recipe
   end
 end
 
-doc = Tarif.new(
-  title: "Recipe API",
-  version: "0.2.0",
-  description: "Turkish home recipes, scaled to the number of people at the table. Reading is open. To add or delete a recipe, log in as admin@example.com with the password secret, then paste the token into Authorization. The list goes back to these four recipes when the server restarts.",
-  server: BASE
-)
+# The same API described in English or in Turkish.
+def recipe_doc(tr : Bool) : Tarif
+  doc = Tarif.new(
+    title: tr ? "Tarif API" : "Recipe API",
+    version: "0.2.0",
+    description: tr ? "Türk ev yemekleri, sofradaki kişi sayısına göre ölçeklenir. Okumak herkese açık. Tarif eklemek veya silmek için admin@example.com ve secret parolasıyla giriş yapın, gelen token'ı Yetkilendirme alanına yapıştırın. Sunucu yeniden başlayınca liste bu dört tarife döner." : "Turkish home recipes, scaled to the number of people at the table. Reading is open. To add or delete a recipe, log in as admin@example.com with the password secret, then paste the token into Authorization. The list goes back to these four recipes when the server restarts.",
+    server: BASE
+  )
 
-doc.schema("Ingredient", {
-  "name"   => "String",
-  "amount" => "Float64",
-  "unit"   => "String?",
-})
-doc.schema("Recipe", {
-  "id"          => "Int64",
-  "title"       => "String",
-  "minutes"     => "Int32",
-  "servings"    => "Int32",
-  "tags"        => "Array(String)",
-  "ingredients" => "Array(Ingredient)",
-  "note"        => "String?",
-})
-doc.schema("NewRecipe", {
-  "title"       => "String",
-  "minutes"     => "Int32",
-  "servings"    => "Int32",
-  "tags"        => "Array(String)",
-  "ingredients" => "Array(Ingredient)",
-  "note"        => "String?",
-})
-doc.schema("LoginRequest", {"email" => "String", "password" => "String"})
-doc.schema("TokenResponse", {"token" => "String"})
-doc.schema("User", {"name" => "String", "email" => "String"})
-doc.schema("HealthStatus", {"ok" => "Bool"})
+  doc.schema("Ingredient", {
+    "name"   => "String",
+    "amount" => "Float64",
+    "unit"   => "String?",
+  })
+  doc.schema("Recipe", {
+    "id"          => "Int64",
+    "title"       => "String",
+    "minutes"     => "Int32",
+    "servings"    => "Int32",
+    "tags"        => "Array(String)",
+    "ingredients" => "Array(Ingredient)",
+    "note"        => "String?",
+  })
+  doc.schema("NewRecipe", {
+    "title"       => "String",
+    "minutes"     => "Int32",
+    "servings"    => "Int32",
+    "tags"        => "Array(String)",
+    "ingredients" => "Array(Ingredient)",
+    "note"        => "String?",
+  })
+  doc.schema("LoginRequest", {"email" => "String", "password" => "String"})
+  doc.schema("TokenResponse", {"token" => "String"})
+  doc.schema("User", {"name" => "String", "email" => "String"})
+  doc.schema("HealthStatus", {"ok" => "Bool"})
 
-doc.route(
-  method: "GET",
-  path: "/recipes",
-  doc: "List recipes",
-  tag: "Recipes",
-  params: [
-    ParamDoc.new("tag", "query", "String", false),
-    ParamDoc.new("max_minutes", "query", "Int32", false),
-  ],
-  res: "Array(Recipe)",
-  status: [200, 400]
-)
-doc.route(
-  method: "GET",
-  path: "/recipes/:id",
-  doc: "Get a recipe, scaled to a number of servings",
-  tag: "Recipes",
-  params: [
-    ParamDoc.new("id", "path", "Int64"),
-    ParamDoc.new("servings", "query", "Int32", false),
-  ],
-  res: "Recipe",
-  status: [200, 400, 404]
-)
-doc.route(
-  method: "POST",
-  path: "/recipes",
-  doc: "Add a recipe (needs a token)",
-  tag: "Recipes",
-  body: "NewRecipe",
-  res: "Recipe",
-  status: [201, 400, 401, 409]
-)
-doc.route(
-  method: "DELETE",
-  path: "/recipes/:id",
-  doc: "Delete a recipe (needs a token)",
-  tag: "Recipes",
-  params: [ParamDoc.new("id", "path", "Int64")],
-  status: [204, 401, 404]
-)
-doc.route(
-  method: "GET",
-  path: "/tags",
-  doc: "Count the recipes under each tag",
-  tag: "Recipes",
-  res: "Hash(String, Int32)"
-)
-doc.route(
-  method: "POST",
-  path: "/auth/login",
-  doc: "Log in and get a token",
-  tag: "Account",
-  body: "LoginRequest",
-  res: "TokenResponse",
-  status: [200, 401]
-)
-doc.route(
-  method: "GET",
-  path: "/me",
-  doc: "Show who the token belongs to",
-  tag: "Account",
-  res: "User",
-  status: [200, 401]
-)
-doc.route(
-  method: "GET",
-  path: "/health",
-  doc: "Check that the service is up",
-  tag: "System",
-  res: "HealthStatus"
-)
+  doc.route(
+    method: "GET",
+    path: "/recipes",
+    doc: tr ? "Tarifleri listele" : "List recipes",
+    tag: tr ? "Tarifler" : "Recipes",
+    params: [
+      ParamDoc.new("tag", "query", "String", false),
+      ParamDoc.new("max_minutes", "query", "Int32", false),
+    ],
+    res: "Array(Recipe)",
+    status: [200, 400]
+  )
+  doc.route(
+    method: "GET",
+    path: "/recipes/:id",
+    doc: tr ? "Bir tarifi kişi sayısına göre getir" : "Get a recipe, scaled to a number of servings",
+    tag: tr ? "Tarifler" : "Recipes",
+    params: [
+      ParamDoc.new("id", "path", "Int64"),
+      ParamDoc.new("servings", "query", "Int32", false),
+    ],
+    res: "Recipe",
+    status: [200, 400, 404]
+  )
+  doc.route(
+    method: "POST",
+    path: "/recipes",
+    doc: tr ? "Tarif ekle (token gerekir)" : "Add a recipe (needs a token)",
+    tag: tr ? "Tarifler" : "Recipes",
+    body: "NewRecipe",
+    res: "Recipe",
+    status: [201, 400, 401, 409]
+  )
+  doc.route(
+    method: "DELETE",
+    path: "/recipes/:id",
+    doc: tr ? "Tarif sil (token gerekir)" : "Delete a recipe (needs a token)",
+    tag: tr ? "Tarifler" : "Recipes",
+    params: [ParamDoc.new("id", "path", "Int64")],
+    status: [204, 401, 404]
+  )
+  doc.route(
+    method: "GET",
+    path: "/tags",
+    doc: tr ? "Her etikette kaç tarif olduğunu say" : "Count the recipes under each tag",
+    tag: tr ? "Tarifler" : "Recipes",
+    res: "Hash(String, Int32)"
+  )
+  doc.route(
+    method: "POST",
+    path: "/auth/login",
+    doc: tr ? "Giriş yap ve token al" : "Log in and get a token",
+    tag: tr ? "Hesap" : "Account",
+    body: "LoginRequest",
+    res: "TokenResponse",
+    status: [200, 401]
+  )
+  doc.route(
+    method: "GET",
+    path: "/me",
+    doc: tr ? "Token'ın kime ait olduğunu göster" : "Show who the token belongs to",
+    tag: tr ? "Hesap" : "Account",
+    res: "User",
+    status: [200, 401]
+  )
+  doc.route(
+    method: "GET",
+    path: "/health",
+    doc: tr ? "Servisin çalıştığını kontrol et" : "Check that the service is up",
+    tag: tr ? "Sistem" : "System",
+    res: "HealthStatus"
+  )
+  doc
+end
 
+doc = recipe_doc(false)
 html = doc.ui_html("#{BASE}/openapi.json")
 spec_json = doc.to_json
+doc_tr = recipe_doc(true)
+html_tr = doc_tr.ui_html("#{BASE}/openapi.tr.json", lang: "tr")
+spec_json_tr = doc_tr.to_json
 
 recipes = [
   Recipe.new(1_i64, "Mercimek çorbası", 35, 4, ["soup", "vegetarian"], [
@@ -238,6 +246,8 @@ router = Router.new
 router.handle("GET /{$}") { |req, params| Response.new(302, "", {"Location" => "#{BASE}/docs"}) }
 router.handle("GET /docs") { |req, params| Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"}) }
 router.handle("GET /openapi.json") { |req, params| json_res(200, spec_json) }
+router.handle("GET /docs/tr") { |req, params| Response.new(200, html_tr, {"Content-Type" => "text/html; charset=utf-8"}) }
+router.handle("GET /openapi.tr.json") { |req, params| json_res(200, spec_json_tr) }
 router.handle("GET /health") { |req, params| json_res(200, %({"ok":true})) }
 
 router.handle("GET /recipes") do |req, params|

@@ -70,3 +70,6 @@ assert_includes(html, %q(const SPEC_URL="/o'b\"\u003c/script>.json";))
 assert_eq(2, html.split("</script>").size, "one script element")
 assert_includes(html, %(download="openapi.json"))
 assert(!html.includes?("https://"), "the page loads nothing from elsewhere")
+assert_includes(html, %(<html lang="en">))
+assert_includes(Tarif.new.ui_html(lang: "tr"), %(<html lang="tr">))
+assert_panics("the docs page is in") { Tarif.new.ui_html(lang: "de") }

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tarif — iyi için OpenAPI 3.1 dokümanları</title>
+  <meta name="description" content="iyi ile yazılan API'ler için OpenAPI 3.1 belgesi ve istek gönderebileceğiniz bir doküman sayfası üretir." />
+  <link rel="icon" href="/tarif/favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://hqn.com.tr/tarif/tr/" />
+  <link rel="alternate" hreflang="en" href="https://hqn.com.tr/tarif/" />
+  <link rel="alternate" hreflang="tr" href="https://hqn.com.tr/tarif/tr/" />
+  <link rel="alternate" hreflang="x-default" href="https://hqn.com.tr/tarif/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Tarif — iyi için OpenAPI 3.1 dokümanları" />
+  <meta property="og:description" content="iyi ile yazılan API'ler için OpenAPI 3.1 belgesi ve istek gönderebileceğiniz bir doküman sayfası üretir." />
+  <meta property="og:url" content="https://hqn.com.tr/tarif/tr/" />
+  <meta property="og:image" content="https://hqn.com.tr/apps/tarif/media/shot-1.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="/tarif/style.css" />
+<script defer src="https://analytics.softviser.net/script.js" data-website-id="37d094ff-dfee-461c-9ac9-98b807300f56"></script>
+</head>
+<body>
+  <div class="band">
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/tarif/tr/"><img src="/tarif/icon.svg" alt="" width="40" height="40" />tarif</a>
+      <nav class="links">
+        <a href="/tarif/demo/docs/tr">Canlı demo</a>
+        <a href="/tarif/docs/tr/">Dokümanlar</a>
+        <a href="/tarif/docs/tr/#examples">Örnekler</a>
+        <a href="https://github.com/hakansen/iyi-tarif">GitHub</a>
+        <a href="/tarif/" lang="en" hreflang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="wrap hero">
+      <h1>Route'u tanımlayın, doküman sayfası hazır.</h1>
+      <p>
+        Tarif, iyi ile yazdığınız route ve şema tanımlarından bir OpenAPI 3.1 belgesi ve istek gönderebileceğiniz bir doküman sayfası üretir. İkisini de kendi sunucunuz yayınlar, CDN'den hiçbir şey yüklenmez.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/tarif/demo/docs/tr">Canlı demoyu deneyin</a>
+        <a class="btn" href="/tarif/docs/tr/">Dokümanları okuyun</a>
+        <a class="btn" href="https://github.com/hakansen/iyi-tarif">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          GitHub'da görün
+        </a>
+      </div>
+
+      <div class="pair">
+        <div class="code-wrap">
+          <div class="code-head"><span>Siz yazarsınız</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+          <pre tabindex="0"><code data-lang="iyi">doc.route(
+  method: "GET",
+  path: "/recipes/:id",
+  doc: "Get a recipe",
+  params: [
+    ParamDoc.new("servings", "query", "Int32", false),
+  ],
+  res: "Recipe",
+  status: [200, 404]
+)</code></pre>
+        </div>
+        <div class="sheet">
+          <div class="sheet-head"><strong>Get a recipe</strong><span class="get">GET</span> <code>/recipes/{id}</code></div>
+          <div class="sheet-cols">
+            <div><b>Gönderdiğiniz</b><p><code>servings</code><span>integer, isteğe bağlı</span></p><p><code>id</code><span>string, path</span></p></div>
+            <div><b>Aldığınız</b><p>200 OK<span>Recipe</span></p><p>404 Not Found</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <main class="wrap">
+    <section>
+      <div id="examples">
+        <div class="tabs">
+          <button class="tab active" type="button" data-tab="setup">Kurulum ve sunucu</button>
+          <button class="tab" type="button" data-tab="routes">Giriş ve route'lar</button>
+          <button class="tab" type="button" data-tab="output">OpenAPI çıktısı</button>
+        </div>
+
+        <div class="tab-panel active" data-panel="setup">
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>serve.iyi</span>
+              <button class="copy-btn" type="button" data-copy>Kopyala</button>
+            </div>
+            <pre><code data-lang="iyi">import std/http::{Server, Response}
+import std/socket::{IyiSocket}
+import src/tarif
+
+doc = Tarif.new(title: "Users API", version: "0.1.0")
+doc.schema("HealthStatus", {"ok" => "Bool"})
+doc.route(
+  method: "GET",
+  path: "/health",
+  doc: "Service health status",
+  tag: "system",
+  res: "HealthStatus",
+  status: [200]
+)
+
+# Precompute immutable strings for thread-safe serving
+html = doc.ui_html("/openapi.json")
+spec = doc.to_json
+
+listener = IyiSocket.listen("127.0.0.1", 8080)
+Server.serve(listener) do |req|
+  case req.path
+  when "/docs"         then Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"})
+  when "/openapi.json" then Response.new(200, spec, {"Content-Type" => "application/json; charset=utf-8"})
+  when "/health"       then Response.new(200, "{\"ok\":true}", {"Content-Type" => "application/json; charset=utf-8"})
+  else                      Response.new(404, "Not Found", {"Content-Type" => "text/plain"})
+  end
+end</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="routes">
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>routes.iyi</span>
+              <button class="copy-btn" type="button" data-copy>Kopyala</button>
+            </div>
+            <pre><code data-lang="iyi">doc.schema("LoginRequest", {
+  "email"    => "String",
+  "password" => "String",
+})
+
+doc.schema("TokenResponse", {"token" => "String"})
+
+doc.schema("User", {
+  "id"    => "Int64",
+  "name"  => "String",
+  "email" => "String",
+})
+
+doc.route(
+  method: "POST",
+  path: "/auth/login",
+  doc: "Authenticate and get a Bearer token",
+  tag: "auth",
+  body: "LoginRequest",
+  res: "TokenResponse",
+  status: [200, 401]
+)
+
+doc.route(
+  method: "GET",
+  path: "/users/:id",
+  doc: "Get a user by id",
+  tag: "users",
+  params: [ParamDoc.new("id", "path", "Int64", true)],
+  res: "User",
+  status: [200, 404]
+)</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="output">
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>openapi.json</span>
+              <button class="copy-btn" type="button" data-copy>Kopyala</button>
+            </div>
+            <pre><code data-lang="json">{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Users API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/users/{id}": {
+      "get": {
+        "summary": "Get a user by id",
+        "tags": ["users"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/User" } }
+            }
+          },
+          "404": { "description": "Not Found" }
+        }
+      }
+    }
+  }
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div><h2>Handler'larınız olduğu gibi kalır</h2><p>Tarif yalnızca verdiğiniz tanımları okur, handler'ların içine bakmaz.</p></div>
+      <div><h2>Sayfadan istek gönderin</h2><p>Parametreleri ve gövdeyi doldurup gönderin. Bearer, Basic ve API anahtarıyla yetkilendirme hazır gelir.</p></div>
+      <div><h2>Hatalar açılışta yakalanır</h2><p>Tekrarlanan route, geçersiz durum kodu veya yanlış yazılmış tip, sunucu istek almaya başlamadan adıyla bildirilir.</p></div>
+    </section>
+
+    <section class="section" id="install">
+      <h2>Kurun ve çalıştırın</h2>
+      <p>Depoyu klonlayıp içindeki yemek tarifi API'sini çalıştırın:</p>
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>shell</span>
+          <button class="copy-btn" type="button" data-copy>Kopyala</button>
+        </div>
+        <pre><code data-lang="sh">git clone https://github.com/hakansen/iyi-tarif.git
+cd iyi-tarif
+iyi run serve.iyi</code></pre>
+      </div>
+      <p style="margin-top:12px;"><strong>http://127.0.0.1:8080/docs/tr</strong> adresini açıp bir istek gönderin veya hiçbir şey kurmadan <a href="/tarif/demo/docs/tr" style="text-decoration:underline">canlı demoyu</a> kullanın. Bütün seçenekler <a href="/tarif/docs/tr/" style="text-decoration:underline">dokümanlarda</a> anlatılıyor.</p>
+    </section>
+
+    <section class="section">
+      <h2>Atıflar</h2>
+      <p>Tarif, iyi ile yazılmış bağımsız ve kişisel bir projedir. kurt ve kilim kendi geliştiricilerine ait ayrı projelerdir.</p>
+      <div class="eco">
+        <a href="https://iyi.dev"><strong>iyi</strong> — programlama dili</a>
+        <a href="https://iyikurt.com"><strong>kurt</strong> — MVC web çatısı</a>
+        <a href="https://kilim.tuntii.com"><strong>kilim</strong> — yerel masaüstü arayüzü</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <span>hqn.com.tr/tarif · MIT Lisansı</span>
+    <span><a href="https://github.com/hakansen/iyi-tarif">github.com/hakansen/iyi-tarif</a></span>
+  </footer>
+
+  <script src="/tarif/site.js"></script>
+</body>
+</html>
