@@ -1,0 +1,78 @@
+module examples/notes_api
+
+# A complete server: a list of notes, changed only with an API key.
+# In the docs page choose "API key" and enter: demo-key
+
+import std/http::{Server, Request, Response}
+import std/json::{JSON, serializable}
+import std/router::{Router}
+import std/socket::{IyiSocket}
+import src/tarif
+
+struct Note
+  getter id : Int32
+  getter text : String
+  derive serializable
+
+  def initialize(@id : Int32, @text : String)
+  end
+end
+
+doc = ApiDoc.new(title: "Notes API", version: "0.1.0", description: "Reading is open, changes need an API key.")
+doc.schema("Note", {"id" => "Int32", "text" => "String"})
+doc.schema("NewNote", {"text" => "String"})
+
+doc.route(method: "GET", path: "/notes", doc: "List notes", tag: "Notes", res: "Array(Note)")
+doc.route(method: "POST", path: "/notes", doc: "Add a note", tag: "Notes", body: "NewNote", res: "Note", status: [201, 401, 422])
+doc.route(method: "DELETE", path: "/notes/:id", doc: "Delete a note", tag: "Notes", params: [ParamDoc.new("id", "path", "Int32")], status: [204, 401, 404])
+
+html = doc.ui_html("/openapi.json")
+spec = doc.to_json
+
+notes = [Note.new(1, "Buy lentils")]
+next_id = 2
+
+def json_res(code : Int32, body : String) : Response
+  Response.new(code, body, {"Content-Type" => "application/json; charset=utf-8"})
+end
+
+def allowed?(req : Request) : Bool
+  req.header("X-API-Key") == "demo-key"
+end
+
+router = Router.new
+router.handle("GET /docs") { |req, params| Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"}) }
+router.handle("GET /openapi.json") { |req, params| json_res(200, spec) }
+router.handle("GET /notes") { |req, params| json_res(200, JSON.to_json(notes)) }
+
+router.handle("POST /notes") do |req, params|
+  body = JSON.parse?(req.body)
+  field = body && body.as_h? ? body["text"]? : nil
+  text = field ? field.as_s? : nil
+  if !allowed?(req)
+    json_res(401, %({"error":"Send the key in X-API-Key"}))
+  elsif !text || text.strip.empty?
+    json_res(422, %({"error":"text is required"}))
+  else
+    note = Note.new(next_id, text)
+    next_id += 1
+    notes << note
+    json_res(201, note.to_json)
+  end
+end
+
+router.handle("DELETE /notes/{id}") do |req, params|
+  if !allowed?(req)
+    json_res(401, %({"error":"Send the key in X-API-Key"}))
+  elsif notes.any? { |n| n.id.to_s == params["id"] }
+    notes = notes.reject { |n| n.id.to_s == params["id"] }
+    Response.new(204, "", {} of String => String)
+  else
+    json_res(404, %({"error":"No note has this id"}))
+  end
+end
+
+listener = IyiSocket.listen("127.0.0.1", 8081)
+puts "Notes API running at http://127.0.0.1:8081/docs"
+# One worker, because the handlers share the list.
+Server.serve(listener, workers: 1, max_body: 65536) { |req| router.call(req) }

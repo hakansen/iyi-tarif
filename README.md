@@ -6,7 +6,9 @@ Generates OpenAPI 3.1 and a docs page you can send requests from, for APIs writt
 
 You declare the routes and data types of your API. Tarif turns them into `openapi.json` and a `/docs` page that your own server serves, with nothing loaded from a CDN. It does not read or change your handlers.
 
-Website: [hqn.com.tr/tarif](https://hqn.com.tr/tarif/)
+Website: [hqn.com.tr/tarif](https://hqn.com.tr/tarif/)  
+Live demo: [hqn.com.tr/tarif/demo](https://hqn.com.tr/tarif/demo/docs)  
+Docs and examples: [hqn.com.tr/tarif/docs](https://hqn.com.tr/tarif/docs/)
 
 ## Current status
 
@@ -76,6 +78,9 @@ Tarif does not modify your existing handlers or runtime behavior.
 ```sh
 iyi run main.iyi     # prints OpenAPI 3.1 JSON
 iyi run serve.iyi    # starts a live recipe API + /docs on http://127.0.0.1:8080/docs
+iyi run examples/notes_api.iyi    # a small server with an API key, on port 8081
+iyi run examples/orders_api.iyi   # every type and parameter
+iyi run examples/export.iyi       # writes openapi.json to a file
 iyi test             # runs test/tarif_test.iyi
 ```
 

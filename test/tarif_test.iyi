@@ -31,6 +31,10 @@ assert_eq("id", item["delete"]["parameters"][0]["name"].as_s, "an undeclared pat
 assert_nil(item["delete"]["responses"]["204"]["content"]?, "204 has no body")
 assert_eq("#/components/schemas/Item", spec["paths"]["/items"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"].as_s)
 
+# The address in front of the paths
+assert_nil(spec["servers"]?, "no server unless one is given")
+assert_eq("/api", spec_of(ApiDoc.new(server: "/api"))["servers"][0]["url"].as_s)
+
 # Types
 item_ref = %({"$ref":"#/components/schemas/Item"})
 assert_eq(%({"type":"array","items":#{item_ref}}), schema_of("Array(Item)"))

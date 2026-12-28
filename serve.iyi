@@ -6,6 +6,11 @@ import std/uri::{Params}
 import src/tarif
 
 # A small recipe API. Everything lives in memory and starts over on restart.
+# PORT picks the port. BASE_PATH is the prefix a proxy serves it under.
+
+BASE        = ENV["BASE_PATH"]? || ""
+PORT        = (ENV["PORT"]? || "8080").to_i
+MAX_RECIPES = 50
 
 struct Ingredient
   getter name : String
@@ -39,7 +44,8 @@ end
 doc = ApiDoc.new(
   title: "Recipe API",
   version: "0.2.0",
-  description: "Turkish home recipes, scaled to the number of people at the table. Reading is open. To add or delete a recipe, log in as admin@example.com with the password secret, then paste the token into Authorization."
+  description: "Turkish home recipes, scaled to the number of people at the table. Reading is open. To add or delete a recipe, log in as admin@example.com with the password secret, then paste the token into Authorization. The list goes back to these four recipes when the server restarts.",
+  server: BASE
 )
 
 doc.schema("Ingredient", {
@@ -100,7 +106,7 @@ doc.route(
   tag: "Recipes",
   body: "NewRecipe",
   res: "Recipe",
-  status: [201, 400, 401]
+  status: [201, 400, 401, 409]
 )
 doc.route(
   method: "DELETE",
@@ -142,7 +148,7 @@ doc.route(
   res: "HealthStatus"
 )
 
-html = doc.ui_html("/openapi.json")
+html = doc.ui_html("#{BASE}/openapi.json")
 spec_json = doc.to_json
 
 recipes = [
@@ -229,7 +235,7 @@ end
 
 router = Router.new
 
-router.handle("GET /{$}") { |req, params| Response.new(302, "", {"Location" => "/docs"}) }
+router.handle("GET /{$}") { |req, params| Response.new(302, "", {"Location" => "#{BASE}/docs"}) }
 router.handle("GET /docs") { |req, params| Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"}) }
 router.handle("GET /openapi.json") { |req, params| json_res(200, spec_json) }
 router.handle("GET /health") { |req, params| json_res(200, %({"ok":true})) }
@@ -268,6 +274,8 @@ end
 router.handle("POST /recipes") do |req, params|
   if !authed?(req)
     error_res(401, "Log in at POST /auth/login and send the token as Bearer")
+  elsif recipes.size >= MAX_RECIPES
+    error_res(409, "The list is full. Delete a recipe first")
   else
     recipe = read_recipe(req.body, next_id)
     if recipe.is_a?(String)
@@ -314,7 +322,7 @@ router.handle("GET /me") do |req, params|
   end
 end
 
-listener = IyiSocket.listen("127.0.0.1", 8080)
-puts "Tarif live demo running at http://127.0.0.1:8080/docs"
+listener = IyiSocket.listen("127.0.0.1", PORT)
+puts "Tarif live demo running at http://127.0.0.1:#{PORT}/docs"
 # One worker, because the handlers share the recipe list.
 Server.serve(listener, workers: 1, max_body: 65536) { |req| router.call(req) }

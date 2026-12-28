@@ -117,7 +117,7 @@ UI = <<-'HTML'
   <script>
   const SPEC_URL=__SPEC_URL__;
   const $=id=>document.getElementById(id);
-  const OPS=[];let SCHEMAS={};
+  const OPS=[];let SCHEMAS={},BASE='';
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   // Works on the text, not on parsed values, so integers past 2^53 stay as sent.
   function pretty(s){
@@ -216,7 +216,7 @@ UI = <<-'HTML'
       e.preventDefault();
       $('try-status').textContent='Sending…';$('try-res').innerHTML='';
       try{
-        let url=item.path;const qs=new URLSearchParams(),headers=new Headers({Accept:'application/json, */*'});
+        let url=BASE+item.path;const qs=new URLSearchParams(),headers=new Headers({Accept:'application/json, */*'});
         applyAuth(headers);
         form.querySelectorAll('[data-i]').forEach(inp=>{
           const p=params[inp.dataset.i],v=inp.value;if(!v)return;
@@ -228,7 +228,7 @@ UI = <<-'HTML'
         const opts={method:item.method.toUpperCase(),headers};
         if(body&&$('req-body').value.trim()){headers.set('Content-Type',$('req-ct').value);opts.body=$('req-body').value;}
         const res=await fetch(url,opts),text=await res.text(),ct=res.headers.get('content-type')||'';
-        $('try-status').textContent=`${res.status} ${res.statusText}${ct?', '+ct:''}`;
+        $('try-status').textContent=[`${res.status} ${res.statusText}`.trim(),ct].filter(Boolean).join(', ');
         $('try-res').innerHTML=text?codeBlock(ct.includes('xml')?prettyXml(text):text,ct.includes('json')):'<p class="note">The response has no body.</p>';
       }catch(err){$('try-status').textContent='Request not completed: '+err.message;}
     };
@@ -274,7 +274,7 @@ UI = <<-'HTML'
     $('api-title').textContent=spec.info.title;
     $('api-meta').textContent=`Version ${spec.info.version}, OpenAPI ${spec.openapi}`;
     $('api-desc').textContent=spec.info.description||'';
-    SCHEMAS=spec.components?.schemas||{};
+    SCHEMAS=spec.components?.schemas||{};BASE=(spec.servers?.[0]?.url||'').replace(/\/$/,'');
     const byTag=new Map();
     for(const [path,methods] of Object.entries(spec.paths||{}))for(const [m,op] of Object.entries(methods)){
       const item={path,method:m,op,tag:op.tags?.[0]||'default',id:'op-'+OPS.length};
@@ -376,8 +376,10 @@ pub class ApiDoc
   getter routes : Array(RouteDoc)
   getter schemas : SchemaRegistry
   getter openapi : String
+  getter server : String
 
-  pub def initialize(title : String = "API", version : String = "0.1.0", description : String = "")
+  # *server* is the address in front of every path, such as "/api" behind a proxy.
+  pub def initialize(title : String = "API", version : String = "0.1.0", description : String = "", @server : String = "")
     @info = Info.new(title, version, description)
     @routes = [] of RouteDoc
     @schemas = SchemaRegistry.new
@@ -444,6 +446,13 @@ pub class ApiDoc
           b.field("title", @info.title)
           b.field("version", @info.version)
           b.field("description", @info.description)
+        end
+
+        unless @server.empty?
+          b.field("servers")
+          b.array do
+            b.object { b.field("url", @server) }
+          end
         end
 
         b.field("paths")

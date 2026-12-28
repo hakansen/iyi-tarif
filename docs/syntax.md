@@ -14,6 +14,8 @@ doc = ApiDoc.new(
 )
 ```
 
+Behind a proxy prefix, add `server: "/prefix"`. It goes into `servers` in the document, and the docs page puts it in front of every path it requests.
+
 ## Schemas
 
 ```crystal

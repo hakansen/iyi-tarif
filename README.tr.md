@@ -6,7 +6,9 @@
 
 API'nizin route'larını ve veri tiplerini siz bildirirsiniz. Tarif bunlardan `openapi.json` dosyasını ve `/docs` sayfasını üretir. İkisini de kendi sunucunuz yayınlar, CDN'den hiçbir şey yüklenmez. Handler'larınızı okumaz ve değiştirmez.
 
-Web sitesi: [hqn.com.tr/tarif](https://hqn.com.tr/tarif/)
+Web sitesi: [hqn.com.tr/tarif](https://hqn.com.tr/tarif/)  
+Canlı demo: [hqn.com.tr/tarif/demo](https://hqn.com.tr/tarif/demo/docs)  
+Dokümanlar ve örnekler (İngilizce): [hqn.com.tr/tarif/docs](https://hqn.com.tr/tarif/docs/)
 
 ## Mevcut durum
 
@@ -76,6 +78,9 @@ Tarif mevcut handler kodlarınıza veya çalışma zamanı davranışınıza dok
 ```sh
 iyi run main.iyi     # OpenAPI 3.1 JSON çıktısını yazdırır
 iyi run serve.iyi    # http://127.0.0.1:8080/docs altında canlı tarif API'si + arayüzü başlatır
+iyi run examples/notes_api.iyi    # API anahtarlı küçük bir sunucu, 8081 portunda
+iyi run examples/orders_api.iyi   # bütün tipler ve parametreler
+iyi run examples/export.iyi       # openapi.json dosyasını yazar
 iyi test             # test/tarif_test.iyi dosyasını çalıştırır
 ```
 

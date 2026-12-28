@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tarif docs and examples</title>
+  <meta name="description" content="How to describe an API with Tarif: schemas, types, routes, parameters, serving the docs page, and examples you can run." />
+  <link rel="icon" href="/tarif/favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://hqn.com.tr/tarif/docs/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Tarif docs and examples" />
+  <meta property="og:description" content="How to describe an API with Tarif: schemas, types, routes, parameters, serving the docs page, and examples you can run." />
+  <meta property="og:url" content="https://hqn.com.tr/tarif/docs/" />
+  <meta property="og:image" content="https://hqn.com.tr/apps/tarif/media/shot-1.webp" />
+  <link rel="stylesheet" href="/tarif/style.css" />
+<script defer src="https://analytics.softviser.net/script.js" data-website-id="37d094ff-dfee-461c-9ac9-98b807300f56"></script>
+</head>
+<body>
+  <div class="band">
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/tarif/"><img src="/tarif/icon.svg" alt="" width="40" height="40" />tarif</a>
+      <nav class="links">
+        <a href="/tarif/demo/docs">Live demo</a>
+        <a href="/tarif/docs/" aria-current="page">Docs</a>
+        <a href="#examples">Examples</a>
+        <a href="https://github.com/hakansen/iyi-tarif">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  </div>
+
+  <div class="wrap doc">
+    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#errors">Mistakes it catches</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The smallest useful document</a><strong>Status</strong><a href="#limits">What it does not do yet</a></nav>
+    <main>
+      <h1>Tarif docs</h1>
+      <p>Describe the routes and data of an API written in iyi, and get an OpenAPI 3.1 document and a docs page that sends requests.</p>
+<h2 id="start">Quick start</h2>
+<p>Tarif has no release tag yet, so clone the repository and run the recipe API that comes with it. You need <a href="https://iyi.dev">iyi</a> 0.22 or newer.</p>
+<div class="code-wrap">
+  <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="sh">git clone https://github.com/hakansen/iyi-tarif.git
+cd iyi-tarif
+iyi run serve.iyi</code></pre>
+</div>
+<p>Open <code>http://127.0.0.1:8080/docs</code>. The same program runs as the <a href="/tarif/demo/docs">live demo</a>.</p>
+<p>To use Tarif in your own project, copy <code>src/tarif.iyi</code> into its <code>src</code> folder. It is one file and uses only iyi's standard library. Then describe the API:</p>
+<div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import src/tarif
+
+doc = ApiDoc.new(
+  title: "Users API",
+  version: "0.1.0",
+  description: "Accounts and their profiles"
+)</code></pre>
+</div>
+<h2 id="schemas">Schemas</h2>
+<p>A schema names the fields of a JSON object. Routes and other schemas refer to it by name, in any order.</p>
+<div class="code-wrap">
+  <div class="code-head"><span>schemas</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.schema("Address", {"city" =&gt; "String", "zip" =&gt; "String?"})
+doc.schema("User", {
+  "id"      =&gt; "Int64",
+  "name"    =&gt; "String",
+  "address" =&gt; "Address",
+})
+doc.schema("NewUser", {"name" =&gt; "String", "address" =&gt; "Address"})</code></pre>
+</div>
+<p>Names may contain letters, digits, dots, hyphens and underscores. Every declared field is listed on the docs page. Tarif does not mark fields as required, and it does not check the JSON your handlers send or receive.</p>
+<h2 id="types">Types</h2>
+<p>Types are written as strings, the way iyi writes them.</p><div class="table"><table><thead><tr><th>You write</th><th>In the document</th></tr></thead><tbody><tr><td><code>String</code>, <code>Bool</code></td><td>string, boolean</td></tr><tr><td><code>Int32</code>, <code>Int64</code>, <code>UInt8</code> and the other integers</td><td>integer</td></tr><tr><td><code>Float32</code>, <code>Float64</code></td><td>number</td></tr><tr><td><code>Time</code></td><td>string with format date-time</td></tr><tr><td><code>Array(User)</code></td><td>array of User</td></tr><tr><td><code>Hash(String, Int32)</code></td><td>object whose values are integers</td></tr><tr><td><code>String?</code> or <code>String | Nil</code></td><td>string or null</td></tr><tr><td><code>JSON::Any</code></td><td>any value</td></tr><tr><td><code>User</code></td><td>a link to the schema you declared</td></tr></tbody></table></div>
+<p>They nest, so <code>Hash(String, Array(User))?</code> works too. A name that is neither a known type nor a declared schema stops the program and is named in the message.</p>
+<h2 id="routes">Routes</h2>
+<p>One call per method and path:</p><div class="code-wrap">
+  <div class="code-head"><span>routes</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.route(
+  method: "POST",
+  path: "/users",
+  doc: "Create a user",
+  tag: "Users",
+  body: "NewUser",
+  res: "User",
+  status: [201, 400]
+)</code></pre>
+</div><div class="table"><table><thead><tr><th>Argument</th><th>Meaning</th><th>If you leave it out</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH or TRACE</td><td>needed</td></tr><tr><td><code>path</code></td><td>Starts with a slash. <code>/users/:id</code> and <code>/users/{id}</code> mean the same</td><td>needed</td></tr><tr><td><code>doc</code></td><td>One line shown as the title of the endpoint</td><td>empty</td></tr><tr><td><code>tag</code></td><td>The group it is listed under</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header and cookie parameters</td><td>none</td></tr><tr><td><code>body</code></td><td>Type of the JSON request body</td><td>no body</td></tr><tr><td><code>res</code></td><td>Type of the JSON response</td><td>no body</td></tr><tr><td><code>status</code></td><td>Status codes the route can answer with</td><td><code>[200]</code></td></tr></tbody></table></div>
+<p>The response type is attached to the success codes, except 204, which has no body.</p>
+<h2 id="params">Parameters</h2>
+<p><code>ParamDoc.new</code> takes a name, a place, a type and whether it is required, which is the default.</p><div class="code-wrap">
+  <div class="code-head"><span>parameters</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.route(
+  method: "GET",
+  path: "/users/:id/posts",
+  doc: "List a user's posts",
+  tag: "Users",
+  params: [
+    ParamDoc.new("id", "path", "Int64"),
+    ParamDoc.new("page", "query", "Int32", false),
+    ParamDoc.new("Accept-Language", "header", "String", false),
+  ],
+  res: "Array(String)",
+  status: [200, 404]
+)</code></pre>
+</div><p>The place is <code>path</code>, <code>query</code>, <code>header</code> or <code>cookie</code>. A path parameter is always required, and one you do not declare is added as a string.</p>
+<h2 id="serving">Serving the page</h2>
+<p><code>to_json</code> returns the OpenAPI document and <code>ui_html</code> returns the docs page. Build both once, before the server starts, and give <code>ui_html</code> the address of the document.</p><div class="code-wrap">
+  <div class="code-head"><span>serving</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import std/http::{Server, Response}
+import std/socket::{IyiSocket}
+
+spec = doc.to_json
+html = doc.ui_html("/openapi.json")
+
+listener = IyiSocket.listen("127.0.0.1", 8080)
+Server.serve(listener) do |req|
+  case req.path
+  when "/docs"         then Response.new(200, html, {"Content-Type" =&gt; "text/html; charset=utf-8"})
+  when "/openapi.json" then Response.new(200, spec, {"Content-Type" =&gt; "application/json; charset=utf-8"})
+  else                      Response.new(404, "Not Found", {"Content-Type" =&gt; "text/plain"})
+  end
+end</code></pre>
+</div><p>Anyone who can reach <code>/docs</code> can read the description of your API and send requests from it. If the API is private, put both addresses behind the same login.</p>
+<h2 id="proxy">Behind a proxy or prefix</h2>
+<p>If a proxy serves your API under a prefix, pass it as <code>server</code>. The docs page puts it in front of every path when it sends a request, and OpenAPI clients read the same value.</p><div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc = ApiDoc.new(title: "Users API", version: "0.1.0", server: "/users-api")
+html = doc.ui_html("/users-api/openapi.json")</code></pre>
+</div><div class="code-wrap">
+  <div class="code-head"><span>nginx</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="text">location /users-api/ {
+    proxy_pass http://127.0.0.1:8080/;
+}</code></pre>
+</div><p><code>server</code> can also be a full address, such as <code>https://api.example.com/v1</code>. If the docs page is on another origin, the API has to allow it with CORS headers. The live demo runs this way, under <code>/tarif/demo</code>.</p>
+<h2 id="page">Using the docs page</h2>
+<ul>
+<li>Ctrl K (Cmd K on a Mac) searches endpoints by path, method, title or tag.</li>
+<li>Try it opens a form with the parameters and an example body made from the schema.</li>
+<li>Authorization can be a bearer token, a user and password (Basic) or an API key in a header you name. It is sent with every request until you reload the page.</li>
+<li>The page loads nothing from other sites, so it works offline and inside a closed network.</li>
+</ul>
+<p>Try it on the <a href="/tarif/demo/docs">live demo</a>: log in with <code>POST /auth/login</code>, paste the token into Authorization, then add a recipe.</p>
+<h2 id="errors">Mistakes it catches</h2>
+<p>A declaration that cannot become a valid document stops the program at startup. The message begins with <code>Tarif:</code> and names the route.</p><div class="table"><table><thead><tr><th>Message contains</th><th>What to do</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>The same method and path were declared before. <code>/users/:id</code> and <code>/users/:name</code> count as the same path.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Use one of the eight methods listed under Routes.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Add the leading slash.</td></tr><tr><td><code>the path has no {id}</code></td><td>A path parameter was declared, but the path does not contain it.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Status codes go from 100 to 599.</td></tr></tbody></table></div><p>An unknown type is reported by <code>to_json</code>, because schemas may be declared after the routes that use them.</p>
+<h2 id="examples">Examples</h2>
+<p>Each one is in the repository and runs from its root folder. The recipe API behind the live demo is <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a>.</p><h3 id="ex-orders_api">Every type and parameter</h3><p>Nested schemas, a nullable field, a map, a date, a header parameter and a path with two parameters in one segment. Prints the document.</p><div class="code-wrap tall">
+  <div class="code-head"><span>iyi run examples/orders_api.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module examples/orders_api
+
+# Every kind of type and parameter in one document. Prints openapi.json.
+
+import src/tarif
+
+doc = ApiDoc.new(
+  title: "Orders API",
+  version: "1.4.0",
+  description: "Orders of a small shop",
+  server: "https://api.example.com/v1"
+)
+
+doc.schema("Customer", {
+  "id"    =&gt; "Int64",
+  "name"  =&gt; "String",
+  "email" =&gt; "String?",
+})
+
+doc.schema("OrderLine", {
+  "sku"      =&gt; "String",
+  "quantity" =&gt; "Int32",
+  "price"    =&gt; "Float64",
+})
+
+doc.schema("Order", {
+  "id"        =&gt; "Int64",
+  "customer"  =&gt; "Customer",
+  "lines"     =&gt; "Array(OrderLine)",
+  "paid"      =&gt; "Bool",
+  "placed_at" =&gt; "Time",
+  "labels"    =&gt; "Hash(String, String)",
+  "extra"     =&gt; "JSON::Any",
+})
+
+doc.schema("NewOrder", {
+  "customer_id" =&gt; "Int64",
+  "lines"       =&gt; "Array(OrderLine)",
+})
+
+doc.schema("Error", {"error" =&gt; "String"})
+
+doc.route(
+  method: "GET",
+  path: "/orders",
+  doc: "List orders",
+  tag: "Orders",
+  params: [
+    ParamDoc.new("paid", "query", "Bool", false),
+    ParamDoc.new("since", "query", "Time", false),
+  ],
+  res: "Array(Order)",
+  status: [200, 400]
+)
+
+doc.route(
+  method: "POST",
+  path: "/orders",
+  doc: "Place an order",
+  tag: "Orders",
+  params: [ParamDoc.new("Idempotency-Key", "header", "String")],
+  body: "NewOrder",
+  res: "Order",
+  status: [201, 409, 422]
+)
+
+doc.route(
+  method: "GET",
+  path: "/orders/:id/invoice-:number.json",
+  doc: "Get one invoice of an order",
+  tag: "Invoices",
+  params: [
+    ParamDoc.new("id", "path", "Int64"),
+    ParamDoc.new("number", "path", "Int32"),
+  ],
+  res: "Hash(String, Float64)",
+  status: [200, 404]
+)
+
+puts doc.to_json</code></pre>
+</div><h3 id="ex-notes_api">A complete server with an API key</h3><p>Reading is open. Adding and deleting need the key <code>demo-key</code> in <code>X-API-Key</code>. Runs on port 8081.</p><div class="code-wrap tall">
+  <div class="code-head"><span>iyi run examples/notes_api.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module examples/notes_api
+
+# A complete server: a list of notes, changed only with an API key.
+# In the docs page choose "API key" and enter: demo-key
+
+import std/http::{Server, Request, Response}
+import std/json::{JSON, serializable}
+import std/router::{Router}
+import std/socket::{IyiSocket}
+import src/tarif
+
+struct Note
+  getter id : Int32
+  getter text : String
+  derive serializable
+
+  def initialize(@id : Int32, @text : String)
+  end
+end
+
+doc = ApiDoc.new(title: "Notes API", version: "0.1.0", description: "Reading is open, changes need an API key.")
+doc.schema("Note", {"id" =&gt; "Int32", "text" =&gt; "String"})
+doc.schema("NewNote", {"text" =&gt; "String"})
+
+doc.route(method: "GET", path: "/notes", doc: "List notes", tag: "Notes", res: "Array(Note)")
+doc.route(method: "POST", path: "/notes", doc: "Add a note", tag: "Notes", body: "NewNote", res: "Note", status: [201, 401, 422])
+doc.route(method: "DELETE", path: "/notes/:id", doc: "Delete a note", tag: "Notes", params: [ParamDoc.new("id", "path", "Int32")], status: [204, 401, 404])
+
+html = doc.ui_html("/openapi.json")
+spec = doc.to_json
+
+notes = [Note.new(1, "Buy lentils")]
+next_id = 2
+
+def json_res(code : Int32, body : String) : Response
+  Response.new(code, body, {"Content-Type" =&gt; "application/json; charset=utf-8"})
+end
+
+def allowed?(req : Request) : Bool
+  req.header("X-API-Key") == "demo-key"
+end
+
+router = Router.new
+router.handle("GET /docs") { |req, params| Response.new(200, html, {"Content-Type" =&gt; "text/html; charset=utf-8"}) }
+router.handle("GET /openapi.json") { |req, params| json_res(200, spec) }
+router.handle("GET /notes") { |req, params| json_res(200, JSON.to_json(notes)) }
+
+router.handle("POST /notes") do |req, params|
+  body = JSON.parse?(req.body)
+  field = body &amp;&amp; body.as_h? ? body["text"]? : nil
+  text = field ? field.as_s? : nil
+  if !allowed?(req)
+    json_res(401, %({"error":"Send the key in X-API-Key"}))
+  elsif !text || text.strip.empty?
+    json_res(422, %({"error":"text is required"}))
+  else
+    note = Note.new(next_id, text)
+    next_id += 1
+    notes &lt;&lt; note
+    json_res(201, note.to_json)
+  end
+end
+
+router.handle("DELETE /notes/{id}") do |req, params|
+  if !allowed?(req)
+    json_res(401, %({"error":"Send the key in X-API-Key"}))
+  elsif notes.any? { |n| n.id.to_s == params["id"] }
+    notes = notes.reject { |n| n.id.to_s == params["id"] }
+    Response.new(204, "", {} of String =&gt; String)
+  else
+    json_res(404, %({"error":"No note has this id"}))
+  end
+end
+
+listener = IyiSocket.listen("127.0.0.1", 8081)
+puts "Notes API running at http://127.0.0.1:8081/docs"
+# One worker, because the handlers share the list.
+Server.serve(listener, workers: 1, max_body: 65536) { |req| router.call(req) }</code></pre>
+</div><h3 id="ex-export">Write the document to a file</h3><p>For client generators, or for a CI job that fails when the committed file is out of date.</p><div class="code-wrap tall">
+  <div class="code-head"><span>iyi run examples/export.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module examples/export
+
+# Writes the description to a file, for client generators or a CI check.
+
+import std/file::{File}
+import src/tarif
+
+doc = ApiDoc.new(title: "Status API", version: "0.1.0")
+doc.schema("HealthStatus", {"ok" =&gt; "Bool"})
+doc.route(method: "GET", path: "/health", doc: "Check that the service is up", res: "HealthStatus")
+
+File.write("openapi.json", doc.to_json + "\n")
+puts "Wrote openapi.json"</code></pre>
+</div><h3 id="ex-users_api">The smallest useful document</h3><p>A few routes and three schemas.</p><div class="code-wrap tall">
+  <div class="code-head"><span>iyi run examples/users_api.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module examples/users_api
+
+import src/tarif
+
+doc = ApiDoc.new(
+  title: "Users API",
+  version: "0.1.0",
+  description: "Example API documented with Tarif"
+)
+
+doc.schema("User", {
+  "id"    =&gt; "Int64",
+  "name"  =&gt; "String",
+  "email" =&gt; "String",
+})
+
+doc.schema("CreateUserRequest", {
+  "name"  =&gt; "String",
+  "email" =&gt; "String",
+})
+
+doc.schema("HealthStatus", {
+  "ok" =&gt; "Bool",
+})
+
+doc.route(
+  method: "GET",
+  path: "/health",
+  doc: "Service health status",
+  tag: "system",
+  res: "HealthStatus",
+  status: [200]
+)
+
+doc.route(
+  method: "GET",
+  path: "/users",
+  doc: "List users",
+  tag: "users",
+  params: [
+    ParamDoc.new("page", "query", "Int32", false),
+    ParamDoc.new("limit", "query", "Int32", false),
+  ],
+  res: "Array(User)",
+  status: [200]
+)
+
+doc.route(
+  method: "GET",
+  path: "/users/:id",
+  doc: "Get a user by id",
+  tag: "users",
+  params: [
+    ParamDoc.new("id", "path", "Int64", true),
+  ],
+  res: "User",
+  status: [200, 404]
+)
+
+doc.route(
+  method: "POST",
+  path: "/users",
+  doc: "Create a new user",
+  tag: "users",
+  body: "CreateUserRequest",
+  res: "User",
+  status: [201, 400]
+)
+
+puts doc.to_json</code></pre>
+</div>
+<h2 id="limits">What it does not do yet</h2>
+<ul>
+<li>It does not read routes from your code or from a web framework. You declare them.</li>
+<li>There is no command line tool and no YAML output.</li>
+<li>Request and response bodies are described as JSON only.</li>
+<li>Fields have no descriptions, examples or limits such as a maximum length.</li>
+</ul>
+    </main>
+  </div>
+
+  <footer class="wrap">
+    <span>hqn.com.tr/tarif · MIT License</span>
+    <span><a href="https://github.com/hakansen/iyi-tarif">github.com/hakansen/iyi-tarif</a></span>
+  </footer>
+  <script src="/tarif/site.js"></script>
+</body>
+</html>
