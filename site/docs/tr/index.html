@@ -17,7 +17,7 @@
   <meta property="og:description" content="Tarif ile bir API nasıl tanımlanır: şemalar, tipler, route'lar, parametreler, doküman sayfasını sunmak ve çalıştırabileceğiniz örnekler." />
   <meta property="og:url" content="https://hakan.sen.com.tr/tarif/docs/tr/" />
   <meta property="og:image" content="https://hakan.sen.com.tr/apps/tarif/media/shot-1.webp" />
-  <link rel="stylesheet" href="/tarif/style.css?v=d69b8a26" />
+  <link rel="stylesheet" href="/tarif/style.css?v=5133c5bf" />
 <script defer src="https://analytics.softviser.net/script.js" data-website-id="37d094ff-dfee-461c-9ac9-98b807300f56"></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
         <a href="/tarif/demo/docs/tr">Canlı demo</a>
         <a href="/tarif/docs/tr/" aria-current="page">Dokümanlar</a>
         <a href="#examples">Örnekler</a>
-        <a href="https://github.com/hakansen/iyi-tarif">GitHub</a>
+        <a href="https://github.com/hakansen/iyi-tarif" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
         <a href="/tarif/docs/" lang="en" hreflang="en">English</a>
       </nav>
     </div>
@@ -146,6 +146,7 @@ Server.serve(listener) do |req|
   end
 end</code></pre>
 </div><p><code>/docs</code> adresine ulaşan herkes API'nizin tanımını okuyabilir ve oradan istek gönderebilir. API herkese açık değilse iki adresi de aynı girişin arkasına alın.</p>
+<p><code>doc.to_yaml</code> aynı belgeyi YAML olarak verir. Bunu da sunucu başlamadan önce üretin ve <code>application/yaml</code> türüyle sunun. <a href="/tarif/demo/openapi.yaml">Demonun YAML belgesi</a>.</p>
 <h2 id="proxy">Proxy veya ön ek arkasında</h2>
 <p>API'niz bir proxy'nin arkasında, bir ön ek altında çalışıyorsa ön eki <code>server</code> ile verin. Doküman sayfası istek gönderirken bunu her yolun başına ekler, OpenAPI istemcileri de aynı değeri okur.</p><div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
@@ -170,7 +171,7 @@ doc.server("http://127.0.0.1:8080", doc: "Local")</code></pre>
 <li>Başlığın altındaki "openapi.json indir" bağlantısı, API'nin tanımını başka araçlarda kullanabilmeniz için indirir.</li>
 <li>Dene düğmesi, parametreleri ve gövdeyi örneklerinizle doldurulmuş bir formda açar. Form sayfanın üstünde açılır, dışına tıklayınca kapanır.</li>
 <li>Formdaki "curl olarak kopyala" düğmesi aynı isteği tek bir komut olarak verir. Linux ve macOS terminalinde, Windows'ta Git Bash'te çalışır. Yazdığınız token da komutun içindedir, paylaşmadan önce silin.</li>
-<li>"Bağlantıyı kopyala" tek bir endpoint'in adresini verir. Adresi açan kişi doğrudan o endpoint'e gelir.</li>
+<li>Yolun yanındaki zincir simgesi tek bir endpoint'in adresini verir. Adresi açan kişi doğrudan o endpoint'e gelir.</li>
 <li>Yanıtta durum kodu ve isteğin kaç milisaniye sürdüğü yazar.</li>
 <li>Yetkilendirme alanında bearer token, kullanıcı adı ve parola (Basic) veya adını sizin verdiğiniz bir başlıkta API anahtarı kullanabilirsiniz. Yazdığınız bilgi her istekle gönderilir.</li>
 <li>Buraya yazdıklarınız sayfa yenilenince kaybolmaz, sekmeyi kapatınca silinir. Tarayıcıda kalması için "Sekmeyi kapatınca da hatırla" kutusunu işaretleyin; ortak kullanılan bir bilgisayarda işaretlemeyin. Her sunucunun token'ı ayrı tutulur, test token'ı canlı sunucuya gitmez.</li>
@@ -496,7 +497,7 @@ puts doc.to_json</code></pre>
 <h2 id="limits">Henüz yapamadıkları</h2>
 <ul>
 <li>Route'ları kodunuzdan veya bir web çatısından okumaz, siz tanımlarsınız.</li>
-<li>Komut satırı aracı ve YAML çıktısı yok.</li>
+<li>Komut satırı aracı yok.</li>
 <li>İstek ve yanıt gövdeleri yalnızca JSON olarak tanımlanır.</li>
 <li>Bir route tek bir yetkilendirme türü alır. OAuth 2 ile query veya çerezde gönderilen anahtarlar desteklenmez.</li>
 </ul>
@@ -507,6 +508,6 @@ puts doc.to_json</code></pre>
     <span>hakan.sen.com.tr/tarif · MIT Lisansı</span>
     <span><a href="https://github.com/hakansen/iyi-tarif">github.com/hakansen/iyi-tarif</a></span>
   </footer>
-  <script src="/tarif/site.js"></script>
+  <script src="/tarif/site.js?v=cc0c9d3f"></script>
 </body>
 </html>

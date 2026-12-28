@@ -1,6 +1,7 @@
 module test/tarif_test
 
 import std/json::{JSON, Any}
+import std/yaml::{YAML}
 import src/tarif
 
 def spec_of(doc : Tarif) : Any
@@ -23,6 +24,14 @@ doc.route(method: "DELETE", path: "/items/:id", res: "Item", status: [204])
 spec = spec_of(doc)
 
 assert_eq("3.1.0", spec["openapi"].as_s)
+
+tricky = Tarif.new(title: "No: yes # x", version: "1.0", description: "two\nlines, \"quoted\" 😀")
+tricky.schema("On", {"on" => "String?"})
+tricky.field("On", "on", example: "no")
+tricky.route(method: "GET", path: "/on", res: "On")
+assert_includes(tricky.to_yaml, %(openapi: "3.1.0"\n))
+assert_includes(tricky.to_yaml, %(example: "no"))
+assert_eq(YAML.parse(tricky.to_json), YAML.parse(tricky.to_yaml), "YAML holds the same document as JSON")
 assert_eq("Test API", spec["info"]["title"].as_s)
 item = spec["paths"]["/items/{id}"]
 assert_eq(2, item["get"]["responses"].as_h.size, "a repeated status is written once")

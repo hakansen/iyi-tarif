@@ -2,6 +2,7 @@ import std/enumerable
 import std/json::{JSON, Builder}
 import std/html::{HTML}
 import std/text
+import std/yaml::{YAML}
 
 # The pot, for a page that names no icon of its own.
 ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='%23d98d3c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' d='M8 16Q4.500 16 4.500 19V20L2 22.500L4.500 25V26Q4.500 28.500 8 28.500M24 16Q27.500 16 27.500 19V20L30 22.500L27.500 25V26Q27.500 28.500 24 28.500'/%3E%3Cpath fill='%23c8692f' d='M7 14H25V26A5 5 0 0 1 20 31H12A5 5 0 0 1 7 26Z'/%3E%3Cpath fill='%234a2160' d='M7 19H25V25H7Z'/%3E%3Cpath fill='none' stroke='%23f0c26a' stroke-width='1.800' d='M8.400 22Q10.300 18.500 12.200 22T16 22T19.800 22T23.600 22'/%3E%3Cpath fill='%238a3d17' d='M6 13H26V15.500H6Z'/%3E%3Cg transform='translate(0 2) rotate(11 26 11)'%3E%3Cpath fill='%23e08a4c' d='M7 11Q8 4 16 4T25 11Z'/%3E%3Ccircle cx='16' cy='2.800' r='2.200' fill='%23f0c26a'/%3E%3C/g%3E%3C/svg%3E"
@@ -29,9 +30,9 @@ UI = <<-'HTML'
   .side :focus-visible{outline-color:var(--side-ink)}
   .side h1{margin:0 8px;font-size:21px;line-height:1.2;letter-spacing:-.01em}
   .side p{margin:4px 8px 20px;color:var(--side-soft);font-size:13px}
-  .search-btn{width:100%;display:flex;justify-content:space-between;background:none;border:1px solid var(--side-line);border-radius:6px;padding:7px 10px;color:var(--side-soft);margin-bottom:12px}
+  .search-btn{width:100%;display:flex;align-items:center;gap:8px;background:none;border:1px solid var(--side-line);border-radius:6px;padding:7px 10px;color:var(--side-soft);margin-bottom:12px}
   .search-btn:hover{color:var(--side-ink)}
-  .search-btn kbd{font:12px inherit}
+  .search-btn kbd{font:12px inherit;margin-left:auto}
   .nav-tag{margin:18px 8px 4px;font-weight:600;font-size:14px}
   .nav-item{display:grid;grid-template-columns:52px minmax(0,1fr);width:100%;background:none;border:0;border-radius:6px;padding:5px 8px;text-align:left;color:var(--side-ink)}
   .nav-item:hover{background:var(--side-line)}
@@ -53,6 +54,8 @@ UI = <<-'HTML'
   .op h3{margin:0 0 2px;font-size:18px;line-height:1.35}
   .op .path{overflow-wrap:anywhere}
   .btn{background:var(--accent);color:var(--on-accent);border:0;border-radius:6px;padding:7px 16px;font-weight:600}
+  .btn,.curl{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
   .btn:hover{opacity:.88}
   .cols{display:grid;grid-template-columns:1fr 1fr}
   .cols>div{padding:16px 22px 20px;min-width:0}
@@ -65,14 +68,15 @@ UI = <<-'HTML'
   .fields span{color:var(--soft);font-size:13px;text-align:right}
   .fields p{flex-basis:100%;margin:0;font-size:13px;color:var(--soft)}
   .fields a,.type a{color:var(--accent)}
-  .spec-link{display:inline-block;margin:0 8px 14px;color:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+  .spec-link{display:inline-flex;align-items:center;gap:6px;margin:0 8px 14px;color:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
   .note{color:var(--soft);font-size:13px;margin:4px 0}
   .res{padding:6px 0;border-bottom:1px dotted var(--line)}
   pre,textarea{display:block;width:100%;margin:0;padding:12px;background:var(--code);border:1px solid var(--line);border-radius:4px;overflow:auto;line-height:1.5}
   pre{max-height:460px}
   textarea{resize:vertical}
   .code-wrap{position:relative;margin-top:8px}
-  .copy-btn{position:absolute;top:7px;right:7px;background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:1px 8px;font-size:12px}
+  .copy-btn{position:absolute;top:7px;right:7px;background:var(--sheet);border:1px solid var(--line);border-radius:4px}
+  .copy-btn:has(+textarea){right:24px}
   .jk{color:var(--other)}.js{color:var(--get)}.jn{color:var(--put)}.jb{color:var(--post)}
   .try-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
   .try-head h2{margin:0;font-size:16px;overflow-wrap:anywhere}
@@ -84,11 +88,14 @@ UI = <<-'HTML'
   .try h4{margin-top:18px}
   .try .send{width:100%;margin-top:14px;padding:10px}
   .curl{width:100%;margin-top:8px;padding:7px 10px}
-  .link{background:none;border:0;padding:0 4px;margin-left:6px;font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+  .link{background:none;border:0;border-radius:4px;margin-left:2px;color:var(--accent);vertical-align:middle}
+  .link:hover{background:var(--code)}
   .made{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-size:13px}
   .made a{display:inline-flex;align-items:center;gap:8px;color:var(--soft);text-decoration:none}
   .made a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-  .top{position:fixed;right:18px;bottom:18px;z-index:5;padding:7px 14px;background:var(--sheet);box-shadow:0 2px 10px rgba(25,12,32,.18)}
+  .ico{display:inline-grid;place-items:center;width:28px;height:28px;padding:0}
+  .close.ico{width:34px;height:34px}
+  .top{position:fixed;right:18px;bottom:18px;z-index:5;background:var(--sheet);box-shadow:0 2px 10px rgba(25,12,32,.18)}
   [hidden]{display:none!important}
   dialog{background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:8px;width:min(560px,92vw);padding:0;margin-top:12vh}
   dialog::backdrop{background:rgba(25,12,32,.55)}
@@ -104,12 +111,13 @@ UI = <<-'HTML'
   </style>
   </head>
   <body>
+  <svg hidden><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L3 10l7 4 4 7zM21 3L10 14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-terminal" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M13 17h6"/></symbol></svg>
   <div class="layout" id="layout">
   <aside class="side">
   <h1 id="api-title">__TITLE__</h1>
   <p id="api-meta"></p>
-  <a class="spec-link" id="spec-link" download="openapi.json">Download openapi.json</a>
-  <button class="search-btn" id="open-search" type="button"><span>Search endpoints</span><kbd>Ctrl K</kbd></button>
+  <a class="spec-link" id="spec-link" download="openapi.json"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>Download openapi.json</span></a>
+  <button class="search-btn" id="open-search" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Search endpoints</span><kbd>Ctrl K</kbd></button>
   <nav id="nav" aria-label="Endpoints"></nav>
   </aside>
   <main>
@@ -119,9 +127,9 @@ UI = <<-'HTML'
   <footer class="made"><a href="https://hakan.sen.com.tr/tarif/" id="made-by"><img src="__POT__" alt="" width="22" height="22" /><span>Generated by Tarif</span></a></footer>
   </main>
   </div>
-  <button class="close top" id="to-top" type="button" hidden>Back to top</button>
+  <button class="close ico top" id="to-top" type="button" aria-label="Back to top" title="Back to top" hidden><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button>
   <dialog class="try" id="try" aria-label="Try an endpoint">
-  <div class="try-head"><h2 id="try-title" tabindex="-1"></h2><button class="close" id="close-try" type="button">Close</button></div>
+  <div class="try-head"><h2 id="try-title" tabindex="-1"></h2><button class="close ico" id="close-try" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <label id="server-row" hidden>Server <select id="server"></select></label>
   <label>Authorization <select id="auth-type"><option value="none">None</option><option value="bearer" selected>Bearer token</option><option value="basic">Basic</option><option value="apikey">API key</option></select></label>
   <label id="auth-key-row">Header name <input id="auth-key" value="X-API-Key" /></label>
@@ -167,7 +175,7 @@ UI = <<-'HTML'
   if(document.documentElement.lang==='tr'){
     const walk=document.createTreeWalker($('layout').parentNode,NodeFilter.SHOW_TEXT);
     while(walk.nextNode()){const n=walk.currentNode,s=n.data.trim();if(Object.hasOwn(TR,s)&&!n.parentNode.closest('script'))n.data=n.data.replace(s,()=>TR[s]);}
-    for(const a of ['aria-label','placeholder'])document.querySelectorAll(`[${a}]`).forEach(e=>e.setAttribute(a,t(e.getAttribute(a))));
+    for(const a of ['aria-label','placeholder','title'])document.querySelectorAll(`[${a}]`).forEach(e=>e.setAttribute(a,t(e.getAttribute(a))));
     $('made-by').href+='tr/';
   }
   $('spec-link').href=SPEC_URL;
@@ -193,7 +201,9 @@ UI = <<-'HTML'
       return `<span class="${c}">${esc(x)}</span>`;
     }).join('');
   }
-  function codeBlock(text,json){return `<div class="code-wrap"><button class="copy-btn" type="button" data-copy>${t('Copy')}</button><pre tabindex="0">${json?hlJson(pretty(text)):esc(text)}</pre></div>`;}
+  const icon=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const iconButton=(cls,n,label,more='')=>`<button class="${cls} ico" type="button" aria-label="${label}" title="${label}"${more}>${icon(n)}</button>`;
+  function codeBlock(text,json){return `<div class="code-wrap">${iconButton('copy-btn','copy',t('Copy'),' data-copy')}<pre tabindex="0">${json?hlJson(pretty(text)):esc(text)}</pre></div>`;}
   function prettyXml(xml){
     let pad=0;
     return xml.replace(/>\s*</g,'>\n<').split('\n').map(line=>{
@@ -211,8 +221,10 @@ UI = <<-'HTML'
       const area=document.createElement('textarea');area.value=text;b.after(area);area.select();
       ok=document.execCommand('copy');area.remove();b.focus();
     }
-    b.dataset.label??=b.textContent;
-    b.textContent=t(ok?'Copied':'Could not copy');setTimeout(()=>b.textContent=b.dataset.label,1500);
+    const use=b.querySelector('use'),words=b.querySelector('span');
+    const set=(href,label)=>{use.setAttribute('href',href);if(words)words.textContent=label;else{b.title=label;b.setAttribute('aria-label',label);}};
+    b.dataset.icon??=use.getAttribute('href');b.dataset.label??=words?words.textContent:b.title;
+    set(ok?'#i-check':'#i-close',t(ok?'Copied':'Could not copy'));setTimeout(()=>set(b.dataset.icon,b.dataset.label),1500);
   }
   document.addEventListener('click',e=>{
     const b=e.target.closest('[data-copy]');if(!b)return;
@@ -327,8 +339,8 @@ UI = <<-'HTML'
     form.innerHTML=params.map((p,i)=>p.in==='cookie'
         ?`<p class="note">${t("{0} is a cookie. Browsers send cookies themselves, so it can't be set here.",esc(p.name))}</p>`
         :`<label>${esc(p.name)} <span class="note">${esc(p.in)}${p.required?', '+t('required'):''}</span>${input(p,i)}</label>`).join('')
-      +(body?`<label>${t('Content type')} <select id="req-ct"><option>application/json</option><option>application/xml</option><option>text/plain</option></select></label><label for="req-body">${t('Body')}</label><div class="code-wrap"><button class="copy-btn" type="button" data-copy>${t('Copy')}</button><textarea id="req-body" rows="9" spellcheck="false">${esc(JSON.stringify(example(body),null,2))}</textarea></div>`:'')
-      +`<button class="btn send" type="submit">${t('Send request')}</button><button class="close curl" id="copy-curl" type="button">${t('Copy as curl')}</button>`;
+      +(body?`<label>${t('Content type')} <select id="req-ct"><option>application/json</option><option>application/xml</option><option>text/plain</option></select></label><label for="req-body">${t('Body')}</label><div class="code-wrap">${iconButton('copy-btn','copy',t('Copy'),' data-copy')}<textarea id="req-body" rows="9" spellcheck="false">${esc(JSON.stringify(example(body),null,2))}</textarea></div>`:'')
+      +`<button class="btn send" type="submit">${icon('send')}${t('Send request')}</button><button class="close curl" id="copy-curl" type="button">${icon('terminal')}<span>${t('Copy as curl')}</span></button>`;
     const request=()=>{
       let url=BASE+item.path;const qs=new URLSearchParams(),headers=new Headers({Accept:'application/json, */*'});
       applyAuth(headers);
@@ -426,7 +438,7 @@ UI = <<-'HTML'
           return `<div class="res"><strong>${esc(code)}</strong> ${esc(r.description)}${s?`<h5>${t('Returns')} <span class="type">${typeHtml(s)}</span></h5>${code<400?exampleBlock(s):''}`:''}</div>`;
         }).join('');
         const auth=authOf(item.op);
-        const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} <span class="path">${esc(item.path)}</span> <button class="link" type="button">${t('Copy link')}</button>${auth?`<p class="note">${t('Needs authorization: {0}',esc(auth.label))}${auth.doc?`. ${esc(auth.doc)}`:''}</p>`:''}</div><button class="btn" type="button">${t('Try it')}</button></div><div class="cols"><div><h4>${t('You send')}</h4>${sends||`<p class="note">${t('Nothing but the request.')}</p>`}</div><div><h4>${t('You get')}</h4>${gets}</div></div>`);
+        const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} <span class="path">${esc(item.path)}</span> ${iconButton('link','link',t('Copy link'))}${auth?`<p class="note">${icon('lock')} ${t('Needs authorization: {0}',esc(auth.label))}${auth.doc?`. ${esc(auth.doc)}`:''}</p>`:''}</div><button class="btn" type="button">${icon('play')}${t('Try it')}</button></div><div class="cols"><div><h4>${t('You send')}</h4>${sends||`<p class="note">${t('Nothing but the request.')}</p>`}</div><div><h4>${t('You get')}</h4>${gets}</div></div>`);
         el.querySelector('.btn').onclick=()=>openTry(item);
         el.querySelector('.link').onclick=e=>copy(linkTo(item.id),e.currentTarget);
       }
@@ -724,6 +736,11 @@ pub class Tarif
       all << ParamDoc.new(name, "path", "String", true) unless all.any? { |p| p.location == "path" && p.name == name }
     end
     @routes << RouteDoc.new(method, path, doc, tag, all, body, res, status.uniq, auth)
+  end
+
+  # The same document as `to_json`, as YAML. JSON is valid YAML, so it is read and written back.
+  pub def to_yaml : String
+    YAML.dump(YAML.parse(to_json))
   end
 
   pub def to_json : String

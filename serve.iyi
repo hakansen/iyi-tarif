@@ -176,6 +176,7 @@ end
 doc = recipe_doc(false)
 html = doc.ui_html("#{BASE}/openapi.json")
 spec_json = doc.to_json
+spec_yaml = doc.to_yaml
 doc_tr = recipe_doc(true)
 html_tr = doc_tr.ui_html("#{BASE}/openapi.tr.json", lang: "tr")
 spec_json_tr = doc_tr.to_json
@@ -268,6 +269,7 @@ router = Router.new
 router.handle("GET /{$}") { |req, params| Response.new(302, "", {"Location" => "#{BASE}/docs"}) }
 router.handle("GET /docs") { |req, params| Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"}) }
 router.handle("GET /openapi.json") { |req, params| json_res(200, spec_json) }
+router.handle("GET /openapi.yaml") { |req, params| Response.new(200, spec_yaml, {"Content-Type" => "application/yaml; charset=utf-8"}) }
 router.handle("GET /docs/tr") { |req, params| Response.new(200, html_tr, {"Content-Type" => "text/html; charset=utf-8"}) }
 router.handle("GET /openapi.tr.json") { |req, params| json_res(200, spec_json_tr) }
 router.handle("GET /health") { |req, params| json_res(200, %({"ok":true})) }

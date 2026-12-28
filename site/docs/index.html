@@ -17,7 +17,7 @@
   <meta property="og:description" content="How to describe an API with Tarif: schemas, types, routes, parameters, serving the docs page, and examples you can run." />
   <meta property="og:url" content="https://hakan.sen.com.tr/tarif/docs/" />
   <meta property="og:image" content="https://hakan.sen.com.tr/apps/tarif/media/shot-1.webp" />
-  <link rel="stylesheet" href="/tarif/style.css?v=d69b8a26" />
+  <link rel="stylesheet" href="/tarif/style.css?v=5133c5bf" />
 <script defer src="https://analytics.softviser.net/script.js" data-website-id="37d094ff-dfee-461c-9ac9-98b807300f56"></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
         <a href="/tarif/demo/docs">Live demo</a>
         <a href="/tarif/docs/" aria-current="page">Docs</a>
         <a href="#examples">Examples</a>
-        <a href="https://github.com/hakansen/iyi-tarif">GitHub</a>
+        <a href="https://github.com/hakansen/iyi-tarif" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
         <a href="/tarif/docs/tr/" lang="tr" hreflang="tr">Türkçe</a>
       </nav>
     </div>
@@ -146,6 +146,7 @@ Server.serve(listener) do |req|
   end
 end</code></pre>
 </div><p>Anyone who can reach <code>/docs</code> can read the description of your API and send requests from it. If the API is private, put both addresses behind the same login.</p>
+<p><code>doc.to_yaml</code> returns the same document as YAML. Build it before the server starts too, and serve it as <code>application/yaml</code>. <a href="/tarif/demo/openapi.yaml">The demo's YAML document</a>.</p>
 <h2 id="proxy">Behind a proxy or prefix</h2>
 <p>If a proxy serves your API under a prefix, pass it as <code>server</code>. The docs page puts it in front of every path when it sends a request, and OpenAPI clients read the same value.</p><div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
@@ -170,7 +171,7 @@ doc.server("http://127.0.0.1:8080", doc: "Local")</code></pre>
 <li>Download openapi.json, under the title, saves the description of the API for use in other tools.</li>
 <li>Try it opens a form with the parameters and a body, filled in from your examples. The panel opens over the page and closes with a click outside it.</li>
 <li>Copy as curl, in that form, gives the same request as one command for a terminal on Linux or macOS, or Git Bash on Windows. It includes the token you entered, so remove it before you share the command.</li>
-<li>Copy link gives the address of one endpoint. Whoever opens it lands on that endpoint.</li>
+<li>The chain icon next to a path copies the address of that endpoint. Whoever opens it lands on that endpoint.</li>
 <li>The response shows its status and how many milliseconds it took.</li>
 <li>Authorization can be a bearer token, a user and password (Basic) or an API key in a header you name. It is sent with every request.</li>
 <li>What you enter there survives a reload and is forgotten when you close the tab. Tick "Remember after I close this tab" to keep it in this browser; leave it off on a shared computer. Every server keeps its own token, so a test token never goes to the live server.</li>
@@ -496,7 +497,7 @@ puts doc.to_json</code></pre>
 <h2 id="limits">What it does not do yet</h2>
 <ul>
 <li>It does not read routes from your code or from a web framework. You declare them.</li>
-<li>There is no command line tool and no YAML output.</li>
+<li>There is no command line tool.</li>
 <li>Request and response bodies are described as JSON only.</li>
 <li>A route takes one kind of authorization. OAuth 2 and keys sent in the query or a cookie are not covered.</li>
 </ul>
@@ -507,6 +508,6 @@ puts doc.to_json</code></pre>
     <span>hakan.sen.com.tr/tarif · MIT License</span>
     <span><a href="https://github.com/hakansen/iyi-tarif">github.com/hakansen/iyi-tarif</a></span>
   </footer>
-  <script src="/tarif/site.js"></script>
+  <script src="/tarif/site.js?v=cc0c9d3f"></script>
 </body>
 </html>

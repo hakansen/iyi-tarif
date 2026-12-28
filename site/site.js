@@ -36,14 +36,21 @@ document.querySelectorAll('[data-tab]').forEach(btn => {
   };
 });
 
+const ICONS = { copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>', check: '<path d="M5 12.5l4.5 4.5L19 7"/>' };
+function setIcon(btn, name, label) {
+  btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+}
 document.querySelectorAll('[data-copy]').forEach(btn => {
+  const label = btn.textContent;
+  setIcon(btn, 'copy', label);
   btn.onclick = () => {
     const code = btn.closest('.code-wrap').querySelector('pre code');
     if (!code) return;
     navigator.clipboard.writeText(code.textContent).then(() => {
-      const old = btn.textContent;
-      btn.textContent = document.documentElement.lang === 'tr' ? 'Kopyalandı' : 'Copied';
-      setTimeout(() => btn.textContent = old, 1200);
+      setIcon(btn, 'check', document.documentElement.lang === 'tr' ? 'Kopyalandı' : 'Copied');
+      setTimeout(() => setIcon(btn, 'copy', label), 1200);
     });
   };
 });
