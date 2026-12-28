@@ -7,34 +7,29 @@
   <meta name="description" content="Declaration-first OpenAPI 3.1 documentation and built-in interactive test UI for the iyi programming language." />
   <style>
     :root {
-      --bg: #f7f7f5;
-      --surface: #ffffff;
-      --line: #e4e4e0;
-      --text: #18181b;
-      --muted: #5f6368;
-      --accent: #0f766e;
-      --accent-soft: #e6f4f1;
-      --code-bg: #141619;
-      --code-fg: #e5e7eb;
-      --code-line: #262a30;
+      color-scheme: light dark;
+      --bg: #f6f5f9; --surface: #fff; --line: #dcd7e2; --text: #231a2c; --muted: #665c70;
+      --accent: #5b2a72; --on-accent: #fff; --band: #33193f; --band-ink: #f1eaf5; --band-soft: #c0afcb; --band-line: #553a62;
+      --code-bg: #26122f; --code-fg: #f1eaf5; --code-line: #553a62;
     }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #19141d; --surface: #231c29; --line: #3d3246; --text: #eee8f2; --muted: #b0a4b9;
+        --accent: #d3a6ea; --on-accent: #24102e; --band: #120d16; --band-line: #3d3246; --code-bg: #1b151f; --code-line: #3d3246;
+      }
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .band :focus-visible, .code-wrap :focus-visible { outline-color: var(--band-ink); }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
     }
     a { color: inherit; text-decoration: none; }
-    .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      border-bottom: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(8px);
-    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .band { background: var(--band); color: var(--band-ink); }
     .nav {
       height: 58px;
       display: flex;
@@ -43,23 +38,26 @@
       gap: 16px;
     }
     .brand { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
-    .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); display: inline-block; }
-    .links { display: flex; align-items: center; gap: 20px; font-size: 14px; color: var(--muted); }
-    .links a:hover { color: var(--text); }
-    .hero { padding: 64px 0 40px; }
-    .hero h1 {
-      margin: 0 0 14px;
-      font-size: clamp(32px, 5vw, 50px);
-      line-height: 1.08;
-      letter-spacing: -0.03em;
-      max-width: 18ch;
-    }
-    .hero p {
-      margin: 0 0 26px;
-      color: var(--muted);
-      font-size: 17px;
-      max-width: 58ch;
-    }
+    .links { display: flex; align-items: center; gap: 20px; font-size: 14px; color: var(--band-soft); }
+    .links a:hover { color: var(--band-ink); }
+    .hero { padding-top: 48px; padding-bottom: 64px; }
+    .hero h1 { margin: 0 0 14px; font-size: clamp(32px, 5vw, 52px); line-height: 1.08; letter-spacing: -0.03em; max-width: 20ch; }
+    .hero > p { margin: 0 0 26px; color: var(--band-soft); font-size: 18px; max-width: 58ch; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 40px; align-items: start; }
+    .pair > * { min-width: 0; }
+    .pair .code-wrap { margin-top: 0; }
+    .sheet { background: var(--surface); color: var(--text); border-radius: 4px; }
+    .sheet-head { padding: 16px 20px; border-bottom: 3px double var(--line); }
+    .sheet-head strong { display: block; font-size: 18px; }
+    .sheet code { font: 13px ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; }
+    .get { color: #4b6b1f; font-weight: 700; font-size: 12px; }
+    @media (prefers-color-scheme: dark) { .get { color: #a9cc74; } }
+    .sheet-cols { display: grid; grid-template-columns: 1fr 1fr; }
+    .sheet-cols > div { padding: 14px 20px 20px; }
+    .sheet-cols > div + div { border-left: 1px solid var(--line); }
+    .sheet-cols b { display: block; margin-bottom: 6px; }
+    .sheet-cols p { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 5px 0; border-bottom: 1px dotted var(--line); font-size: 14px; }
+    .sheet-cols span { color: var(--muted); }
     .actions { display: flex; gap: 12px; flex-wrap: wrap; }
     .btn {
       display: inline-flex;
@@ -70,14 +68,14 @@
       font-size: 14px;
       font-weight: 600;
       border: 1px solid var(--line);
-      background: var(--surface);
+      border-color: var(--band-line);
       cursor: pointer;
     }
     .btn svg { width: 16px; height: 16px; }
     .btn-primary {
-      background: var(--text);
-      color: #fff;
-      border-color: var(--text);
+      background: var(--band-ink);
+      color: #33193f;
+      border-color: var(--band-ink);
     }
     .btn:hover { opacity: 0.9; }
     .code-wrap {
@@ -101,9 +99,9 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      background: #1f242b;
+      background: var(--band);
       color: #d1d5db;
-      border: 1px solid #30363d;
+      border: 1px solid var(--code-line);
       border-radius: 5px;
       padding: 3px 9px;
       font: 11px inherit;
@@ -118,12 +116,12 @@
       overflow-x: auto;
       font: 13px/1.62 ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-    .tk-kw { color: #7dd3fc; }
-    .tk-str { color: #86efac; }
-    .tk-num { color: #fcd34d; }
-    .tk-type { color: #c4b5fd; }
-    .tk-cmt { color: #6b7280; font-style: italic; }
-    .tk-key { color: #5eead4; }
+    .tk-kw { color: #d3a6ea; }
+    .tk-str { color: #a9cc74; }
+    .tk-num { color: #e8b45c; }
+    .tk-type { color: #9dbbdc; }
+    .tk-cmt { color: #b0a4b9; font-style: italic; }
+    .tk-key { color: #9dbbdc; }
     .tabs {
       display: flex;
       gap: 6px;
@@ -140,38 +138,15 @@
       cursor: pointer;
     }
     .tab.active {
-      background: var(--text);
-      color: #fff;
-      border-color: var(--text);
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: var(--accent);
     }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-      margin: 48px 0;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 20px;
-    }
-    .ico {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 12px;
-    }
-    .ico svg { width: 18px; height: 18px; }
-    .card h3 { margin: 0 0 6px; font-size: 15px; }
-    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin: 56px 0; }
+    .features h2 { margin: 0 0 6px; font-size: 18px; }
+    .features p { margin: 0; color: var(--muted); }
     .section { padding: 36px 0; border-top: 1px solid var(--line); }
     .section h2 { margin: 0 0 10px; font-size: 22px; letter-spacing: -0.02em; }
     .section p { color: var(--muted); max-width: 62ch; margin: 0 0 12px; }
@@ -191,7 +166,8 @@
     .eco a strong { color: var(--text); }
     footer {
       border-top: 1px solid var(--line);
-      padding: 24px 0 40px;
+      padding-top: 24px;
+      padding-bottom: 40px;
       color: var(--muted);
       font-size: 13px;
       display: flex;
@@ -199,17 +175,15 @@
       flex-wrap: wrap;
       gap: 12px;
     }
-    @media (max-width: 760px) {
-      .grid { grid-template-columns: 1fr; }
-      .hero { padding: 44px 0 28px; }
-      .links { gap: 12px; font-size: 13px; }
-    }
+    @media (max-width: 860px) { .features, .pair { grid-template-columns: 1fr; } }
+    @media (max-width: 480px) { .links { gap: 12px; font-size: 13px; } .links a:nth-child(2) { display: none; } .sheet-cols { grid-template-columns: 1fr; } .sheet-cols > div + div { border-left: 0; border-top: 1px solid var(--line); } }
   </style>
 </head>
 <body>
+  <div class="band">
   <header>
     <div class="wrap nav">
-      <a class="brand" href="/"><span class="dot"></span>tarif</a>
+      <a class="brand" href="/">tarif</a>
       <nav class="links">
         <a href="#examples">Examples</a>
         <a href="#features">Features</a>
@@ -219,11 +193,10 @@
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <h1>OpenAPI docs built for iyi.</h1>
+  <section class="wrap hero">
+      <h1>Declare a route, get its docs page.</h1>
       <p>
-        Tarif generates OpenAPI 3.1 JSON from route and schema declarations and serves a self-hosted interactive docs UI with zero external dependencies.
+        Tarif turns route and schema declarations in iyi into OpenAPI 3.1 and a docs page you can send requests from. Your own server serves both, and nothing loads from a CDN.
       </p>
       <div class="actions">
         <a class="btn btn-primary" href="#install">
@@ -236,6 +209,33 @@
         </a>
       </div>
 
+      <div class="pair">
+        <div class="code-wrap">
+          <div class="code-head"><span>You write</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+          <pre tabindex="0"><code data-lang="iyi">doc.route(
+  method: "GET",
+  path: "/recipes/:id",
+  doc: "Get a recipe",
+  params: [
+    ParamDoc.new("servings", "query", "Int32", false),
+  ],
+  res: "Recipe",
+  status: [200, 404]
+)</code></pre>
+        </div>
+        <div class="sheet">
+          <div class="sheet-head"><strong>Get a recipe</strong><span class="get">GET</span> <code>/recipes/{id}</code></div>
+          <div class="sheet-cols">
+            <div><b>You send</b><p><code>servings</code><span>integer, optional</span></p><p><code>id</code><span>string, path</span></p></div>
+            <div><b>You get</b><p>200 OK<span>Recipe</span></p><p>404 Not Found</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <main class="wrap">
+    <section>
       <div id="examples">
         <div class="tabs">
           <button class="tab active" type="button" data-tab="setup">Setup &amp; Server</button>
@@ -273,6 +273,7 @@ Server.serve(listener) do |req|
   case req.path
   when "/docs"         then Response.new(200, html, {"Content-Type" => "text/html; charset=utf-8"})
   when "/openapi.json" then Response.new(200, spec, {"Content-Type" => "application/json; charset=utf-8"})
+  when "/health"       then Response.new(200, "{\"ok\":true}", {"Content-Type" => "application/json; charset=utf-8"})
   else                      Response.new(404, "Not Found", {"Content-Type" => "text/plain"})
   end
 end</code></pre>
@@ -289,6 +290,8 @@ end</code></pre>
   "email"    => "String",
   "password" => "String",
 })
+
+doc.schema("TokenResponse", {"token" => "String"})
 
 doc.schema("User", {
   "id"    => "Int64",
@@ -339,7 +342,12 @@ doc.route(
           { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
         ],
         "responses": {
-          "200": { "description": "OK" },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/User" } }
+            }
+          },
           "404": { "description": "Not Found" }
         }
       }
@@ -351,33 +359,15 @@ doc.route(
       </div>
     </section>
 
-    <section class="grid" id="features">
-      <div class="card">
-        <div class="ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        </div>
-        <h3>Declaration-first</h3>
-        <p>Matches iyi's rule: never inspects handler bodies. Reads only route and schema declarations.</p>
-      </div>
-      <div class="card">
-        <div class="ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="16" y1="3" x2="16" y2="21"/></svg>
-        </div>
-        <h3>Built-in 3-panel UI</h3>
-        <p>Self-hosted docs page with an automatic sidebar index, Ctrl+K search, Try drawer, syntax highlighting, and copy buttons.</p>
-      </div>
-      <div class="card">
-        <div class="ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        </div>
-        <h3>Auth &amp; formats</h3>
-        <p>Test endpoints with Bearer, Basic, or API Key auth, and switch between JSON, XML, and plain text requests.</p>
-      </div>
+    <section class="features" id="features">
+      <div><h2>Your handlers stay as they are</h2><p>Tarif reads the declarations you give it and never looks inside a handler.</p></div>
+      <div><h2>Requests from the page</h2><p>Fill in the parameters and body and send. Bearer, Basic and API key authorization are built in.</p></div>
+      <div><h2>Mistakes stop at startup</h2><p>A duplicate route, an unknown status or a misspelled type is named before the server takes a request.</p></div>
     </section>
 
     <section class="section" id="install">
       <h2>Install &amp; run</h2>
-      <p>Clone the repository and run the included live demo:</p>
+      <p>Clone the repository and run the recipe API that comes with it:</p>
       <div class="code-wrap">
         <div class="code-head">
           <span>shell</span>
@@ -387,7 +377,7 @@ doc.route(
 cd iyi-tarif
 iyi run serve.iyi</code></pre>
       </div>
-      <p style="margin-top:12px;">Open <strong>http://127.0.0.1:8080/docs</strong> to browse the spec and send live requests.</p>
+      <p style="margin-top:12px;">Open <strong>http://127.0.0.1:8080/docs</strong> and send it a request.</p>
     </section>
 
     <section class="section">
@@ -410,16 +400,17 @@ iyi run serve.iyi</code></pre>
     function esc(s) {
       return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     }
+    // One pass over the raw text, so inserted markup is never matched again.
     function highlightIyi(code) {
-      return code.split('\n').map(line => {
-        if (/^\s*#/.test(line)) return `<span class="tk-cmt">${esc(line)}</span>`;
-        let h = esc(line);
-        h = h.replace(/("(?:\\.|[^"\\])*")/g, '<span class="tk-str">$1</span>');
-        h = h.replace(/\b(import|do|end|case|when|then|else|if|def|pub|struct|class)\b/g, '<span class="tk-kw">$1</span>');
-        h = h.replace(/\b(ApiDoc|ParamDoc|Server|Response|IyiSocket|String|Bool|Int32|Int64)\b/g, '<span class="tk-type">$1</span>');
-        h = h.replace(/\b(\d+)\b/g, '<span class="tk-num">$1</span>');
-        return h;
-      }).join('\n');
+      const token = /(#(?!\{).*)|("(?:\\.|[^"\\])*")|\b(import|do|end|case|when|then|else|if|def|pub|struct|class)\b|\b(ApiDoc|ParamDoc|Server|Response|IyiSocket)\b|\b(\d+)\b/g;
+      const names = ['cmt', 'str', 'kw', 'type', 'num'];
+      let out = '', last = 0;
+      for (const m of code.matchAll(token)) {
+        const kind = names[m.slice(1).findIndex(g => g !== undefined)];
+        out += esc(code.slice(last, m.index)) + `<span class="tk-${kind}">${esc(m[0])}</span>`;
+        last = m.index + m[0].length;
+      }
+      return out + esc(code.slice(last));
     }
     function highlightJson(code) {
       return esc(code).replace(/("(?:\\.|[^"\\])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?)/g, m => {
