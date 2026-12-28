@@ -34,6 +34,11 @@ assert_eq("#/components/schemas/Item", spec["paths"]["/items"]["post"]["requestB
 # The address in front of the paths
 assert_nil(spec["servers"]?, "no server unless one is given")
 assert_eq("/api", spec_of(Tarif.new(server: "/api"))["servers"][0]["url"].as_s)
+many = Tarif.new(server: "/api")
+many.server("https://test.example.com/api", doc: "Test")
+assert_eq(%([{"url":"/api"},{"url":"https://test.example.com/api","description":"Test"}]), spec_of(many)["servers"].to_json)
+assert_panics("is declared twice") { many.server("/api") }
+assert_panics("starts with neither") { many.server("test.example.com") }
 
 # Types
 item_ref = %({"$ref":"#/components/schemas/Item"})

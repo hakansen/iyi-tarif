@@ -39,7 +39,7 @@ UI = <<-'HTML'
   .m{font-size:12px;font-weight:700;color:var(--other)}
   .m-get{color:var(--get)}.m-post{color:var(--post)}.m-put,.m-patch{color:var(--put)}.m-delete{color:var(--del)}
   main{padding:40px clamp(18px,4vw,56px) 80px;max-width:1080px;width:100%}
-  .desc{font-size:18px;line-height:1.5;max-width:65ch;margin:0 0 36px}
+  .desc{font-size:18px;line-height:1.5;margin:0 0 36px}
   main h2{font-size:26px;letter-spacing:-.02em;margin:48px 0 14px}
   .op{background:var(--sheet);border:1px solid var(--line);border-radius:4px;margin-bottom:20px;scroll-margin-top:16px}
   .op-head{display:flex;align-items:flex-start;gap:16px;padding:18px 22px;border-bottom:3px double var(--line)}
@@ -76,6 +76,8 @@ UI = <<-'HTML'
   .close{background:none;border:1px solid var(--line);border-radius:6px;padding:3px 10px}
   .try label{display:block;margin-bottom:10px;font-size:14px}
   .try input,.try select{display:block;width:100%;margin-top:3px;padding:7px 9px;background:var(--bg);border:1px solid var(--line);border-radius:4px}
+  .try .tick{display:flex;align-items:center;gap:8px}
+  .try .tick input{width:auto;margin:0}
   .try h4{margin-top:18px}
   .try .send{width:100%;margin-top:14px;padding:10px}
   .curl{width:100%;margin-top:8px;padding:7px 10px}
@@ -111,10 +113,12 @@ UI = <<-'HTML'
   </div>
   <dialog class="try" id="try" aria-label="Try an endpoint">
   <div class="try-head"><h2 id="try-title" tabindex="-1"></h2><button class="close" id="close-try" type="button">Close</button></div>
+  <label id="server-row" hidden>Server <select id="server"></select></label>
   <label>Authorization <select id="auth-type"><option value="none">None</option><option value="bearer" selected>Bearer token</option><option value="basic">Basic</option><option value="apikey">API key</option></select></label>
   <label id="auth-key-row">Header name <input id="auth-key" value="X-API-Key" /></label>
   <label id="auth-user-row">User <input id="auth-user" autocomplete="off" /></label>
   <label id="auth-val-row"><span id="auth-val-name"></span> <input id="auth-val" type="password" autocomplete="off" /></label>
+  <label class="tick" id="auth-keep-row"><input id="auth-keep" type="checkbox" /> <span>Remember after I close this tab</span></label>
   <form id="try-form"></form>
   <h4>Response</h4>
   <p class="note" id="try-status" role="status"></p>
@@ -131,7 +135,8 @@ UI = <<-'HTML'
     'Download openapi.json':'openapi.json indir','Search endpoints':'Uç noktalarda ara','Endpoints':'Uç noktalar',
     'Loading the API description…':'API tanımı yükleniyor…','Try an endpoint':'Uç noktayı dene','Close':'Kapat',
     'Authorization':'Yetkilendirme','None':'Yok','Bearer token':'Bearer token','Basic':'Basic','API key':'API anahtarı',
-    'Header name':'Başlık adı','User':'Kullanıcı','Response':'Yanıt','Path, method, summary or tag':'Yol, metot, özet veya etiket',
+    'Header name':'Başlık adı','Server':'Sunucu','Remember after I close this tab':'Sekmeyi kapatınca da hatırla',
+    '{0} may not accept requests from this page (CORS).':'{0} bu sayfadan gelen isteklere izin vermiyor olabilir (CORS).','User':'Kullanıcı','Response':'Yanıt','Path, method, summary or tag':'Yol, metot, özet veya etiket',
     'Copy':'Kopyala','Copied':'Kopyalandı','Could not copy':'Kopyalanamadı','Copy link':'Bağlantıyı kopyala','Copy as curl':'curl olarak kopyala',
     '{0} or {1}':'{0} veya {1}','list of {0}':'{0} listesi','map of {0}':'{0} eşlemesi','any':'herhangi',
     'Token':'Token','Password':'Parola','Key':'Anahtar','Nothing sent yet.':'Henüz istek gönderilmedi.',
@@ -246,12 +251,35 @@ UI = <<-'HTML'
   function method(m){return `<span class="m m-${esc(m)}">${esc(m.toUpperCase())}</span>`;}
   function fields(rows){return `<ul class="fields">${rows.map(([n,type,more])=>`<li><code>${esc(n)}</code><span>${type}</span>${more||''}</li>`).join('')}</ul>`;}
 
+  // What the form remembers. Every server has its own credentials, so none is sent to another one.
+  // A reload keeps them; closing the tab forgets them unless the box is ticked.
+  const STORE='tarif '+SPEC_URL,stores=[()=>sessionStorage,()=>localStorage];
+  const MEMO={server:'',type:'bearer',key:'X-API-Key',keep:false,vals:{}};
+  // A browser that blocks storage throws; the form then works without memory.
+  for(const s of stores)try{const saved=JSON.parse(s().getItem(STORE));if(saved){Object.assign(MEMO,saved);break;}}catch(_){}
+  function remember(){
+    stores.forEach((s,i)=>{try{if(i===0||MEMO.keep)s().setItem(STORE,JSON.stringify(MEMO));else s().removeItem(STORE);}catch(_){}});
+  }
+  function slot(){return MEMO.vals[BASE]??={};}
   function syncAuth(){
-    const type=$('auth-type').value;
+    const type=MEMO.type;
+    $('auth-type').value=type;$('auth-key').value=MEMO.key;$('auth-user').value=slot().user||'';$('auth-val').value=slot()[type]||'';
+    $('auth-keep').checked=MEMO.keep;$('auth-keep-row').hidden=type==='none';
     $('auth-key-row').hidden=type!=='apikey';$('auth-user-row').hidden=type!=='basic';$('auth-val-row').hidden=type==='none';
     $('auth-val-name').textContent=t({bearer:'Token',basic:'Password',apikey:'Key'}[type]||'');
   }
-  $('auth-type').onchange=syncAuth;syncAuth();
+  $('auth-type').onchange=()=>{MEMO.type=$('auth-type').value;syncAuth();remember();};
+  $('auth-val').oninput=$('auth-user').oninput=$('auth-key').oninput=$('auth-keep').onchange=()=>{
+    slot()[MEMO.type]=$('auth-val').value;slot().user=$('auth-user').value;MEMO.key=$('auth-key').value;MEMO.keep=$('auth-keep').checked;remember();
+  };
+  $('server').onchange=()=>{BASE=MEMO.server=$('server').value;syncAuth();remember();};
+  function setServers(list){
+    const all=(list||[]).map(s=>({url:s.url.replace(/\/$/,''),doc:s.description}));
+    $('server').innerHTML=all.map(s=>`<option value="${esc(s.url)}">${esc(s.doc?`${s.doc}: ${s.url||'/'}`:s.url||'/')}</option>`).join('');
+    $('server-row').hidden=all.length<2;
+    BASE=(all.find(s=>s.url===MEMO.server)||all[0])?.url||'';
+    $('server').value=BASE;syncAuth();
+  }
   function applyAuth(headers){
     const type=$('auth-type').value,v=$('auth-val').value,u=$('auth-user').value;
     if(type==='bearer'&&v.trim())headers.set('Authorization','Bearer '+v.trim());
@@ -276,8 +304,7 @@ UI = <<-'HTML'
     $('try-status').textContent=t('Nothing sent yet.');$('try-res').innerHTML='';
     const auth=authOf(item.op);
     if(auth){
-      if(auth.type!==$('auth-type').value)$('auth-val').value='';
-      $('auth-type').value=auth.type;if(auth.header)$('auth-key').value=auth.header;syncAuth();
+      MEMO.type=auth.type;if(auth.header)MEMO.key=auth.header;syncAuth();
     }
     const params=item.op.parameters||[],body=jsonSchema(item.op.requestBody),form=$('try-form');
     // A required value starts filled in, an optional one is only suggested.
@@ -317,7 +344,10 @@ UI = <<-'HTML'
         const res=await fetch(url,opts),text=await res.text(),ms=Math.round(performance.now()-start),ct=res.headers.get('content-type')||'';
         $('try-status').textContent=[`${res.status} ${res.statusText}`.trim(),`${ms} ms`,ct].filter(Boolean).join(', ');
         $('try-res').innerHTML=text?codeBlock(ct.includes('xml')?prettyXml(text):text,ct.includes('json')):`<p class="note">${t('The response has no body.')}</p>`;
-      }catch(err){$('try-status').textContent=t('Request not completed: {0}',err.message);}
+      }catch(err){
+        const to=new URL(BASE||'/',location.href).origin;
+        $('try-status').textContent=t('Request not completed: {0}',err.message)+(to===location.origin?'':'. '+t('{0} may not accept requests from this page (CORS).',to));
+      }
     };
     $('try').showModal();$('try').scrollTop=0;$('try-title').focus();
   }
@@ -366,7 +396,7 @@ UI = <<-'HTML'
     $('api-title').textContent=spec.info.title;
     $('api-meta').textContent=t('Version {0}, OpenAPI {1}',spec.info.version,spec.openapi);
     $('api-desc').textContent=spec.info.description||'';
-    SCHEMAS=spec.components?.schemas||{};SCHEMES=spec.components?.securitySchemes||{};BASE=(spec.servers?.[0]?.url||'').replace(/\/$/,'');
+    SCHEMAS=spec.components?.schemas||{};SCHEMES=spec.components?.securitySchemes||{};setServers(spec.servers);
     const byTag=new Map();
     for(const [path,methods] of Object.entries(spec.paths||{}))for(const [m,op] of Object.entries(methods)){
       const item={path,method:m,op,tag:op.tags?.[0]||'default',id:m+path};
@@ -493,6 +523,14 @@ pub struct ParamDoc
   end
 end
 
+pub struct ServerDoc
+  getter url : String
+  getter doc : String
+
+  pub def initialize(@url : String, @doc : String)
+  end
+end
+
 pub struct AuthDoc
   getter kind : String
   getter header : String
@@ -572,12 +610,14 @@ pub class Tarif
   getter routes : Array(RouteDoc)
   getter schemas : SchemaRegistry
   getter openapi : String
-  getter server : String
+  getter servers : Array(ServerDoc)
   getter auths : Hash(String, AuthDoc)
   getter error_type : String | Nil
 
-  # *server* is the address in front of every path, such as "/api" behind a proxy.
-  pub def initialize(title : String = "API", version : String = "0.1.0", description : String = "", @server : String = "")
+  # *server* is the address in front of every path, such as "/api" behind a proxy. `doc.server` adds more.
+  pub def initialize(title : String = "API", version : String = "0.1.0", description : String = "", server : String = "")
+    @servers = [] of ServerDoc
+    @servers << ServerDoc.new(server, "") unless server.empty?
     @info = Info.new(title, version, description)
     @routes = [] of RouteDoc
     @schemas = SchemaRegistry.new
@@ -592,6 +632,15 @@ pub class Tarif
 
   pub def schema(name : String, fields : Hash(String, String)) : Nil
     @schemas.define(name, fields)
+  end
+
+  # One more address the API answers at. The docs page offers a choice once there are two.
+  pub def server(url : String, doc : String = "") : Nil
+    unless url.starts_with?("/") || url.starts_with?("http://") || url.starts_with?("https://")
+      raise "Tarif: server #{url.inspect} starts with neither '/', http:// nor https://"
+    end
+    raise "Tarif: server #{url.inspect} is declared twice" if @servers.any? { |s| s.url == url }
+    @servers << ServerDoc.new(url, doc)
   end
 
   # Adds to one field of a declared schema. *min* and *max* limit a number, or the length of a String.
@@ -672,10 +721,15 @@ pub class Tarif
           b.field("description", @info.description)
         end
 
-        unless @server.empty?
+        unless @servers.empty?
           b.field("servers")
           b.array do
-            b.object { b.field("url", @server) }
+            @servers.each do |s|
+              b.object do
+                b.field("url", s.url)
+                b.field("description", s.doc) unless s.doc.empty?
+              end
+            end
           end
         end
 

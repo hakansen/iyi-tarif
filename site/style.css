@@ -141,7 +141,7 @@ pre {
 .features p { margin: 0; color: var(--muted); }
 .section { padding: 36px 0; border-top: 1px solid var(--line); }
 .section h2 { margin: 0 0 10px; font-size: 22px; letter-spacing: -0.02em; }
-.section p { color: var(--muted); max-width: 62ch; margin: 0 0 12px; }
+.section p { color: var(--muted); margin: 0 0 12px; }
 .eco { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
 .eco a {
   background: var(--surface);
@@ -168,7 +168,8 @@ footer {
   gap: 12px;
 }
 @media (max-width: 860px) { .features, .pair { grid-template-columns: 1fr; } }
-@media (max-width: 480px) { .links { gap: 12px; font-size: 13px; } .links a { white-space: nowrap; } .links a:nth-child(3), .links a:nth-child(4):not(:last-child) { display: none; } .sheet-cols { grid-template-columns: 1fr; } .sheet-cols > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 480px) { .nav { gap: 10px; } .links { gap: 10px; font-size: 13px; } .links a { white-space: nowrap; } .links a:nth-child(3), .links a:nth-child(4):not(:last-child) { display: none; } .sheet-cols { grid-template-columns: 1fr; } .sheet-cols > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 340px) { .wrap { padding-left: 14px; padding-right: 14px; } }
 
 /* docs page */
 .doc { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; padding-top: 40px; padding-bottom: 64px; }
@@ -179,7 +180,7 @@ footer {
 .toc strong:first-child { margin-top: 0; }
 .doc h1 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; letter-spacing: -0.03em; }
 .doc h2 { margin: 48px 0 10px; font-size: 24px; letter-spacing: -0.02em; scroll-margin-top: 20px; }
-.doc main > p, .doc main > ul, .doc main > ol { max-width: 68ch; margin: 0 0 12px; }
+.doc main > p, .doc main > ul, .doc main > ol { margin: 0 0 12px; }
 .doc main a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .doc main > p code, .doc li code, .doc td code { font: 0.875em ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
 .doc .code-wrap { margin: 16px 0 20px; }

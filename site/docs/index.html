@@ -17,7 +17,7 @@
   <meta property="og:description" content="How to describe an API with Tarif: schemas, types, routes, parameters, serving the docs page, and examples you can run." />
   <meta property="og:url" content="https://hakan.sen.com.tr/tarif/docs/" />
   <meta property="og:image" content="https://hakan.sen.com.tr/apps/tarif/media/shot-1.webp" />
-  <link rel="stylesheet" href="/tarif/style.css" />
+  <link rel="stylesheet" href="/tarif/style.css?v=7103bd0f" />
 <script defer src="https://analytics.softviser.net/script.js" data-website-id="37d094ff-dfee-461c-9ac9-98b807300f56"></script>
 </head>
 <body>
@@ -157,6 +157,13 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
     proxy_pass http://127.0.0.1:8080/;
 }</code></pre>
 </div><p><code>server</code> can also be a full address, such as <code>https://api.example.com/v1</code>. If the docs page is on another origin, the API has to allow it with CORS headers. The live demo runs this way, under <code>/tarif/demo</code>.</p>
+<h3 id="servers">More than one server</h3>
+<p>Add the other addresses with <code>doc.server</code>. "Try it" then offers a choice, and the first one is the default:</p><div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc = Tarif.new(title: "Users API", server: "https://api.example.com")
+doc.server("https://test.example.com", doc: "Test")
+doc.server("http://127.0.0.1:8080", doc: "Local")</code></pre>
+</div><p>A server on another address than the page must allow the page with CORS headers.</p>
 <h2 id="page">Using the docs page</h2>
 <ul>
 <li>Ctrl K (Cmd K on a Mac) searches endpoints by path, method, title or tag.</li>
@@ -165,7 +172,8 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 <li>Copy as curl, in that form, gives the same request as one command for a terminal on Linux or macOS, or Git Bash on Windows. It includes the token you entered, so remove it before you share the command.</li>
 <li>Copy link gives the address of one endpoint. Whoever opens it lands on that endpoint.</li>
 <li>The response shows its status and how many milliseconds it took.</li>
-<li>Authorization can be a bearer token, a user and password (Basic) or an API key in a header you name. It is sent with every request until you reload the page.</li>
+<li>Authorization can be a bearer token, a user and password (Basic) or an API key in a header you name. It is sent with every request.</li>
+<li>What you enter there survives a reload and is forgotten when you close the tab. Tick "Remember after I close this tab" to keep it in this browser; leave it off on a shared computer. Every server keeps its own token, so a test token never goes to the live server.</li>
 <li>The page loads nothing from other sites, so it works offline and inside a closed network.</li>
 </ul>
 <p>The labels on the page are in English. Pass <code>lang: "tr"</code> for Turkish; the titles and descriptions you declare are shown as you wrote them. The demo has both: <a href="/tarif/demo/docs">English</a> and <a href="/tarif/demo/docs/tr">Turkish</a>.</p><div class="code-wrap">

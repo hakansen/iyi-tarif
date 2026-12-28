@@ -17,7 +17,7 @@
   <meta property="og:description" content="Tarif ile bir API nasıl tanımlanır: şemalar, tipler, route'lar, parametreler, doküman sayfasını sunmak ve çalıştırabileceğiniz örnekler." />
   <meta property="og:url" content="https://hakan.sen.com.tr/tarif/docs/tr/" />
   <meta property="og:image" content="https://hakan.sen.com.tr/apps/tarif/media/shot-1.webp" />
-  <link rel="stylesheet" href="/tarif/style.css" />
+  <link rel="stylesheet" href="/tarif/style.css?v=7103bd0f" />
 <script defer src="https://analytics.softviser.net/script.js" data-website-id="37d094ff-dfee-461c-9ac9-98b807300f56"></script>
 </head>
 <body>
@@ -157,6 +157,13 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
     proxy_pass http://127.0.0.1:8080/;
 }</code></pre>
 </div><p><code>server</code>, <code>https://api.example.com/v1</code> gibi tam bir adres de olabilir. Doküman sayfası başka bir adresten açılıyorsa API'nin buna CORS başlıklarıyla izin vermesi gerekir. Canlı demo, <code>/tarif/demo</code> ön ekiyle çalışıyor.</p>
+<h3 id="servers">Birden fazla sunucu</h3>
+<p>Diğer adresleri <code>doc.server</code> ile ekleyin. Dene paneli o zaman sunucu seçtirir, ilk adres varsayılandır:</p><div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc = Tarif.new(title: "Users API", server: "https://api.example.com")
+doc.server("https://test.example.com", doc: "Test")
+doc.server("http://127.0.0.1:8080", doc: "Local")</code></pre>
+</div><p>Sayfadan farklı bir adresteki sunucunun, sayfaya CORS başlıklarıyla izin vermesi gerekir.</p>
 <h2 id="page">Doküman sayfasını kullanmak</h2>
 <ul>
 <li>Ctrl K (Mac'te Cmd K) endpoint'leri yola, metoda, başlığa veya etikete göre arar.</li>
@@ -165,7 +172,8 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
 <li>Formdaki "curl olarak kopyala" düğmesi aynı isteği tek bir komut olarak verir. Linux ve macOS terminalinde, Windows'ta Git Bash'te çalışır. Yazdığınız token da komutun içindedir, paylaşmadan önce silin.</li>
 <li>"Bağlantıyı kopyala" tek bir endpoint'in adresini verir. Adresi açan kişi doğrudan o endpoint'e gelir.</li>
 <li>Yanıtta durum kodu ve isteğin kaç milisaniye sürdüğü yazar.</li>
-<li>Yetkilendirme alanında bearer token, kullanıcı adı ve parola (Basic) veya adını sizin verdiğiniz bir başlıkta API anahtarı kullanabilirsiniz. Sayfayı yenileyene kadar her istekle gönderilir.</li>
+<li>Yetkilendirme alanında bearer token, kullanıcı adı ve parola (Basic) veya adını sizin verdiğiniz bir başlıkta API anahtarı kullanabilirsiniz. Yazdığınız bilgi her istekle gönderilir.</li>
+<li>Buraya yazdıklarınız sayfa yenilenince kaybolmaz, sekmeyi kapatınca silinir. Tarayıcıda kalması için "Sekmeyi kapatınca da hatırla" kutusunu işaretleyin; ortak kullanılan bir bilgisayarda işaretlemeyin. Her sunucunun token'ı ayrı tutulur, test token'ı canlı sunucuya gitmez.</li>
 <li>Sayfa başka sitelerden hiçbir şey yüklemez; internet olmadan ve kapalı ağlarda da çalışır.</li>
 </ul>
 <p>Sayfadaki düğme ve başlıklar varsayılan olarak İngilizcedir. Türkçe için <code>lang: "tr"</code> verin; tanımlarda yazdığınız başlık ve açıklamalar olduğu gibi gösterilir. Demoda ikisi de var: <a href="/tarif/demo/docs/tr">Türkçe</a> ve <a href="/tarif/demo/docs">İngilizce</a>.</p><div class="code-wrap">

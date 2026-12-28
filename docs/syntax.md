@@ -16,6 +16,8 @@ doc = Tarif.new(
 
 Behind a proxy prefix, add `server: "/prefix"`. It goes into `servers` in the document, and the docs page puts it in front of every path it requests.
 
+`doc.server("https://test.example.com", doc: "Test")` adds another address. With two or more, the docs page asks which one to send to and keeps a separate token for each.
+
 ## Schemas
 
 ```crystal
