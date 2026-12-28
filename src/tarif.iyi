@@ -206,6 +206,7 @@ UI = <<-'HTML'
     return esc(s.type||t('any'))+(s.format?` (${esc(s.format)})`:'');
   }
   function leaf(s){return s?.anyOf?leaf(s.anyOf.find(x=>x.type!=='null')):s?.type==='array'?leaf(s.items):s||{};}
+  function given(s){return s.example??s.anyOf?.find(x=>x.example!==undefined)?.example;}
   function show(v){return typeof v==='string'?v:JSON.stringify(v);}
   // The sentences under a field: description, allowed values, limits, default, example.
   function about(s,doc,ex){
@@ -221,7 +222,7 @@ UI = <<-'HTML'
   }
   function example(s,seen=[]){
     if(!s)return null;
-    if(s.examples)return s.examples[0];
+    const ex=given(s);if(ex!==undefined)return ex;
     if(s.default!==undefined)return s.default;
     if(s.enum)return s.enum[0];
     if(s.$ref){
@@ -385,12 +386,17 @@ UI = <<-'HTML'
     for(const n of names){
       const id='schema-'+n,props=Object.entries(SCHEMAS[n].properties||{});
       navButton('schema',esc(n),id);
-      sheet($('schemas'),id,`<div class="op-head"><h3>${esc(n)}</h3></div><div class="cols"><div>${fields(props.map(([k,v])=>[k,typeHtml(v)+((SCHEMAS[n].required||[]).includes(k)?'':', '+t('optional')),about(v,v.description,v.examples?.[0])]))}</div><div>${exampleBlock({$ref:'#/components/schemas/'+n})}</div></div>`);
+      sheet($('schemas'),id,`<div class="op-head"><h3>${esc(n)}</h3></div><div class="cols"><div>${fields(props.map(([k,v])=>[k,typeHtml(v)+((SCHEMAS[n].required||[]).includes(k)?'':', '+t('optional')),about(v,v.description,given(v))]))}</div><div>${exampleBlock({$ref:'#/components/schemas/'+n})}</div></div>`);
     }
+  }
+  // Postman and other clients need the full address, which the served document may leave out.
+  function fullSpec(spec){
+    const servers=(spec.servers||[{url:''}]).map(s=>({...s,url:new URL(s.url||'/',location.href).href.replace(/\/$/,'')}));
+    $('spec-link').href=URL.createObjectURL(new Blob([JSON.stringify({...spec,servers},null,2)],{type:'application/json'}));
   }
   function openHash(){let id=location.hash.slice(1);try{id=decodeURIComponent(id);}catch(_){}if(id)jumpTo(id);}
   addEventListener('hashchange',openHash);
-  fetch(SPEC_URL).then(r=>{if(!r.ok)throw new Error(t('the server answered {0}',r.status));return r.json();}).then(render).then(openHash)
+  fetch(SPEC_URL).then(r=>{if(!r.ok)throw new Error(t('the server answered {0}',r.status));return r.json();}).then(spec=>{render(spec);fullSpec(spec);openHash();})
     .catch(err=>{$('api-desc').textContent=t('Could not load the API description from {0}: {1}. Check that the server answers this address, then reload.',SPEC_URL,err.message);});
   </script>
   </body>
@@ -849,15 +855,18 @@ pub class Tarif
         b.field("default")
         write_value(b, default)
       end
-      unless example.nil?
-        b.field("examples")
-        b.array { write_value(b, example) }
+      # `example`, because Postman does not read the newer `examples`.
+      unless example.nil? || members.size > 1
+        b.field("example")
+        write_value(b, example)
       end
 
       if members.size > 1
         b.field("anyOf")
         b.array do
-          members.each { |m| write_type(b, m, m.strip == "Nil" ? nil : limits) }
+          # Postman finds the example of a union only inside the member it belongs to.
+          holder = example.nil? ? nil : members.find { |m| Tarif.fits?(m, example) }
+          members.each { |m| write_type(b, m, m == "Nil" ? nil : limits, example: m == holder ? example : nil) }
         end
       elsif type.starts_with?("Array(") && type.ends_with?(")")
         b.field("type", "array")

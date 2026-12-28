@@ -6,7 +6,7 @@ import std/uri::{Params}
 import src/tarif
 
 # A small recipe API. Everything lives in memory and starts over on restart.
-# PORT picks the port. BASE_PATH is the prefix a proxy serves it under.
+# PORT picks the port. BASE_PATH is the prefix a proxy serves it under, SERVER_URL the full address clients use.
 
 BASE        = ENV["BASE_PATH"]? || ""
 PORT        = (ENV["PORT"]? || "8080").to_i
@@ -47,7 +47,7 @@ def recipe_doc(tr : Bool) : Tarif
     title: tr ? "Tarif API" : "Recipe API",
     version: "0.2.0",
     description: tr ? "Türk ev yemekleri, sofradaki kişi sayısına göre ölçeklenir. Okumak herkese açık. Tarif eklemek veya silmek için admin@example.com ve secret parolasıyla giriş yapın, gelen token'ı Yetkilendirme alanına yapıştırın. Sunucu yeniden başlayınca liste bu dört tarife döner." : "Turkish home recipes, scaled to the number of people at the table. Reading is open. To add or delete a recipe, log in as admin@example.com with the password secret, then paste the token into Authorization. The list goes back to these four recipes when the server restarts.",
-    server: BASE
+    server: ENV["SERVER_URL"]? || BASE
   )
 
   doc.schema("Ingredient", {

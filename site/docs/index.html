@@ -35,7 +35,7 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#errors">Mistakes it catches</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The smallest useful document</a><strong>Status</strong><a href="#limits">What it does not do yet</a></nav>
+    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#postman">Using it in Postman</a><a href="#errors">Mistakes it catches</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The smallest useful document</a><strong>Status</strong><a href="#limits">What it does not do yet</a></nav>
     <main>
       <h1>Tarif docs</h1>
       <p>Describe the routes and data of an API written in iyi, and get an OpenAPI 3.1 document and a docs page that sends requests.</p>
@@ -171,6 +171,14 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
   <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", lang: "tr")</code></pre>
 </div>
 <p>Try it on the <a href="/tarif/demo/docs">live demo</a>: log in with <code>POST /auth/login</code>, paste the token into Authorization, then add a recipe.</p>
+<h2 id="postman">Using it in Postman</h2>
+<ol>
+<li>On the docs page click Download openapi.json. The file gets the full address of your API, which Postman needs.</li>
+<li>In Postman click Import, choose the file and import it as a collection.</li>
+<li>If the requests show <code>&lt;string&gt;</code> instead of your examples, import again and set Parameter generation to Example under View Import Settings. Newer versions of Postman use the examples on their own.</li>
+<li>Routes with <code>auth</code> read their token from a variable. Add it to the collection: <code>bearerToken</code> for bearer, <code>apiKey</code> for an API key.</li>
+</ol>
+<p>To import from a link instead of a file, give Tarif the full address: <code>server: "https://api.example.com"</code>. A single request can also go through Copy as curl, since Postman imports curl commands.</p>
 <h2 id="errors">Mistakes it catches</h2>
 <p>A declaration that cannot become a valid document stops the program at startup. The message begins with <code>Tarif:</code> and names the route.</p><div class="table"><table><thead><tr><th>Message contains</th><th>What to do</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>The same method and path were declared before. <code>/users/:id</code> and <code>/users/:name</code> count as the same path.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Use one of the eight methods listed under Routes.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Add the leading slash.</td></tr><tr><td><code>the path has no {id}</code></td><td>A path parameter was declared, but the path does not contain it.</td></tr><tr><td><code>"long" is not Int32</code></td><td>An example, default or allowed value does not match the type of the field.</td></tr><tr><td><code>auth "tokn" is not declared</code></td><td>Declare it with <code>doc.auth</code>, or correct the name on the route.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Status codes go from 100 to 599.</td></tr></tbody></table></div><p>An unknown type is reported by <code>to_json</code>, because schemas may be declared after the routes that use them.</p>
 <h2 id="examples">Examples</h2>

@@ -179,7 +179,7 @@ footer {
 .toc strong:first-child { margin-top: 0; }
 .doc h1 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; letter-spacing: -0.03em; }
 .doc h2 { margin: 48px 0 10px; font-size: 24px; letter-spacing: -0.02em; scroll-margin-top: 20px; }
-.doc main > p, .doc main > ul { max-width: 68ch; margin: 0 0 12px; }
+.doc main > p, .doc main > ul, .doc main > ol { max-width: 68ch; margin: 0 0 12px; }
 .doc main a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .doc main > p code, .doc li code, .doc td code { font: 0.875em ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
 .doc .code-wrap { margin: 16px 0 20px; }

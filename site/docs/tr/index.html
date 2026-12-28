@@ -35,7 +35,7 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="Bu sayfada"><strong>Rehber</strong><a href="#start">Hızlı başlangıç</a><a href="#schemas">Şemalar</a><a href="#types">Tipler</a><a href="#routes">Route'lar</a><a href="#auth">Yetkilendirme ve hatalar</a><a href="#params">Parametreler</a><a href="#serving">Sayfayı sunmak</a><a href="#proxy">Proxy veya ön ek arkasında</a><a href="#page">Doküman sayfasını kullanmak</a><a href="#errors">Yakaladığı hatalar</a><strong>Örnekler</strong><a href="#ex-orders_api">Bütün tipler ve parametreler</a><a href="#ex-notes_api">API anahtarlı tam bir sunucu</a><a href="#ex-export">Belgeyi dosyaya yazmak</a><a href="#ex-users_api">İşe yarayan en küçük belge</a><strong>Durum</strong><a href="#limits">Henüz yapamadıkları</a></nav>
+    <nav class="toc" aria-label="Bu sayfada"><strong>Rehber</strong><a href="#start">Hızlı başlangıç</a><a href="#schemas">Şemalar</a><a href="#types">Tipler</a><a href="#routes">Route'lar</a><a href="#auth">Yetkilendirme ve hatalar</a><a href="#params">Parametreler</a><a href="#serving">Sayfayı sunmak</a><a href="#proxy">Proxy veya ön ek arkasında</a><a href="#page">Doküman sayfasını kullanmak</a><a href="#postman">Postman'de kullanmak</a><a href="#errors">Yakaladığı hatalar</a><strong>Örnekler</strong><a href="#ex-orders_api">Bütün tipler ve parametreler</a><a href="#ex-notes_api">API anahtarlı tam bir sunucu</a><a href="#ex-export">Belgeyi dosyaya yazmak</a><a href="#ex-users_api">İşe yarayan en küçük belge</a><strong>Durum</strong><a href="#limits">Henüz yapamadıkları</a></nav>
     <main>
       <h1>Tarif dokümanları</h1>
       <p>iyi ile yazdığınız API'nin route'larını ve verilerini tanımlayın; Tarif size bir OpenAPI 3.1 belgesi ve istek gönderebilen bir doküman sayfası versin.</p>
@@ -171,6 +171,14 @@ html = doc.ui_html("/users-api/openapi.json")</code></pre>
   <pre tabindex="0"><code data-lang="iyi">html = doc.ui_html("/openapi.json", lang: "tr")</code></pre>
 </div>
 <p><a href="/tarif/demo/docs/tr">Canlı demoda</a> deneyin: <code>POST /auth/login</code> ile giriş yapın, token'ı Yetkilendirme alanına yapıştırın, sonra bir tarif ekleyin.</p>
+<h2 id="postman">Postman'de kullanmak</h2>
+<ol>
+<li>Doküman sayfasında "openapi.json indir" bağlantısına tıklayın. İndirilen dosyaya API'nizin tam adresi yazılır; Postman'in buna ihtiyacı var.</li>
+<li>Postman'de Import'a tıklayın, dosyayı seçin ve koleksiyon olarak içe aktarın.</li>
+<li>İsteklerde örnekleriniz yerine <code>&lt;string&gt;</code> görünüyorsa yeniden içe aktarın ve View Import Settings altındaki Parameter generation ayarını Example yapın. Postman'in yeni sürümleri örnekleri kendiliğinden kullanır.</li>
+<li><code>auth</code> verdiğiniz route'lar token'ı bir değişkenden okur. Koleksiyona ekleyin: bearer için <code>bearerToken</code>, API anahtarı için <code>apiKey</code>.</li>
+</ol>
+<p>Dosya yerine bağlantıyla içe aktarmak için Tarif'e tam adresi verin: <code>server: "https://api.example.com"</code>. Tek bir isteği "curl olarak kopyala" ile de taşıyabilirsiniz, Postman curl komutlarını içe aktarır.</p>
 <h2 id="errors">Yakaladığı hatalar</h2>
 <p>Geçerli bir belgeye dönüşemeyecek bir tanım, programı daha açılırken durdurur. Mesaj <code>Tarif:</code> ile başlar ve hangi route olduğunu söyler.</p><div class="table"><table><thead><tr><th>Mesajda geçen</th><th>Ne yapmalı</th></tr></thead><tbody><tr><td><code>GET /users is declared twice</code></td><td>Aynı metot ve yol daha önce tanımlanmış. <code>/users/:id</code> ile <code>/users/:name</code> aynı yol sayılır.</td></tr><tr><td><code>OpenAPI has no method "ANY"</code></td><td>Route'lar bölümündeki sekiz metottan birini kullanın.</td></tr><tr><td><code>a path starts with '/'</code></td><td>Yolun başına eğik çizgi ekleyin.</td></tr><tr><td><code>the path has no {id}</code></td><td>Tanımladığınız path parametresi yolun içinde geçmiyor.</td></tr><tr><td><code>"long" is not Int32</code></td><td>Örnek, varsayılan veya izin verilen bir değer alanın tipine uymuyor.</td></tr><tr><td><code>auth "tokn" is not declared</code></td><td><code>doc.auth</code> ile tanımlayın veya route'taki adı düzeltin.</td></tr><tr><td><code>99 is not an HTTP status</code></td><td>Durum kodları 100 ile 599 arasındadır.</td></tr></tbody></table></div><p>Bilinmeyen tipi <code>to_json</code> bildirir, çünkü şemalar kendilerini kullanan route'lardan sonra da tanımlanabilir.</p>
 <h2 id="examples">Örnekler</h2>
