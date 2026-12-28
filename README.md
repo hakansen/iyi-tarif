@@ -1,4 +1,4 @@
-<img src="site/icon.svg" alt="" width="96" height="96">
+<img src="site/icon.svg" alt="" width="160" height="160">
 
 # Tarif
 

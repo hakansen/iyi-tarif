@@ -1,6 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <title>Tarif</title>
-  <rect width="32" height="32" rx="7" fill="#4a2160"/>
-  <path fill="none" stroke="#e6d3f0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M8 7Q5.5 7 5.5 9.5V13.5L3.5 16L5.5 18.5V22.5Q5.5 25 8 25M24 7Q26.500 7 26.500 9.500V13.500L28.500 16L26.500 18.500V22.500Q26.500 25 24 25"/>
-  <path fill="#f4b740" d="M10 16H22V21A4 4 0 0 1 18 25H14A4 4 0 0 1 10 21ZM10 14A6 5 0 0 1 14.500 9.200V7H17.500V9.200A6 5 0 0 1 22 14Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>Tarif</title>
+<path fill="none" stroke="#d98d3c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M8 16Q4.500 16 4.500 19V20L2 22.500L4.500 25V26Q4.500 28.500 8 28.500M24 16Q27.500 16 27.500 19V20L30 22.500L27.500 25V26Q27.500 28.500 24 28.500"/>
+<path fill="#c8692f" d="M7 14H25V26A5 5 0 0 1 20 31H12A5 5 0 0 1 7 26Z"/><path fill="#4a2160" d="M7 19H25V25H7Z"/><path fill="#f0c26a" d="M11 19.500L13.500 22L11 24.500L8.500 22ZM16 19.500L18.500 22L16 24.500L13.500 22ZM21 19.500L23.500 22L21 24.500L18.500 22Z"/>
+<path fill="#8a3d17" d="M6 13H26V15.500H6Z"/><g transform="translate(0 2) rotate(11 26 11)"><path fill="#e08a4c" d="M7 11Q8 4 16 4T25 11Z"/><circle cx="16" cy="2.800" r="2.200" fill="#f0c26a"/></g></svg>
