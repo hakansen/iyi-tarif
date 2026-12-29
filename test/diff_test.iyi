@@ -1,0 +1,108 @@
+module test/diff_test
+
+import std/json::{JSON}
+import src/diff
+import src/tarif
+
+# What changed, one line each, the breaking ones marked with "!".
+def lines(old : String, now : String) : Array(String)
+  TarifDiff.new(old, now).changes.map { |c| (c.breaking ? "! " : "  ") + c.text }
+end
+
+# The change of one type, once in what the client sends and once in what it reads.
+def sent(old : String, now : String) : Array(String)
+  lines(spec("", old), spec("", now)).map { |l| l.sub("GET /x: query parameter q: ", "") }
+end
+
+def got(old : String, now : String) : Array(String)
+  lines(spec(old, ""), spec(now, "")).map { |l| l.sub("GET /x: 200: ", "") }
+end
+
+def spec(res : String, param : String) : String
+  res = "{}" if res.empty?
+  param = "{}" if param.empty?
+  %({"paths":{"/x":{"get":{"parameters":[{"name":"q","in":"query","schema":#{param}}],"responses":{"200":{"content":{"application/json":{"schema":#{res}}}}}}}}})
+end
+
+none = [] of String
+text = %({"type":"string"})
+int = %({"type":"integer"})
+maybe = %({"anyOf":[{"type":"string"},{"type":"null"}]})
+
+# The same change is safe one way and breaks the other way
+assert_eq(none, sent(text, text))
+assert_eq(["  can now be null"], sent(text, maybe))
+assert_eq(["! can now be null"], got(text, maybe))
+assert_eq(["! can no longer be null"], sent(maybe, text))
+assert_eq(["  can no longer be null"], got(maybe, text))
+assert_eq(none, got(maybe, %({"type":["string","null"]})), "two ways to write the same union")
+assert_eq(["! was string, now integer"], sent(text, int))
+assert_eq(["! was string, now integer"], got(text, int))
+assert_eq(["  was integer, now number"], sent(int, %({"type":"number"})))
+assert_eq(["! was integer, now number"], got(int, %({"type":"number"})))
+assert_eq(["! was any, now string"], sent("{}", text))
+assert_eq(["! was string, now any"], got(text, "{}"))
+assert_eq(["! list items: was string, now integer"], got(%({"type":"array","items":#{text}}), %({"type":"array","items":#{int}})))
+assert_eq(["! map values: was string, now integer"], got(%({"type":"object","additionalProperties":#{text}}), %({"type":"object","additionalProperties":#{int}})))
+
+small = %({"type":"integer","format":"int32"})
+big = %({"type":"integer","format":"int64"})
+assert_eq(["  format was int32, now int64"], sent(small, big))
+assert_eq(["! format was int32, now int64"], got(small, big))
+assert_eq(["  format was int32, now open"], got(small, int), "a missing number format is no promise")
+assert_eq(["! format was date-time, now open"], got(%({"type":"string","format":"date-time"}), text))
+assert_eq([%(! value "b" removed), %(  value "c" added)], sent(%({"type":"string","enum":["a","b"]}), %({"type":"string","enum":["a","c"]})))
+assert_eq([%(  value "b" removed), %(! value "c" added)], got(%({"type":"string","enum":["a","b"]}), %({"type":"string","enum":["a","c"]})))
+assert_eq([%(! now only "a")], sent(text, %({"type":"string","enum":["a"]})))
+assert_eq(["! minimum was 1, now 2", "  maximum was 9, now open"], sent(%({"type":"integer","minimum":1,"maximum":9}), %({"type":"integer","minimum":2})))
+assert_eq(["  minimum was 1, now 2"], got(%({"type":"integer","minimum":1}), %({"type":"integer","minimum":2})))
+assert_eq(["! changed, and it uses allOf or not, which are not compared"], got(%({"allOf":[#{text}]}), text))
+assert_eq(none, got(%({"allOf":[#{text}]}), %({"allOf":[#{text}]})))
+
+# Whole documents
+def shop(v2 : Bool) : Tarif
+  doc = Tarif.new
+  doc.auth("token", "bearer")
+  doc.schema("Item", v2 ? {"id" => "Int64", "title" => "String", "tags" => "Array(String)", "next" => "Item?"} : {"id" => "Int64", "name" => "String", "note" => "String?", "next" => "Item?"})
+  doc.schema("NewItem", v2 ? {"name" => "String", "note" => "String", "size" => "Int32", "color" => "String?"} : {"name" => "String", "note" => "String?"})
+  doc.schema("Error", {"error" => "String"})
+  doc.errors("Error")
+  doc.field("Item", "id", deprecated: v2)
+  limit = v2 ? ParamDoc.new("limit", "query", "Int32", true, max: 50) : ParamDoc.new("limit", "query", "Int32", false, max: 100)
+  doc.route(method: "GET", path: "/items", params: v2 ? [limit, ParamDoc.new("sort", "query", "String", false)] : [limit, ParamDoc.new("q", "query", "String", false)], res: "Array(Item)", status: v2 ? [200, 429] : [200, 400])
+  doc.route(method: "GET", path: v2 ? "/items/:key" : "/items/:id", res: "Item", deprecated: v2)
+  doc.route(method: "POST", path: "/items", body: "NewItem", res: "Item", status: v2 ? [200] : [201], auth: v2 ? "token" : nil)
+  doc.route(method: v2 ? "PUT" : "DELETE", path: "/items/:id", status: [204])
+  doc
+end
+
+before = shop(false).to_json
+after = shop(true).to_json
+assert_eq(none, lines(before, before))
+assert_eq([
+  "! GET /items: query parameter limit: was optional, now required",
+  "! GET /items: query parameter limit: maximum was 100, now 50",
+  "! GET /items: query parameter q: removed",
+  "  GET /items: query parameter sort: added, optional",
+  "  Item in responses: field id: now deprecated",
+  "! Item in responses: field name: removed",
+  "! Item in responses: field note: removed",
+  "  Item in responses: field title: added",
+  "  Item in responses: field tags: added",
+  "  GET /items: status 400 removed",
+  "  GET /items: status 429 added",
+  "! POST /items: now needs authorization, bearer",
+  "! NewItem in requests: field note: was optional, now required",
+  "! NewItem in requests: field note: can no longer be null",
+  "! NewItem in requests: field size: added, required",
+  "  NewItem in requests: field color: added, optional",
+  "! POST /items: status 201 removed",
+  "  POST /items: status 200 added",
+  "  GET /items/{id}: now deprecated",
+  "! DELETE /items/{id}: removed",
+  "  PUT /items/{id}: added",
+], lines(before, after))
+assert_eq(11, TarifDiff.new(before, after).breaking.size)
+
+assert_panics("the old document is not JSON") { TarifDiff.new("openapi: 3.1.0", before) }
+assert_panics("the new document has no paths") { TarifDiff.new(before, "[]") }

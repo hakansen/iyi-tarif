@@ -37,7 +37,7 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="Bu sayfada"><strong>Rehber</strong><a href="#start">Hızlı başlangıç</a><a href="#schemas">Şemalar</a><a href="#types">Tipler</a><a href="#routes">Route'lar</a><a href="#auth">Yetkilendirme ve hatalar</a><a href="#params">Parametreler</a><a href="#serving">Sayfayı yayınlamak</a><a href="#proxy">Proxy veya ön ek arkasında</a><a href="#page">Doküman sayfasını kullanmak</a><a href="#postman">Postman'de kullanmak</a><a href="#errors">Program açılmıyorsa</a><a href="#check">Eksikleri bulmak</a><a href="#check-response">Gerçek cevaplarla karşılaştırmak</a><strong>Örnekler</strong><a href="#ex-orders_api">Bütün tipler ve parametreler</a><a href="#ex-notes_api">API anahtarlı tam bir sunucu</a><a href="#ex-export">Belgeyi dosyaya yazmak</a><a href="#ex-users_api">En kısa örnek</a><strong>Durum</strong><a href="#limits">Henüz olmayanlar</a></nav>
+    <nav class="toc" aria-label="Bu sayfada"><strong>Rehber</strong><a href="#start">Hızlı başlangıç</a><a href="#schemas">Şemalar</a><a href="#types">Tipler</a><a href="#routes">Route'lar</a><a href="#auth">Yetkilendirme ve hatalar</a><a href="#params">Parametreler</a><a href="#serving">Sayfayı yayınlamak</a><a href="#proxy">Proxy veya ön ek arkasında</a><a href="#page">Doküman sayfasını kullanmak</a><a href="#postman">Postman'de kullanmak</a><a href="#errors">Program açılmıyorsa</a><a href="#check">Eksikleri bulmak</a><a href="#check-response">Gerçek cevaplarla karşılaştırmak</a><a href="#diff">Sürümler arasında ne değişti</a><a href="#frameworks">iyi-web ve kurt ile kullanmak</a><strong>Örnekler</strong><a href="#ex-orders_api">Bütün tipler ve parametreler</a><a href="#ex-notes_api">API anahtarlı tam bir sunucu</a><a href="#ex-export">Belgeyi dosyaya yazmak</a><a href="#ex-users_api">En kısa örnek</a><strong>Durum</strong><a href="#limits">Henüz olmayanlar</a></nav>
     <main>
       <h1>Tarif dokümanları</h1>
       <p>API'nizin route'larını ve verilerini burada anlatılan şekilde yazarsınız. Karşılığında bir OpenAPI 3.1 belgesi ve istek atılabilen bir doküman sayfası alırsınız.</p>
@@ -250,6 +250,75 @@ GET /users/9: 404: the route declares only 200</code></pre>
   doc.check_response(req.method, req.path, res.status, res.body).each { |line| puts line }
   res
 end</code></pre>
+</div>
+<h2 id="diff">Sürümler arasında ne değişti</h2>
+<p>Yeni sürümü çıkarmadan önce yeni <code>openapi.json</code> dosyasını eskisiyle karşılaştırın. Klonladığınız depoda:</p><div class="code-wrap">
+  <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="sh">iyi run diff.iyi -- old.json new.json</code></pre>
+</div><div class="code-wrap">
+  <div class="code-head"><span>çıktı</span></div>
+  <pre tabindex="0"><code>Can break clients:
+  User in responses: field phone: removed
+  GET /users: query parameter limit: was optional, now required
+
+Safe:
+  User in responses: field email: added
+  GET /members: now deprecated</code></pre>
+</div><p>İlk listede çalışan bir istemciyi bozabilecek değişiklikler var. Aynı değişiklik bir yerde zararsız, başka yerde sorunlu olabilir: artık <code>null</code> olabilen bir alan istekte kimseyi etkilemez, ama yanıtta onu okuyan istemci bunu beklemiyor olabilir. İlk liste boş değilse komut 1 ile çıkar, CI orada durabilir.</p>
+<p>Testte kullanmak için <code>github.com/hakansen/iyi-tarif/src/diff</code> modülünü de import edin:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">changes = TarifDiff.new(File.read("openapi.json"), doc.to_json)
+assert_eq([] of String, changes.breaking.map { |c| c.text })</code></pre>
+</div><p>Yalnızca Tarif'in değil, her OpenAPI 3.1 JSON belgesini okur. Sunucu adreslerine ve webhook'lara bakmaz. <code>allOf</code> veya <code>not</code> kullanan bir şema değişmişse bunu söyler ama içine girmez.</p>
+<h2 id="frameworks">iyi-web ve kurt ile kullanmak</h2>
+<h3 id="iyi-web">iyi-web</h3><p><a href="https://github.com/sdogruyol/iyi-web">iyi-web</a>, <code>openapi.json</code> dosyasını kendi tipli route'larından üretir, yeniden tanımlamanız gerekmez. Tarif'in sayfasına bu adresi verin:</p><div class="code-wrap">
+  <div class="code-head"><span>app.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+
+openapi("Todos", "1.0.0", docs: nil)
+get "/docs" do |env|
+  env.html(page)
+end</code></pre>
+</div><p>Böylece sayfa dışarıdan hiçbir şey çekmez, Türkçe de olabilir. Depoda her cevabı test eden <a href="https://github.com/hakansen/iyi-tarif/tree/master/examples/iyi_web">tam bir örnek</a> var.</p>
+<h3 id="kurt">kurt</h3><p><a href="https://iyikurt.com">kurt</a> route'larını controller'lardan kurar, tipleri siz yazarsınız. <code>lib</code> klasöründeki dosyalar uygulamanın her yerinden import edilebildiği için tanımları oraya koyun:</p><div class="code-wrap">
+  <div class="code-head"><span>lib/api_doc.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module api_doc
+
+import github.com/hakansen/iyi-tarif/src/tarif
+
+pub def api_doc : Tarif
+  doc = Tarif.new(title: "Songs API", version: "1.0.0")
+  doc.schema("Song", {"id" =&gt; "Int64", "title" =&gt; "String"})
+  doc.route(method: "GET", path: "/api/songs", doc: "List songs", res: "Array(Song)")
+  doc
+end</code></pre>
+</div><div class="code-wrap">
+  <div class="code-head"><span>app/controllers/docs_controller.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import api_doc::{api_doc}
+
+class DocsController &lt; ApplicationController
+  def index
+    @env.html(api_doc.ui_html("/openapi.json"))
+    nil
+  end
+
+  def spec
+    @env.json(api_doc.to_json)
+    nil
+  end
+end</code></pre>
+</div><div class="code-wrap">
+  <div class="code-head"><span>config/routes.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">get "/docs", DocsController, :index
+get "/openapi.json", DocsController, :spec</code></pre>
+</div><p>Test, JSON isteyen bir istemci gibi sorar. <code>Accept</code> başlığı olmazsa kurt hataları HTML sayfası olarak döndürür:</p><div class="code-wrap">
+  <div class="code-head"><span>test/api_test.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import api_doc::{api_doc}
+
+request = http_request("GET", "/api/songs")
+request.headers["Accept"] = "application/json"
+res = dispatch(RouteHandler.new(routes), request).response
+assert_eq([] of String, api_doc.check_response("GET", "/api/songs", res.status_code, res.body))</code></pre>
 </div>
 <h2 id="examples">Örnekler</h2>
 <p>Hepsi depoda var, kök klasörden çalıştırın. Canlı demonun kodu <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a> dosyasında.</p><h3 id="ex-orders_api">Bütün tipler ve parametreler</h3><p>İç içe şemalar, null olabilen bir alan, bir map, bir tarih, bir header parametresi ve iki parametreli bir yol. Belgeyi ekrana yazar.</p><div class="code-wrap tall">
@@ -528,7 +597,7 @@ puts doc.to_json</code></pre>
 <h2 id="limits">Henüz olmayanlar</h2>
 <ul>
 <li>Route'ları kodunuzdan veya kullandığınız framework'ten kendisi bulmaz, siz yazarsınız.</li>
-<li>Komut satırı aracı yok.</li>
+<li>Kurulabilen bir komut yok. <code>diff.iyi</code> klonladığınız depodan çalışır.</li>
 <li>İstek ve yanıt gövdeleri yalnızca JSON olarak tanımlanır.</li>
 <li>Bir route'a tek yetkilendirme yazılabilir. OAuth 2 yok; query'de veya çerezde giden anahtarlar da yok.</li>
 </ul>

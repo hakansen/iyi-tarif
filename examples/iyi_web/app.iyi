@@ -1,0 +1,17 @@
+# iyi-web writes openapi.json from its own routes. This shows it on Tarif's page.
+#
+#   cd examples/iyi_web
+#   iyi run app.iyi      # then open http://localhost:3000/docs
+
+import web/iyi_web/dsl::*
+import todos::{todo_routes}
+import github.com/hakansen/iyi-tarif/src/tarif
+
+page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+
+get "/docs" do |env|
+  env.html(page)
+end
+
+mount "/", todo_routes
+run

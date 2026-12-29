@@ -1,0 +1,38 @@
+# Lists what changed between two openapi.json files.
+#
+#   iyi run diff.iyi -- old.json new.json
+#
+# Exits with 1 when a working client can break, with 2 when a file cannot be read.
+
+import std/env
+import std/file::{File}
+import src/diff
+
+if Program.args.size != 2
+  puts "Usage: iyi run diff.iyi -- old.json new.json"
+  exit 2
+end
+
+texts = Program.args.map do |path|
+  text = File.read?(path)
+  unless text.is_a?(String)
+    puts "Could not read #{path}: #{text}"
+    exit 2
+  end
+  text
+end
+
+diff = TarifDiff.new(texts[0], texts[1])
+breaking = diff.breaking
+other = diff.changes.reject { |c| c.breaking }
+puts "Nothing changed" if diff.changes.empty?
+unless breaking.empty?
+  puts "Can break clients:"
+  breaking.each { |c| puts "  #{c.text}" }
+end
+unless other.empty?
+  puts "" unless breaking.empty?
+  puts "Safe:"
+  other.each { |c| puts "  #{c.text}" }
+end
+exit breaking.empty? ? 0 : 1

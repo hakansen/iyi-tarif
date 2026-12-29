@@ -1,0 +1,40 @@
+module todos
+
+# Four routes of a todo list. The answers are fixed, to keep the example short.
+
+import std/json::{serializable}
+import web/iyi_web/router::{Router}
+import web/iyi_web/failure::{StatusError}
+
+pub struct Todo
+  getter id : Int32
+  getter title : String
+  getter done : Bool
+  derive serializable
+
+  pub def initialize(@id : Int32, @title : String, @done : Bool = false)
+  end
+end
+
+pub struct NewTodo
+  getter title : String
+  derive serializable
+end
+
+pub def todo_routes : Router
+  router = Router.new
+  router.get "/todos", response: Array(Todo), summary: "Every todo" do |env|
+    [Todo.new(1, "Buy lentils")]
+  end
+  router.get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
+    id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
+  end
+  router.post "/todos", body: NewTodo, response: Todo, status: 201, summary: "Add a todo" do |env, input|
+    Todo.new(2, input.title)
+  end
+  router.delete "/todos/:id", path: Int32, status: 204, summary: "Remove a todo" do |env, id|
+    id == 1 ? nil : StatusError.new(404)
+  end
+  router.openapi("Todos", "1.0.0", docs: nil)
+  router
+end

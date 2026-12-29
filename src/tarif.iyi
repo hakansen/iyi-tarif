@@ -318,7 +318,8 @@ UI = <<-'HTML'
   // An operation's scheme as the form names it: bearer, basic or apikey.
   function authOf(op){
     const s=SCHEMES[Object.keys(op.security?.[0]||{})[0]];if(!s)return null;
-    const type=s.type==='apiKey'?'apikey':s.scheme;
+    // OAuth 2 and OpenID Connect end in a token that is sent as Bearer.
+    const type=s.type==='apiKey'?'apikey':s.type==='http'?s.scheme.toLowerCase():'bearer';
     return{type,header:s.name,doc:s.description||'',label:type==='apikey'?t('API key in {0}',s.name):t({bearer:'Bearer token',basic:'Basic'}[type]||type)};
   }
   // The request as one command for a Unix shell.
@@ -650,8 +651,11 @@ pub class SchemaRegistry
 end
 
 pub class Tarif
+  @[SafeReach("set before the first parallel task starts, then only read")]
   METHODS   = ["get", "put", "post", "delete", "options", "head", "patch", "trace"]
+  @[SafeReach("set before the first parallel task starts, then only read")]
   LOCATIONS = ["path", "query", "header", "cookie"]
+  @[SafeReach("set before the first parallel task starts, then only read")]
   AUTHS     = ["bearer", "basic", "apikey"]
   @[SafeReach("set before the first parallel task starts, then only read")]
   INTEGERS  = ["Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"]

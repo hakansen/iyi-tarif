@@ -37,7 +37,7 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#postman">Using it in Postman</a><a href="#errors">If the program won't start</a><a href="#check">Finding what is missing</a><a href="#check-response">Comparing with the real answers</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The shortest example</a><strong>Status</strong><a href="#limits">Not there yet</a></nav>
+    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#postman">Using it in Postman</a><a href="#errors">If the program won't start</a><a href="#check">Finding what is missing</a><a href="#check-response">Comparing with the real answers</a><a href="#diff">What changed between versions</a><a href="#frameworks">With iyi-web and kurt</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The shortest example</a><strong>Status</strong><a href="#limits">Not there yet</a></nav>
     <main>
       <h1>Tarif docs</h1>
       <p>You write down the routes and data of your API as shown here. You get an OpenAPI 3.1 document and a docs page that can send requests.</p>
@@ -250,6 +250,75 @@ GET /users/9: 404: the route declares only 200</code></pre>
   doc.check_response(req.method, req.path, res.status, res.body).each { |line| puts line }
   res
 end</code></pre>
+</div>
+<h2 id="diff">What changed between versions</h2>
+<p>Before a release, compare the new <code>openapi.json</code> with the old one. In a clone of the repository:</p><div class="code-wrap">
+  <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="sh">iyi run diff.iyi -- old.json new.json</code></pre>
+</div><div class="code-wrap">
+  <div class="code-head"><span>output</span></div>
+  <pre tabindex="0"><code>Can break clients:
+  User in responses: field phone: removed
+  GET /users: query parameter limit: was optional, now required
+
+Safe:
+  User in responses: field email: added
+  GET /members: now deprecated</code></pre>
+</div><p>The first list is what can stop a working client. The same change can be safe in one place and not in the other: a field that may now be <code>null</code> does no harm in a request, but a client reading it may not expect it. The command exits with 1 when the first list is not empty, so CI can stop there.</p>
+<p>In a test, import <code>github.com/hakansen/iyi-tarif/src/diff</code> as well:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">changes = TarifDiff.new(File.read("openapi.json"), doc.to_json)
+assert_eq([] of String, changes.breaking.map { |c| c.text })</code></pre>
+</div><p>It reads any OpenAPI 3.1 JSON, not only what Tarif makes. It does not look at server addresses or webhooks. When a schema with <code>allOf</code> or <code>not</code> changes, it says so but does not look inside.</p>
+<h2 id="frameworks">With iyi-web and kurt</h2>
+<h3 id="iyi-web">iyi-web</h3><p><a href="https://github.com/sdogruyol/iyi-web">iyi-web</a> makes <code>openapi.json</code> from its own typed routes, so you don't have to declare them again. Give Tarif's page that address:</p><div class="code-wrap">
+  <div class="code-head"><span>app.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+
+openapi("Todos", "1.0.0", docs: nil)
+get "/docs" do |env|
+  env.html(page)
+end</code></pre>
+</div><p>The page then loads nothing from outside your server, and it can be in Turkish. There is a <a href="https://github.com/hakansen/iyi-tarif/tree/master/examples/iyi_web">complete example</a> in the repository, with a test for each answer.</p>
+<h3 id="kurt">kurt</h3><p><a href="https://iyikurt.com">kurt</a> builds its routes from controllers, so the types are yours to write. Files in <code>lib</code> can be imported from everywhere in the application, which makes it a good place for the declarations:</p><div class="code-wrap">
+  <div class="code-head"><span>lib/api_doc.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module api_doc
+
+import github.com/hakansen/iyi-tarif/src/tarif
+
+pub def api_doc : Tarif
+  doc = Tarif.new(title: "Songs API", version: "1.0.0")
+  doc.schema("Song", {"id" =&gt; "Int64", "title" =&gt; "String"})
+  doc.route(method: "GET", path: "/api/songs", doc: "List songs", res: "Array(Song)")
+  doc
+end</code></pre>
+</div><div class="code-wrap">
+  <div class="code-head"><span>app/controllers/docs_controller.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import api_doc::{api_doc}
+
+class DocsController &lt; ApplicationController
+  def index
+    @env.html(api_doc.ui_html("/openapi.json"))
+    nil
+  end
+
+  def spec
+    @env.json(api_doc.to_json)
+    nil
+  end
+end</code></pre>
+</div><div class="code-wrap">
+  <div class="code-head"><span>config/routes.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">get "/docs", DocsController, :index
+get "/openapi.json", DocsController, :spec</code></pre>
+</div><p>The test asks the way a JSON client does. Without the <code>Accept</code> header kurt answers errors as an HTML page:</p><div class="code-wrap">
+  <div class="code-head"><span>test/api_test.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import api_doc::{api_doc}
+
+request = http_request("GET", "/api/songs")
+request.headers["Accept"] = "application/json"
+res = dispatch(RouteHandler.new(routes), request).response
+assert_eq([] of String, api_doc.check_response("GET", "/api/songs", res.status_code, res.body))</code></pre>
 </div>
 <h2 id="examples">Examples</h2>
 <p>They are all in the repository. Run them from its root folder. The code of the live demo is in <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a>.</p><h3 id="ex-orders_api">Every type and parameter</h3><p>Nested schemas, a nullable field, a map, a date, a header parameter and a path with two parameters in one segment. Prints the document.</p><div class="code-wrap tall">
@@ -528,7 +597,7 @@ puts doc.to_json</code></pre>
 <h2 id="limits">Not there yet</h2>
 <ul>
 <li>It does not find routes in your code or your web framework. You write them down.</li>
-<li>There is no command line tool.</li>
+<li>There is no command to install. <code>diff.iyi</code> runs from a clone of the repository.</li>
 <li>Request and response bodies are described as JSON only.</li>
 <li>A route can have one kind of authorization. No OAuth 2, and no keys in the query or a cookie.</li>
 </ul>

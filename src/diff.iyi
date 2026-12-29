@@ -1,0 +1,420 @@
+# What changed between two OpenAPI 3.1 documents, and what of it breaks a client that already works.
+
+import std/enumerable
+import std/json::{JSON, Any}
+import src/tarif
+
+# One difference. *breaking* when a client written for the old document can fail with the new one.
+pub struct Change
+  getter breaking : Bool
+  getter text : String
+
+  pub def initialize(@breaking : Bool, @text : String)
+  end
+end
+
+# One side of a type: `String?` has two, a string and null.
+struct Side
+  getter kind : String
+  # The name under components.schemas, empty for a type written in place.
+  getter name : String
+  getter schema : Any
+
+  def initialize(@kind : String, @name : String, @schema : Any)
+  end
+
+  def to_s : String
+    return name unless name.empty?
+    format = schema.as_h? ? schema["format"]? : nil
+    format ? "#{kind} (#{format.as_s? || ""})" : kind
+  end
+end
+
+pub class TarifDiff
+  LOWER = ["minimum", "exclusiveMinimum", "minLength", "minItems"]
+  NUMBERS = ["int32", "int64", "float", "double"]
+  UPPER = ["maximum", "exclusiveMaximum", "maxLength", "maxItems"]
+
+  getter changes : Array(Change)
+
+  # Both are the JSON text of a document, from Tarif or any other tool.
+  pub def initialize(old : String, now : String)
+    @old = TarifDiff.read("old", old)
+    @now = TarifDiff.read("new", now)
+    @changes = [] of Change
+    @seen = [] of String
+    compare_routes
+  end
+
+  pub def breaking : Array(Change)
+    @changes.select { |c| c.breaking }
+  end
+
+  def self.read(which : String, text : String) : Any
+    doc = JSON.parse?(text)
+    raise "Tarif: the #{which} document is not JSON" if doc.nil?
+    paths = doc.as_h? ? doc["paths"]? : nil
+    raise "Tarif: the #{which} document has no paths, so it is not an OpenAPI document" unless paths && paths.as_h?
+    doc
+  end
+
+  private def note(breaking : Bool, text : String) : Nil
+    @changes << Change.new(breaking, text)
+  end
+
+  # The value under *key*, or nil when *node* is no object or has none.
+  private def under(node : Any | Nil, key : String) : Any | Nil
+    fields = node ? node.as_h? : nil
+    fields ? fields[key]? : nil
+  end
+
+  private def text(node : Any | Nil, key : String) : String
+    value = under(node, key)
+    value ? value.as_s? || "" : ""
+  end
+
+  private def yes?(node : Any | Nil, key : String) : Bool
+    value = under(node, key)
+    value ? value.as_bool? || false : false
+  end
+
+  private def pairs(node : Any | Nil) : Hash(String, Any)
+    fields = node ? node.as_h? : nil
+    fields || {} of String => Any
+  end
+
+  private def items(node : Any | Nil) : Array(Any)
+    list = node ? node.as_a? : nil
+    list || [] of Any
+  end
+
+  # What a `$ref` points at, inside the document it is written in.
+  private def follow(doc : Any, node : Any | Nil) : Any | Nil
+    10.times do
+      ref = text(node, "$ref")
+      return node unless ref.starts_with?("#/")
+      found : Any | Nil = doc
+      ref[2, ref.size - 2].split('/').each { |step| found = under(found, step.gsub("~1", "/").gsub("~0", "~")) }
+      node = found
+    end
+    node
+  end
+
+  # Every operation by its verb and path, whatever the path parameters are called.
+  private def routes(doc : Any) : Hash(String, Tuple(String, Any))
+    found = {} of String => Tuple(String, Any)
+    pairs(doc["paths"]).each do |path, verbs|
+      pairs(verbs).each do |verb, op|
+        found["#{verb} #{Tarif.shape(path)}"] = {path, op} if Tarif::METHODS.includes?(verb)
+      end
+    end
+    found
+  end
+
+  private def compare_routes : Nil
+    before = routes(@old)
+    after = routes(@now)
+    before.each do |key, was|
+      at = "#{key.split(' ')[0].upcase} #{was[0]}"
+      now = after[key]?
+      if now
+        compare_route(at, was, now)
+      else
+        note(true, "#{at}: removed#{yes?(was[1], "deprecated") ? ", it was deprecated" : ""}")
+      end
+    end
+    after.each do |key, now|
+      note(false, "#{key.split(' ')[0].upcase} #{now[0]}: added") unless before.has_key?(key)
+    end
+  end
+
+  private def compare_route(at : String, was : Tuple(String, Any), now : Tuple(String, Any)) : Nil
+    note(false, "#{at}: now deprecated") if yes?(now[1], "deprecated") && !yes?(was[1], "deprecated")
+    compare_security(at, was[1], now[1])
+    compare_params(at, params(@old, was), params(@now, now))
+    compare_body(at, follow(@old, under(was[1], "requestBody")), follow(@now, under(now[1], "requestBody")))
+    compare_responses(at, pairs(under(was[1], "responses")), pairs(under(now[1], "responses")))
+  end
+
+  # The ways in, each as text. Empty when anyone may call.
+  private def ways(doc : Any, op : Any) : Array(String)
+    listed = items(under(op, "security") || under(doc, "security"))
+    schemes = under(under(doc, "components"), "securitySchemes")
+    all = listed.map do |way|
+      pairs(way).keys.sorted.map { |name|
+        scheme = follow(doc, under(schemes, name))
+        kind = text(scheme, "type")
+        case kind
+        when "http"   then text(scheme, "scheme").downcase
+        when "apiKey" then "API key in #{text(scheme, "in")} #{text(scheme, "name")}"
+        else               kind.empty? ? name : kind
+        end
+      }.join(" and ")
+    end
+    all.any? { |way| way.empty? } ? [] of String : all
+  end
+
+  private def compare_security(at : String, was : Any, now : Any) : Nil
+    before = ways(@old, was)
+    after = ways(@now, now)
+    return if before.sorted == after.sorted
+    if after.empty?
+      note(false, "#{at}: no longer needs authorization")
+    elsif before.empty?
+      note(true, "#{at}: now needs authorization, #{after.join(" or ")}")
+    else
+      note(before.any? { |way| !after.includes?(way) }, "#{at}: authorization was #{before.join(" or ")}, now #{after.join(" or ")}")
+    end
+  end
+
+  # Parameters by place and name. A path parameter goes by its position, since its name is not sent.
+  private def params(doc : Any, route : Tuple(String, Any)) : Hash(String, Any)
+    found = {} of String => Any
+    names = Tarif.path_names(route[0])
+    (items(under(under(doc["paths"], route[0]), "parameters")) + items(under(route[1], "parameters"))).each do |listed|
+      param = follow(doc, listed)
+      next if param.nil?
+      place = text(param, "in")
+      name = text(param, "name")
+      name = "#{(names.index(name) || 0) + 1}" if place == "path"
+      name = name.downcase if place == "header"
+      found["#{place} #{name}"] = param
+    end
+    found
+  end
+
+  private def compare_params(at : String, before : Hash(String, Any), after : Hash(String, Any)) : Nil
+    before.each do |key, was|
+      spot = "#{at}: #{text(was, "in")} parameter #{text(was, "name")}"
+      now = after[key]?
+      if now.nil?
+        note(true, "#{spot}: removed") unless text(was, "in") == "path"
+        next
+      end
+      compare_need(spot, yes?(was, "required"), yes?(now, "required"))
+      note(false, "#{spot}: now deprecated") if yes?(now, "deprecated") && !yes?(was, "deprecated")
+      compare_schema(spot, true, under(was, "schema"), under(now, "schema"))
+    end
+    after.each do |key, now|
+      next if before.has_key?(key) || text(now, "in") == "path"
+      need = yes?(now, "required")
+      note(need, "#{at}: #{text(now, "in")} parameter #{text(now, "name")}: added, #{need ? "required" : "optional"}")
+    end
+  end
+
+  # Something the client sends.
+  private def compare_need(at : String, was : Bool, now : Bool) : Nil
+    return if was == now
+    note(now, now ? "#{at}: was optional, now required" : "#{at}: no longer required")
+  end
+
+  private def compare_body(at : String, was : Any | Nil, now : Any | Nil) : Nil
+    if was.nil?
+      return if now.nil?
+      need = yes?(now, "required")
+      note(need, "#{at}: now takes a body, #{need ? "required" : "optional"}")
+    elsif now.nil?
+      note(true, "#{at}: no longer takes a body")
+    else
+      compare_need("#{at}: body", yes?(was, "required"), yes?(now, "required"))
+      compare_content("#{at}: body", true, under(was, "content"), under(now, "content"))
+    end
+  end
+
+  private def compare_responses(at : String, before : Hash(String, Any), after : Hash(String, Any)) : Nil
+    before.each do |code, was|
+      now = after[code]?
+      if now
+        compare_content("#{at}: #{code}", false, under(follow(@old, was), "content"), under(follow(@now, now), "content"))
+      else
+        # A client waits for its success code; an error that no longer comes harms nobody.
+        note(code.starts_with?("2") || code.starts_with?("3"), "#{at}: status #{code} removed")
+      end
+    end
+    after.each_key { |code| note(false, "#{at}: status #{code} added") unless before.has_key?(code) }
+  end
+
+  private def compare_content(at : String, sent : Bool, was : Any | Nil, now : Any | Nil) : Nil
+    before = pairs(was)
+    after = pairs(now)
+    before.each do |type, media|
+      other = after[type]?
+      if other
+        compare_schema(at, sent, under(media, "schema"), under(other, "schema"))
+      else
+        note(true, "#{at}: #{type} removed")
+      end
+    end
+    after.each_key { |type| note(false, "#{at}: #{type} added") unless before.has_key?(type) }
+  end
+
+  private def sides(doc : Any, node : Any | Nil) : Array(Side)
+    # No schema, `{}` and `true` accept anything.
+    return [Side.new("any", "", JSON.parse("{}"))] if node.nil? || node.as_h?.nil?
+    ref = text(node, "$ref")
+    unless ref.empty?
+      found = sides(doc, follow(doc, node))
+      return found unless found.size == 1
+      return [Side.new(found[0].kind, ref.split('/').last, found[0].schema)]
+    end
+    union = under(node, "anyOf") || under(node, "oneOf")
+    return items(union).flat_map { |side| sides(doc, side) } if union
+    types = under(node, "type")
+    names = types ? types.as_a? : nil
+    return names.map { |name| Side.new(kind(node, name.as_s? || "any"), "", node) } if names
+    [Side.new(kind(node, text(node, "type")), "", node)]
+  end
+
+  private def kind(node : Any, type : String) : String
+    return under(node, "properties") ? "object" : "any" if type.empty?
+    return type unless type == "object" && under(node, "properties").nil?
+    extra = under(node, "additionalProperties")
+    extra && extra.as_h? ? "map" : "object"
+  end
+
+  # The side in *others* that *side* turned into. Objects go by name first.
+  private def partner(side : Side, own : Array(Side), others : Array(Side)) : Side | Nil
+    same = others.select { |o| o.kind == side.kind }
+    exact = same.find { |o| o.name == side.name }
+    return exact if exact || side.kind != "object"
+    same.size == 1 && own.none? { |o| o.name == same[0].name } ? same[0] : nil
+  end
+
+  # Whether *wide* takes every value *side* can have, by type alone.
+  private def covered?(side : Side, own : Array(Side), wide : Array(Side)) : Bool
+    return true if wide.any? { |w| w.kind == "any" || (w.kind == "number" && side.kind == "integer") }
+    return wide.any? { |w| w.kind == side.kind } unless side.kind == "object"
+    !partner(side, own, wide).nil?
+  end
+
+  # *sent* is true for what the client sends: there the new type has to take all that the old one took.
+  # In what the client reads it is the other way round, the new type may hold nothing new.
+  private def compare_schema(at : String, sent : Bool, was : Any | Nil, now : Any | Nil) : Nil
+    if unread?(@old, was) || unread?(@now, now)
+      note(true, "#{at}: changed, and it uses allOf or not, which are not compared") unless follow(@old, was) == follow(@now, now)
+      return
+    end
+    before = sides(@old, was)
+    after = sides(@now, now)
+    lost = before.reject { |s| covered?(s, before, after) }
+    gained = after.reject { |s| covered?(s, after, before) }
+    unless lost.empty? && gained.empty?
+      note(sent ? !lost.empty? : !gained.empty?, "#{at}: #{turned(before, after, lost, gained)}")
+    end
+    before.each do |side|
+      other = partner(side, before, after)
+      compare_side(at, sent, side, other) if other
+    end
+  end
+
+  private def unread?(doc : Any, node : Any | Nil) : Bool
+    found = follow(doc, node)
+    !under(found, "allOf").nil? || !under(found, "not").nil?
+  end
+
+  private def turned(before : Array(Side), after : Array(Side), lost : Array(Side), gained : Array(Side)) : String
+    return "can now be null" if lost.empty? && gained.all? { |s| s.kind == "null" }
+    return "can no longer be null" if gained.empty? && lost.all? { |s| s.kind == "null" }
+    "was #{before.map(&.to_s).join(" or ")}, now #{after.map(&.to_s).join(" or ")}"
+  end
+
+  private def compare_side(at : String, sent : Bool, was : Side, now : Side) : Nil
+    unless was.name.empty? || now.name.empty?
+      # A named schema is compared once for requests and once for responses, however many routes use it.
+      key = "#{sent} #{was.name} #{now.name}"
+      return if @seen.includes?(key)
+      @seen << key
+      at = "#{was.name} in #{sent ? "requests" : "responses"}"
+    end
+    case was.kind
+    when "object" then compare_fields(at, sent, was.schema, now.schema)
+    when "array"  then compare_schema("#{at}: list items", sent, under(was.schema, "items"), under(now.schema, "items"))
+    when "map"    then compare_schema("#{at}: map values", sent, under(was.schema, "additionalProperties"), under(now.schema, "additionalProperties"))
+    when "null"
+    else compare_format(at, sent, text(was.schema, "format"), text(now.schema, "format"))
+    end
+    return if was.kind == "null"
+    compare_values(at, sent, was.schema, now.schema)
+    compare_limits(at, sent, was.schema, now.schema)
+  end
+
+  private def compare_fields(at : String, sent : Bool, was : Any, now : Any) : Nil
+    before = pairs(under(was, "properties"))
+    after = pairs(under(now, "properties"))
+    needed = items(under(was, "required")).map { |n| n.as_s? || "" }
+    needs = items(under(now, "required")).map { |n| n.as_s? || "" }
+    # A readOnly field is never sent and a writeOnly one never read.
+    skip = sent ? "readOnly" : "writeOnly"
+    before.each do |name, field|
+      spot = "#{at}: field #{name}"
+      next if yes?(field, skip)
+      other = after[name]?
+      if other.nil? || yes?(other, skip)
+        note(true, "#{spot}: removed")
+        next
+      end
+      if sent
+        compare_need(spot, needed.includes?(name), needs.includes?(name))
+      elsif needed.includes?(name) != needs.includes?(name)
+        note(needed.includes?(name), needed.includes?(name) ? "#{spot}: may now be missing" : "#{spot}: now always there")
+      end
+      note(false, "#{spot}: now deprecated") if yes?(other, "deprecated") && !yes?(field, "deprecated")
+      compare_schema(spot, sent, field, other)
+    end
+    after.each do |name, field|
+      next if before.has_key?(name) || yes?(field, skip)
+      need = sent && needs.includes?(name)
+      note(need, "#{at}: field #{name}: added#{sent ? (need ? ", required" : ", optional") : ""}")
+    end
+  end
+
+  private def compare_format(at : String, sent : Bool, was : String, now : String) : Nil
+    return if was == now
+    narrow = sent ? was : now
+    wide = sent ? now : was
+    # A number without a format says nothing about its size, so it is not held against either side.
+    open = wide.empty? || (narrow.empty? && NUMBERS.includes?(wide))
+    fits = open || (narrow == "int32" && wide == "int64") || (narrow == "float" && wide == "double")
+    note(!fits, "#{at}: format was #{was.empty? ? "open" : was}, now #{now.empty? ? "open" : now}")
+  end
+
+  private def compare_values(at : String, sent : Bool, was : Any, now : Any) : Nil
+    listed = under(was, "enum")
+    lists = under(now, "enum")
+    return if listed.nil? && lists.nil?
+    if listed.nil?
+      note(sent, "#{at}: now only #{items(lists).map(&.to_json).join(", ")}")
+    elsif lists.nil?
+      note(!sent, "#{at}: no longer limited to a list of values")
+    else
+      gone = items(listed).reject { |v| items(lists).includes?(v) }
+      come = items(lists).reject { |v| items(listed).includes?(v) }
+      note(sent, "#{at}: value #{gone.map(&.to_json).join(", ")} removed") unless gone.empty?
+      note(!sent, "#{at}: value #{come.map(&.to_json).join(", ")} added") unless come.empty?
+    end
+  end
+
+  private def compare_limits(at : String, sent : Bool, was : Any, now : Any) : Nil
+    (LOWER + UPPER).each do |key|
+      before = number(was, key)
+      after = number(now, key)
+      next if before == after
+      tighter = !after.nil? && (before.nil? || (LOWER.includes?(key) ? after > before : after < before))
+      # Looser limits on what the client reads rarely matter, so only a request can break here.
+      note(sent && tighter, "#{at}: #{key} was #{shown(was, key)}, now #{shown(now, key)}")
+    end
+    unless text(was, "pattern") == text(now, "pattern")
+      note(sent && !text(now, "pattern").empty?, "#{at}: pattern changed")
+    end
+  end
+
+  private def number(node : Any, key : String) : Float64 | Nil
+    value = under(node, key)
+    value ? value.as_f? : nil
+  end
+
+  private def shown(node : Any, key : String) : String
+    value = under(node, key)
+    value ? value.to_json : "open"
+  end
+end

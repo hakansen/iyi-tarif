@@ -130,6 +130,18 @@ assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))
 
 It reports routes and statuses that are not declared, missing and extra fields, and values that do not fit their type, `values`, `min` or `max`. Redirects and `HEAD` answers are checked by status only. Headers are not checked.
 
+## Diff
+
+```crystal
+import github.com/hakansen/iyi-tarif/src/diff
+
+diff = TarifDiff.new(old_json, new_json)
+diff.changes.each { |c| puts "#{c.breaking ? "breaks" : "safe"}: #{c.text}" }
+diff.breaking  # only the ones that can break a client
+```
+
+`iyi run diff.iyi -- old.json new.json` prints the same from the command line.
+
 ## Planned CLI
 
 ```sh

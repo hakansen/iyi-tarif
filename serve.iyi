@@ -45,7 +45,7 @@ end
 def recipe_doc(tr : Bool) : Tarif
   doc = Tarif.new(
     title: tr ? "Tarif API" : "Recipe API",
-    version: "0.2.0",
+    version: "0.3.0",
     description: tr ? "Birkaç ev yemeği tarifi. Kaç kişi olduğunuzu yazarsanız malzemeleri ona göre hesaplar. Tariflere bakmak için giriş gerekmez. Eklemek veya silmek için admin@example.com ve secret parolasıyla giriş yapın, gelen token'ı Yetkilendirme alanına yapıştırın. Sunucu yeniden başlayınca liste ilk hâline döner." : "A few Turkish home recipes. Say how many people are eating and it works out the amounts. You can read them without logging in. To add or delete one, log in as admin@example.com with the password secret, then paste the token into Authorization. The list goes back to how it was when the server restarts.",
     server: ENV["SERVER_URL"]? || BASE
   )
@@ -144,6 +144,14 @@ def recipe_doc(tr : Bool) : Tarif
     doc: tr ? "Her etikette kaç tarif olduğunu say" : "Count the recipes under each tag",
     tag: tr ? "Tarifler" : "Recipes",
     res: "Hash(String, Int32)"
+  )
+  doc.route(
+    method: "GET",
+    path: "/labels",
+    doc: tr ? "/tags ucunun eski adı" : "The old name of /tags",
+    tag: tr ? "Tarifler" : "Recipes",
+    res: "Hash(String, Int32)",
+    deprecated: true
   )
   doc.route(
     method: "POST",
@@ -333,10 +341,12 @@ router.handle("DELETE /recipes/{id}") do |req, params|
   end
 end
 
-router.handle("GET /tags") do |req, params|
-  counts = {} of String => Int32
-  recipes.each { |r| r.tags.each { |tag| counts[tag] = (counts[tag]? || 0) + 1 } }
-  json_res(200, JSON.to_json(counts))
+["/tags", "/labels"].each do |path|
+  router.handle("GET #{path}") do |req, params|
+    counts = {} of String => Int32
+    recipes.each { |r| r.tags.each { |tag| counts[tag] = (counts[tag]? || 0) + 1 } }
+    json_res(200, JSON.to_json(counts))
+  end
 end
 
 router.handle("POST /auth/login") do |req, params|

@@ -87,6 +87,18 @@ assert_eq([] of String, doc.check)
 assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))
 ```
 
+## What changed between versions
+
+```sh
+iyi run diff.iyi -- old.json new.json
+```
+
+Run it in a clone. It lists what can break a client apart from what is safe, and exits with 1 when something can break. In a test, import `github.com/hakansen/iyi-tarif/src/diff` and use `TarifDiff.new(old, new).breaking`. It reads any OpenAPI 3.1 JSON.
+
+## With iyi-web and kurt
+
+iyi-web makes its own `openapi.json`; Tarif's page can show it. [examples/iyi_web](examples/iyi_web) is a complete example. For kurt, see the [docs](https://hakan.sen.com.tr/tarif/docs/#frameworks).
+
 ## Run the included example
 
 ```sh

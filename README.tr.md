@@ -87,6 +87,18 @@ assert_eq([] of String, doc.check)
 assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))
 ```
 
+## Sürümler arasında ne değişti
+
+```sh
+iyi run diff.iyi -- eski.json yeni.json
+```
+
+Klonladığınız depoda çalıştırın. İstemciyi bozabilecek değişiklikleri zararsız olanlardan ayrı listeler, bozabilecek bir şey varsa 1 ile çıkar. Testte `github.com/hakansen/iyi-tarif/src/diff` modülünü import edip `TarifDiff.new(eski, yeni).breaking` kullanın. Her OpenAPI 3.1 JSON belgesini okur.
+
+## iyi-web ve kurt ile
+
+iyi-web kendi `openapi.json` dosyasını üretir, Tarif'in sayfası bunu gösterebilir. Tam örnek [examples/iyi_web](examples/iyi_web) klasöründe. kurt için [dokümana](https://hakan.sen.com.tr/tarif/docs/tr/#frameworks) bakın.
+
 ## Örnek projeyi çalıştırma
 
 ```sh

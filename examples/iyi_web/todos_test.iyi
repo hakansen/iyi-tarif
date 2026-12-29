@@ -1,0 +1,42 @@
+module todos_test
+
+# Sends requests to the routes and compares every answer with the document.
+
+import web/iyi_web/router::{RouteHandler}
+import web/iyi_web/harness::*
+import todos::{todo_routes}
+import github.com/hakansen/iyi-tarif/src/tarif
+import github.com/hakansen/iyi-tarif/src/diff
+
+doc = Tarif.new(title: "Todos", version: "1.0.0")
+doc.schema("Todo", {"id" => "Int32", "title" => "String", "done" => "Bool"})
+doc.schema("NewTodo", {"title" => "String"})
+doc.schema("Error", {"error" => "String", "fields" => "Hash(String, String)?"})
+doc.errors("Error")
+doc.route(method: "GET", path: "/todos", res: "Array(Todo)")
+doc.route(method: "GET", path: "/todos/:id", params: [ParamDoc.new("id", "path", "Int32")], res: "Todo", status: [200, 404, 422])
+doc.route(method: "POST", path: "/todos", body: "NewTodo", res: "Todo", status: [201, 400, 415, 422])
+doc.route(method: "DELETE", path: "/todos/:id", params: [ParamDoc.new("id", "path", "Int32")], status: [204, 404, 422])
+
+app = RouteHandler.new(todo_routes)
+[
+  {"GET", "/todos", "", 200},
+  {"GET", "/todos/1", "", 200},
+  {"GET", "/todos/9", "", 404},
+  {"GET", "/todos/x", "", 422},
+  {"POST", "/todos", %({"title":"Buy lentils"}), 201},
+  {"POST", "/todos", "{}", 422},
+  {"DELETE", "/todos/1", "", 204},
+  {"DELETE", "/todos/9", "", 404},
+].each do |ask|
+  request = http_request(ask[0], ask[1], "", ask[2], ask[2].empty? ? "" : "application/json")
+  # Without this, iyi-web answers errors as plain text.
+  request.headers["Accept"] = "application/json"
+  res = dispatch(app, request).response
+  assert_eq(ask[3], res.status_code)
+  assert_eq([] of String, doc.check_response(ask[0], ask[1], res.status_code, res.body))
+end
+
+# The document iyi-web made and the one above hold the same routes.
+made = dispatch(app, "GET", "/openapi.json").response.body
+assert(TarifDiff.new(made, doc.to_json).changes.none? { |c| c.text.ends_with?(": removed") || c.text.ends_with?(": added") })
