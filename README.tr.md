@@ -12,7 +12,7 @@ Dokümanlar ve örnekler: [hakan.sen.com.tr/tarif/docs/tr](https://hakan.sen.com
 
 ## Şu anki hâli
 
-Bu daha ilk sürüm (`v0.1`). Şemaları ve route'ları `doc.schema(...)` ve `doc.route(...)` ile elle yazıyorsunuz. Sırada route'ları `iyi-web` ve `kurt` gibi framework'lerden okumak ve bir komut satırı aracı (`Tarif export`, `Tarif check`) var.
+Proje daha yolun başında (`v0.2`). Şemaları ve route'ları `doc.schema(...)` ve `doc.route(...)` ile elle yazıyorsunuz. iyi-web'de tipli route kullanıyorsanız buna gerek yok, Tarif'in sayfası iyi-web'in ürettiği belgeyi gösterir.
 
 ## GitHub'dan kurulum
 
@@ -97,7 +97,7 @@ Klonladığınız depoda çalıştırın. İstemciyi bozabilecek değişiklikler
 
 ## iyi-web ve kurt ile
 
-iyi-web kendi `openapi.json` dosyasını üretir, Tarif'in sayfası bunu gösterebilir. Tam örnek [examples/iyi_web](examples/iyi_web) klasöründe. kurt için [dokümana](https://hakan.sen.com.tr/tarif/docs/tr/#frameworks) bakın.
+Kurulumdan çalışan teste kadar bütün adımlar [docs/frameworks.tr.md](docs/frameworks.tr.md) dosyasında. Çalıştırıp bakabileceğiniz iyi-web örneği [examples/iyi_web](examples/iyi_web) klasöründe.
 
 ## Örnek projeyi çalıştırma
 
@@ -107,13 +107,14 @@ iyi run serve.iyi    # http://127.0.0.1:8080/docs altında canlı tarif API'si +
 iyi run examples/notes_api.iyi    # API anahtarlı küçük bir sunucu, 8081 portunda
 iyi run examples/orders_api.iyi   # bütün tipler ve parametreler
 iyi run examples/export.iyi       # openapi.json dosyasını yazar
-iyi test             # test/tarif_test.iyi dosyasını çalıştırır
+iyi test             # testleri çalıştırır
 ```
 
 ## Dokümanlar
 
 - [Mimari](docs/architecture.md)
 - [Sözdizimi](docs/syntax.md)
+- [iyi-web ve kurt ile kullanmak](docs/frameworks.tr.md)
 - [English README](README.md)
 
 ## iyi ile yazılan başka projeler

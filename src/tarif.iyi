@@ -1177,6 +1177,9 @@ pub class Tarif
         write_type(b, pair[1])
       elsif INTEGERS.includes?(type) || FLOATS.includes?(type)
         b.field("type", INTEGERS.includes?(type) ? "integer" : "number")
+        if format = Tarif.number_format(type)
+          b.field("format", format)
+        end
         write_limits(b, type, limits) if limits
       else
         case type
@@ -1250,6 +1253,16 @@ pub class Tarif
     when Bool    then type == "Bool"
     when Float64 then FLOATS.includes?(type)
     else              INTEGERS.includes?(type) || FLOATS.includes?(type)
+    end
+  end
+
+  # Its size, under the names of the OpenAPI format registry. `Int` and `Float` promise none.
+  def self.number_format(type : String) : String | Nil
+    case type
+    when "Int", "Float" then nil
+    when "Float32"      then "float"
+    when "Float64"      then "double"
+    else                     type.downcase
     end
   end
 

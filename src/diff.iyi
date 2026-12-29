@@ -32,7 +32,9 @@ end
 
 pub class TarifDiff
   LOWER = ["minimum", "exclusiveMinimum", "minLength", "minItems"]
-  NUMBERS = ["int32", "int64", "float", "double"]
+  SIGNED = ["int8", "int16", "int32", "int64"]
+  UNSIGNED = ["uint8", "uint16", "uint32", "uint64"]
+  FRACTIONS = ["float", "double"]
   UPPER = ["maximum", "exclusiveMaximum", "maxLength", "maxItems"]
 
   getter changes : Array(Change)
@@ -373,9 +375,16 @@ pub class TarifDiff
     narrow = sent ? was : now
     wide = sent ? now : was
     # A number without a format says nothing about its size, so it is not held against either side.
-    open = wide.empty? || (narrow.empty? && NUMBERS.includes?(wide))
-    fits = open || (narrow == "int32" && wide == "int64") || (narrow == "float" && wide == "double")
+    open = wide.empty? || (narrow.empty? && (SIGNED + UNSIGNED + FRACTIONS).includes?(wide))
+    fits = open || [SIGNED, UNSIGNED, FRACTIONS].any? { |sizes| within?(narrow, sizes, wide, sizes, 0) } || within?(narrow, UNSIGNED, wide, SIGNED, 1)
     note(!fits, "#{at}: format was #{was.empty? ? "open" : was}, now #{now.empty? ? "open" : now}")
+  end
+
+  # Whether *wide* is at least *more* sizes above *narrow*. An unsigned number needs one more to fit a signed one.
+  private def within?(narrow : String, from : Array(String), wide : String, to : Array(String), more : Int32) : Bool
+    a = from.index(narrow)
+    b = to.index(wide)
+    !a.nil? && !b.nil? && a + more <= b
   end
 
   private def compare_values(at : String, sent : Bool, was : Any, now : Any) : Nil

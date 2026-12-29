@@ -21,7 +21,7 @@ Collected fields:
 - Authorization the route needs (`auth`)
 - Descriptions, allowed values, limits and examples of fields and parameters
 
-The core stays independent of any web framework. Adapters for `iyi-web` and `kurt` sit on top of it.
+The core stays independent of any web framework. [frameworks.md](frameworks.md) shows it with `iyi-web` and `kurt`.
 
 ## 2. OpenAPI 3.1 generation
 
@@ -47,6 +47,8 @@ iyi-tarif/
 │   └── tarif.iyi
 ├── docs/
 │   ├── architecture.md
+│   ├── frameworks.md
+│   ├── frameworks.tr.md
 │   └── syntax.md
 ├── examples/
 ├── site/

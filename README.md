@@ -12,7 +12,7 @@ Docs and examples: [hakan.sen.com.tr/tarif/docs](https://hakan.sen.com.tr/tarif/
 
 ## Where it stands
 
-This is an early version (`v0.1`). You write schemas and routes by hand with `doc.schema(...)` and `doc.route(...)`. Next up: reading routes from frameworks such as `iyi-web` and `kurt`, and a command line tool (`Tarif export`, `Tarif check`).
+This is an early version (`v0.2`). You write schemas and routes by hand with `doc.schema(...)` and `doc.route(...)`. With typed iyi-web routes you can skip that, Tarif's page shows the document iyi-web makes.
 
 ## Install from GitHub
 
@@ -97,7 +97,7 @@ Run it in a clone. It lists what can break a client apart from what is safe, and
 
 ## With iyi-web and kurt
 
-iyi-web makes its own `openapi.json`; Tarif's page can show it. [examples/iyi_web](examples/iyi_web) is a complete example. For kurt, see the [docs](https://hakan.sen.com.tr/tarif/docs/#frameworks).
+[docs/frameworks.md](docs/frameworks.md) goes from installing to a passing test in both. [examples/iyi_web](examples/iyi_web) is an iyi-web API you can run.
 
 ## Run the included example
 
@@ -107,13 +107,14 @@ iyi run serve.iyi    # starts a live recipe API + /docs on http://127.0.0.1:8080
 iyi run examples/notes_api.iyi    # a small server with an API key, on port 8081
 iyi run examples/orders_api.iyi   # every type and parameter
 iyi run examples/export.iyi       # writes openapi.json to a file
-iyi test             # runs test/tarif_test.iyi
+iyi test             # runs the tests
 ```
 
 ## Docs
 
 - [Architecture](docs/architecture.md)
 - [Syntax](docs/syntax.md)
+- [With iyi-web and kurt](docs/frameworks.md)
 - [Türkçe README](README.tr.md)
 
 ## Other projects written in iyi

@@ -92,8 +92,8 @@ doc.route(method: "GET", path: "/members", doc: "List members, use /users instea
 | Type | OpenAPI schema |
 | --- | --- |
 | `String`, `Bool` | `string`, `boolean` |
-| `Int32`, `Int64`, `UInt8` and the other integers | `integer` |
-| `Float32`, `Float64` | `number` |
+| `Int32`, `Int64`, `UInt8` and the other integers | `integer` with its size as the format, `int32` |
+| `Float32`, `Float64` | `number` with format `float` or `double` |
 | `Time` | `string` with format `date-time` |
 | `Array(User)` | `array` with `User` as its items |
 | `Hash(String, Int32)` | `object` whose values are integers |

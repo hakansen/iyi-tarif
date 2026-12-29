@@ -52,11 +52,12 @@ assert_panics("starts with neither") { many.server("test.example.com") }
 # Types
 item_ref = %({"$ref":"#/components/schemas/Item"})
 assert_eq(%({"type":"array","items":#{item_ref}}), schema_of("Array(Item)"))
-assert_eq(%({"type":"array","items":{"type":"array","items":{"type":"integer"}}}), schema_of("Array(Array(UInt8))"))
+assert_eq(%({"type":"array","items":{"type":"array","items":{"type":"integer","format":"uint8"}}}), schema_of("Array(Array(UInt8))"))
 assert_eq(%({"anyOf":[{"type":"string"},{"type":"null"}]}), schema_of("String?"))
 assert_eq(schema_of("Item?"), schema_of("Item | Nil"))
 assert_eq(%({"anyOf":[{"type":"array","items":#{item_ref}},{"type":"null"}]}), schema_of("Array(Item)?"))
-assert_eq(%({"type":"object","additionalProperties":{"type":"array","items":{"type":"number"}}}), schema_of("Hash(String, Array(Float64))"))
+assert_eq(%({"type":"object","additionalProperties":{"type":"array","items":{"type":"number","format":"double"}}}), schema_of("Hash(String, Array(Float64))"))
+assert_eq(%({"type":"integer"}), schema_of("Int"), "a type without a size gets no format")
 assert_eq(%({"type":"string","format":"date-time"}), schema_of("Time"))
 assert_eq("{}", schema_of("JSON::Any"))
 
@@ -122,10 +123,10 @@ assert_eq(%({"anyOf":[{"example":"Hot","type":"string"},{"type":"null"}]}), full
 assert_eq(%({"description":"As on the menu","example":"Menemen","type":"string","minLength":1,"maxLength":80}), dish["properties"]["name"].to_json)
 assert_eq(%({"default":"main","anyOf":[{"type":"string","enum":["soup","main"]},{"type":"null"}]}), dish["properties"]["kind"].to_json)
 assert_eq(%({"example":["hot"],"type":"array","items":{"type":"string","enum":["hot","cold"]}}), dish["properties"]["tags"].to_json)
-assert_eq(%({"type":"integer","minimum":0}), dish["properties"]["time"].to_json, "a limit of 0 is kept")
+assert_eq(%({"type":"integer","format":"int32","minimum":0}), dish["properties"]["time"].to_json, "a limit of 0 is kept")
 assert_eq("Served after", dish["properties"]["next"]["description"].as_s)
 get = full_spec["paths"]["/dishes/{id}"]["get"]
-assert_eq(%({"name":"id","in":"path","required":true,"example":7,"schema":{"type":"integer"}}), get["parameters"][0].to_json)
+assert_eq(%({"name":"id","in":"path","required":true,"example":7,"schema":{"type":"integer","format":"int64"}}), get["parameters"][0].to_json)
 assert_eq(%({"name":"sort","in":"query","required":false,"description":"Order of the list","schema":{"default":"name","type":"string","enum":["name","time"]}}), get["parameters"][1].to_json)
 assert_eq("[10,20]", get["parameters"][2]["schema"]["enum"].to_json)
 flag = Tarif.new

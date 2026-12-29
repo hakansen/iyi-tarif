@@ -178,7 +178,7 @@ doc.route(
         "summary": "Get a user by id",
         "tags": ["users"],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int32" } }
         ],
         "responses": {
           "200": {

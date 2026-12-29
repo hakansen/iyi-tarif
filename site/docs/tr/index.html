@@ -86,7 +86,7 @@ doc.field("Post", "state", values: ["draft", "published"], default: "draft")</co
 </div><div class="table"><table><thead><tr><th>Argüman</th><th>Anlamı</th></tr></thead><tbody><tr><td><code>doc</code></td><td>Alanı anlatan bir cümle</td></tr><tr><td><code>values</code></td><td>Alabileceği değerlerin tamamı; hepsi metin veya hepsi tam sayı</td></tr><tr><td><code>min</code>, <code>max</code></td><td>Sayının sınırları veya metnin uzunluğu</td></tr><tr><td><code>default</code></td><td>Gönderilmediğinde kullandığınız değer</td></tr><tr><td><code>example</code></td><td>Doküman sayfasında görünür, istek formuna da yazılır</td></tr></tbody></table></div>
 <p>Tipe uymayan bir değer yazarsanız program durur. Sınırlar yalnızca belgede görünür; gelen veriyi yine handler'da kontrol etmeniz gerekir.</p>
 <h2 id="types">Tipler</h2>
-<p>Tipleri iyi'de nasıl yazıyorsanız öyle, tırnak içinde yazın.</p><div class="table"><table><thead><tr><th>Yazdığınız</th><th>Belgedeki karşılığı</th></tr></thead><tbody><tr><td><code>String</code>, <code>Bool</code></td><td>string, boolean</td></tr><tr><td><code>Int32</code>, <code>Int64</code>, <code>UInt8</code> ve diğer tam sayılar</td><td>integer</td></tr><tr><td><code>Float32</code>, <code>Float64</code></td><td>number</td></tr><tr><td><code>Time</code></td><td>date-time biçiminde string</td></tr><tr><td><code>Array(User)</code></td><td>User dizisi (array)</td></tr><tr><td><code>Hash(String, Int32)</code></td><td>değerleri integer olan object</td></tr><tr><td><code>String?</code> veya <code>String | Nil</code></td><td>string veya null</td></tr><tr><td><code>JSON::Any</code></td><td>herhangi bir değer</td></tr><tr><td><code>User</code></td><td>tanımladığınız şemaya bağlantı</td></tr></tbody></table></div>
+<p>Tipleri iyi'de nasıl yazıyorsanız öyle, tırnak içinde yazın.</p><div class="table"><table><thead><tr><th>Yazdığınız</th><th>Belgedeki karşılığı</th></tr></thead><tbody><tr><td><code>String</code>, <code>Bool</code></td><td>string, boolean</td></tr><tr><td><code>Int32</code>, <code>Int64</code>, <code>UInt8</code> ve diğer tam sayılar</td><td>integer, boyutu da format olarak yazılır (int32 gibi)</td></tr><tr><td><code>Float32</code>, <code>Float64</code></td><td>float veya double biçiminde number</td></tr><tr><td><code>Time</code></td><td>date-time biçiminde string</td></tr><tr><td><code>Array(User)</code></td><td>User dizisi (array)</td></tr><tr><td><code>Hash(String, Int32)</code></td><td>değerleri integer olan object</td></tr><tr><td><code>String?</code> veya <code>String | Nil</code></td><td>string veya null</td></tr><tr><td><code>JSON::Any</code></td><td>herhangi bir değer</td></tr><tr><td><code>User</code></td><td>tanımladığınız şemaya bağlantı</td></tr></tbody></table></div>
 <p>İç içe de yazabilirsiniz, <code>Hash(String, Array(User))?</code> gibi. Tanımadığı bir ad görürse program durur ve o adı yazar.</p>
 <h2 id="routes">Route'lar</h2>
 <p>Her metot ve yol için bir kez <code>doc.route</code> çağırın:</p><div class="code-wrap">
@@ -271,16 +271,114 @@ Safe:
 assert_eq([] of String, changes.breaking.map { |c| c.text })</code></pre>
 </div><p>Yalnızca Tarif'in değil, her OpenAPI 3.1 JSON belgesini okur. Sunucu adreslerine ve webhook'lara bakmaz. <code>allOf</code> veya <code>not</code> kullanan bir şema değişmişse bunu söyler ama içine girmez.</p>
 <h2 id="frameworks">iyi-web ve kurt ile kullanmak</h2>
-<h3 id="iyi-web">iyi-web</h3><p><a href="https://github.com/sdogruyol/iyi-web">iyi-web</a>, <code>openapi.json</code> dosyasını kendi tipli route'larından üretir, yeniden tanımlamanız gerekmez. Tarif'in sayfasına bu adresi verin:</p><div class="code-wrap">
+<h3 id="iyi-web">iyi-web</h3>
+<p>Proje klasörünüzde:</p>
+<div class="code-wrap">
+  <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="sh">iyi get github.com/sdogruyol/iyi-web --as web
+iyi get github.com/hakansen/iyi-tarif</code></pre>
+</div>
+<h4 id="iyi-web-typed">Route'larınızda tip varsa</h4>
+<p><a href="https://github.com/sdogruyol/iyi-web">iyi-web</a>, tipi yazılmış route'lardan <code>openapi.json</code> dosyasını kendisi üretir, hiçbir şeyi ikinci kez tanımlamazsınız. Tarif'in sayfasına bu adresi verin. <code>docs: nil</code>, iyi-web'in yine <code>/docs</code> adresinde açılacak kendi sayfasını kapatır.</p>
+<div class="code-wrap">
   <div class="code-head"><span>app.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
-  <pre tabindex="0"><code data-lang="iyi">page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+  <pre tabindex="0"><code data-lang="iyi">import web/iyi_web/dsl::*
+import web/iyi_web/failure::{StatusError}
+import std/json::{serializable}
+import github.com/hakansen/iyi-tarif/src/tarif
+
+struct Todo
+  getter id : Int32
+  getter title : String
+  derive serializable
+
+  def initialize(@id : Int32, @title : String)
+  end
+end
+
+page = Tarif.new(title: "Todos").ui_html("/openapi.json")
 
 openapi("Todos", "1.0.0", docs: nil)
+
 get "/docs" do |env|
   env.html(page)
+end
+
+get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
+  id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
+end
+
+run</code></pre>
+</div>
+<p><code>iyi run app.iyi</code> çalıştırıp <code>http://localhost:3000/docs</code> adresini açın. iyi-web, listeye <code>/docs</code> adresini de ekler. Sayfanın Türkçe olması için <code>ui_html("/openapi.json", lang: "tr")</code> yazın.</p>
+<h4 id="iyi-web-plain">Tip yoksa</h4>
+<p>Düz bir <code>get "/notes" do |env|</code> satırından iyi-web cevabın ne olduğunu bilemez. Bu route'ları Tarif ile, hemen yanlarında tanımlayın:</p>
+<div class="code-wrap">
+  <div class="code-head"><span>notes.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module notes
+
+import web/iyi_web/router::{Router}
+import github.com/hakansen/iyi-tarif/src/tarif
+
+pub def notes_doc : Tarif
+  doc = Tarif.new(title: "Notes API", version: "1.0.0")
+  doc.schema("Note", {"text" =&gt; "String"})
+  doc.field("Note", "text", doc: "What to remember", example: "Water the plants")
+  doc.route(method: "GET", path: "/notes", doc: "Every note", tag: "Notes", res: "Array(Note)")
+  doc
+end
+
+pub def notes_routes : Router
+  page = notes_doc.ui_html("/openapi.json")
+  spec = notes_doc.to_json
+  router = Router.new
+  router.get "/notes" do |env|
+    env.json([{"text" =&gt; "Water the plants"}])
+  end
+  router.get "/docs" do |env|
+    env.html(page)
+  end
+  router.get "/openapi.json" do |env|
+    env.json(spec)
+  end
+  router
 end</code></pre>
-</div><p>Böylece sayfa dışarıdan hiçbir şey çekmez, Türkçe de olabilir. Depoda her cevabı test eden <a href="https://github.com/hakansen/iyi-tarif/tree/master/examples/iyi_web">tam bir örnek</a> var.</p>
-<h3 id="kurt">kurt</h3><p><a href="https://iyikurt.com">kurt</a> route'larını controller'lardan kurar, tipleri siz yazarsınız. <code>lib</code> klasöründeki dosyalar uygulamanın her yerinden import edilebildiği için tanımları oraya koyun:</p><div class="code-wrap">
+</div>
+<div class="code-wrap">
+  <div class="code-head"><span>app.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import web/iyi_web/dsl::*
+import notes::{notes_routes}
+
+mount "/", notes_routes
+run</code></pre>
+</div>
+<p>Cevap belgeden ayrılırsa bu test kalır. <code>iyi test</code> ile çalıştırın:</p>
+<div class="code-wrap">
+  <div class="code-head"><span>notes_test.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module notes_test
+
+import web/iyi_web/router::{RouteHandler}
+import web/iyi_web/harness::*
+import notes::{notes_doc, notes_routes}
+
+request = http_request("GET", "/notes")
+request.headers["Accept"] = "application/json"
+res = dispatch(RouteHandler.new(notes_routes), request).response
+assert_eq([] of String, notes_doc.check_response("GET", "/notes", res.status_code, res.body))</code></pre>
+</div>
+<p><a href="https://github.com/hakansen/iyi-tarif/tree/master/examples/iyi_web">examples/iyi_web</a> klasöründe tipli bir API ve hatalar dahil her cevabın testi var.</p>
+<h3 id="kurt">kurt</h3>
+<p><a href="https://iyikurt.com">kurt</a> istekleri controller'lara gönderir, onların hangi tipte cevap verdiğini bilmez. Tipleri siz yazarsınız. Aşağıdaki adımlar yeni bir uygulamayla başlıyor, uygulamanız varsa <code>iyi get</code> satırından devam edin.</p>
+<div class="code-wrap">
+  <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="sh">kurt new songs
+cd songs
+kurt generate scaffold Song title:string minutes:int
+kurt db:migrate
+iyi get github.com/hakansen/iyi-tarif</code></pre>
+</div>
+<p>Tanımlar için bir <code>lib</code> klasörü açın. Buradaki dosyaları testler dahil uygulamanın her yerinden import edebilirsiniz.</p>
+<div class="code-wrap">
   <div class="code-head"><span>lib/api_doc.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
   <pre tabindex="0"><code data-lang="iyi">module api_doc
 
@@ -288,11 +386,38 @@ import github.com/hakansen/iyi-tarif/src/tarif
 
 pub def api_doc : Tarif
   doc = Tarif.new(title: "Songs API", version: "1.0.0")
-  doc.schema("Song", {"id" =&gt; "Int64", "title" =&gt; "String"})
-  doc.route(method: "GET", path: "/api/songs", doc: "List songs", res: "Array(Song)")
+  doc.schema("Song", {"id" =&gt; "Int64", "title" =&gt; "String", "minutes" =&gt; "Int32?"})
+  doc.schema("Error", {"error" =&gt; "String"})
+  doc.errors("Error")
+  doc.route(method: "GET", path: "/api/songs", doc: "List songs", tag: "Songs", res: "Array(Song)")
+  doc.route(
+    method: "GET",
+    path: "/api/songs/:id",
+    doc: "One song",
+    tag: "Songs",
+    params: [ParamDoc.new("id", "path", "Int64", example: 1)],
+    res: "Song",
+    status: [200, 404]
+  )
   doc
 end</code></pre>
-</div><div class="code-wrap">
+</div>
+<p>JSON döndüren controller:</p>
+<div class="code-wrap">
+  <div class="code-head"><span>app/controllers/api_songs_controller.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">class ApiSongsController &lt; ApplicationController
+  def index
+    json(Song.order(:id).all!.map { |s| {id: s.id, title: s.title, minutes: s.minutes} })
+  end
+
+  def show
+    song = Song.find(params[:id])!
+    json({id: song.id, title: song.title, minutes: song.minutes})
+  end
+end</code></pre>
+</div>
+<p>Sayfa ve belge için bir tane daha:</p>
+<div class="code-wrap">
   <div class="code-head"><span>app/controllers/docs_controller.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
   <pre tabindex="0"><code data-lang="iyi">import api_doc::{api_doc}
 
@@ -307,19 +432,35 @@ class DocsController &lt; ApplicationController
     nil
   end
 end</code></pre>
-</div><div class="code-wrap">
+</div>
+<p><code>config/routes.iyi</code> dosyasının sonuna ekleyin:</p>
+<div class="code-wrap">
   <div class="code-head"><span>config/routes.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
   <pre tabindex="0"><code data-lang="iyi">get "/docs", DocsController, :index
-get "/openapi.json", DocsController, :spec</code></pre>
-</div><p>Test, JSON isteyen bir istemci gibi sorar. <code>Accept</code> başlığı olmazsa kurt hataları HTML sayfası olarak döndürür:</p><div class="code-wrap">
+get "/openapi.json", DocsController, :spec
+namespace "api" do
+  get "/songs", ApiSongsController, :index
+  get "/songs/:id", ApiSongsController, :show
+end</code></pre>
+</div>
+<p><code>kurt dev</code> uygulamayı başlatır, sayfa <code>/docs</code> adresinde açılır. Aşağıdaki test listeyi, bir şarkıyı ve olmayan bir şarkıyı ister. <code>kurt test</code> ile çalıştırın:</p>
+<div class="code-wrap">
   <div class="code-head"><span>test/api_test.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
   <pre tabindex="0"><code data-lang="iyi">import api_doc::{api_doc}
 
-request = http_request("GET", "/api/songs")
-request.headers["Accept"] = "application/json"
-res = dispatch(RouteHandler.new(routes), request).response
-assert_eq([] of String, api_doc.check_response("GET", "/api/songs", res.status_code, res.body))</code></pre>
+Song.delete_all.as(Int64)
+song = Song.new({"title" =&gt; "Uzun ince", "minutes" =&gt; "5"})
+song.save.as(Bool)
+
+app = RouteHandler.new(routes)
+["/api/songs", "/api/songs/#{song.id}", "/api/songs/999999"].each do |path|
+  request = http_request("GET", path)
+  request.headers["Accept"] = "application/json"
+  res = dispatch(app, request).response
+  assert_eq([] of String, api_doc.check_response("GET", path, res.status_code, res.body))
+end</code></pre>
 </div>
+<p><code>Accept</code> satırını silmeyin. O olmadan kurt, bulunamayan şarkı için HTML sayfası döndürür. JSON istediğini belirtmeyen istemciler de aynı cevabı alır.</p>
 <h2 id="examples">Örnekler</h2>
 <p>Hepsi depoda var, kök klasörden çalıştırın. Canlı demonun kodu <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a> dosyasında.</p><h3 id="ex-orders_api">Bütün tipler ve parametreler</h3><p>İç içe şemalar, null olabilen bir alan, bir map, bir tarih, bir header parametresi ve iki parametreli bir yol. Belgeyi ekrana yazar.</p><div class="code-wrap tall">
   <div class="code-head"><span>iyi run examples/orders_api.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
@@ -596,7 +737,7 @@ puts doc.to_json</code></pre>
 </div>
 <h2 id="limits">Henüz olmayanlar</h2>
 <ul>
-<li>Route'ları kodunuzdan veya kullandığınız framework'ten kendisi bulmaz, siz yazarsınız.</li>
+<li>Route'ları kodunuzdan kendisi bulmaz, siz yazarsınız. iyi-web'in tipli route'ları bunun dışında.</li>
 <li>Kurulabilen bir komut yok. <code>diff.iyi</code> klonladığınız depodan çalışır.</li>
 <li>İstek ve yanıt gövdeleri yalnızca JSON olarak tanımlanır.</li>
 <li>Bir route'a tek yetkilendirme yazılabilir. OAuth 2 yok; query'de veya çerezde giden anahtarlar da yok.</li>
