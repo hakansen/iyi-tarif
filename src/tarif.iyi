@@ -113,7 +113,7 @@ UI = <<-'HTML'
   </style>
   </head>
   <body>
-  <svg hidden><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L3 10l7 4 4 7zM21 3L10 14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-terminal" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M13 17h6"/></symbol></svg>
+  <svg hidden><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol><symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4L2.5 20h19zM12 10v4M12 17v.01"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L3 10l7 4 4 7zM21 3L10 14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-terminal" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M13 17h6"/></symbol></svg>
   <div class="layout" id="layout">
   <aside class="side">
   <h1 id="api-title">__TITLE__</h1>
@@ -169,6 +169,7 @@ UI = <<-'HTML'
     'From {0} to {1}':'{0} ile {1} arası','At least {0}':'En az {0}','At most {0}':'En çok {0}',
     'From {0} to {1} characters':'{0} ile {1} karakter arası','At least {0} characters':'En az {0} karakter','At most {0} characters':'En çok {0} karakter',
     'Needs authorization: {0}':'Yetkilendirme gerekir: {0}','API key in {0}':'{0} başlığında API anahtarı',
+    'deprecated':'kullanımdan kalktı','Deprecated. Do not use it in new code.':'Kullanımdan kalktı. Yeni kodda kullanmayın.',
     'Nothing extra needed.':'Ek bir şey gerekmez.','Schemas':'Şemalar','the server answered {0}':'sunucu {0} yanıtını verdi',
     'Could not load the API description from {0}: {1}. Check that the server answers this address, then reload.':'API tanımı {0} adresinden alınamadı: {1}. Sunucu bu adrese yanıt veriyor mu diye bakın, sonra sayfayı yenileyin.'
   };
@@ -274,7 +275,9 @@ UI = <<-'HTML'
   function exampleBlock(s){return codeBlock(JSON.stringify(example(s)),true);}
   function jsonSchema(x){return x&&x.content&&x.content['application/json']&&x.content['application/json'].schema;}
   function method(m){return `<span class="m m-${esc(m)}">${esc(m.toUpperCase())}</span>`;}
-  function fields(rows){return `<ul class="fields">${rows.map(([n,type,more])=>`<li><code>${esc(n)}</code><span>${type}</span>${more||''}</li>`).join('')}</ul>`;}
+  // <s> strikes through what is deprecated.
+  function pathHtml(x){const tag=x.op.deprecated?'s':'span';return `<${tag} class="path">${esc(x.path)}</${tag}>`;}
+  function fields(rows){return `<ul class="fields">${rows.map(([n,type,more,old])=>`<li><code>${old?`<s>${esc(n)}</s>`:esc(n)}</code><span>${type}${old?', '+t('deprecated'):''}</span>${more||''}</li>`).join('')}</ul>`;}
 
   // What the form remembers. Every server has its own credentials, so none is sent to another one.
   // A reload keeps them; closing the tab forgets them unless the box is ticked.
@@ -389,7 +392,7 @@ UI = <<-'HTML'
   function renderHits(){
     const q=$('search-input').value.toLowerCase().trim();
     const hits=OPS.filter(x=>[x.path,x.method,x.tag,x.op.summary].some(t=>(t||'').toLowerCase().includes(q)));
-    $('hits').innerHTML=hits.map(x=>`<button class="hit" type="button" data-id="${esc(x.id)}">${method(x.method)}<span class="path">${esc(x.path)}</span><small>${esc(x.op.summary)}</small></button>`).join('')||`<p class="note" style="padding:0 10px">${t('No endpoint matches. Try part of a path, such as "users".')}</p>`;
+    $('hits').innerHTML=hits.map(x=>`<button class="hit" type="button" data-id="${esc(x.id)}">${method(x.method)}${pathHtml(x)}<small>${esc(x.op.summary)}${x.op.deprecated?` (${t('deprecated')})`:''}</small></button>`).join('')||`<p class="note" style="padding:0 10px">${t('No endpoint matches. Try part of a path, such as "users".')}</p>`;
   }
   function openSearch(){if($('search').open)return;$('search-input').value='';renderHits();$('search').showModal();}
   $('open-search').onclick=openSearch;
@@ -431,16 +434,16 @@ UI = <<-'HTML'
     for(const [tag,items] of byTag){
       heading(root,tag);
       for(const item of items){
-        navButton('',`${method(item.method)}<span class="path">${esc(item.path)}</span>`,item.id);
+        navButton('',`${method(item.method)}${pathHtml(item)}`,item.id);
         const params=item.op.parameters||[],body=jsonSchema(item.op.requestBody);
-        const sends=(params.length?fields(params.map(p=>[p.name,`${typeHtml(p.schema)}, ${esc(p.in)}${p.required?'':', '+t('optional')}`,about(p.schema,p.description,p.example)])):'')
+        const sends=(params.length?fields(params.map(p=>[p.name,`${typeHtml(p.schema)}, ${esc(p.in)}${p.required?'':', '+t('optional')}`,about(p.schema,p.description,p.example),p.deprecated])):'')
           +(body?`<h5>${t('Body')}: <span class="type">${typeHtml(body)}</span></h5>${exampleBlock(body)}`:'');
         const gets=Object.entries(item.op.responses||{}).map(([code,r])=>{
           const s=jsonSchema(r);
           return `<div class="res"><strong>${esc(code)}</strong> ${esc(r.description)}${s?`<h5>${t('Returns')} <span class="type">${typeHtml(s)}</span></h5>${code<400?exampleBlock(s):''}`:''}</div>`;
         }).join('');
         const auth=authOf(item.op);
-        const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} <span class="path">${esc(item.path)}</span> ${iconButton('link','link',t('Copy link'))}${auth?`<p class="note">${icon('lock')} ${t('Needs authorization: {0}',esc(auth.label))}${auth.doc?`. ${esc(auth.doc)}`:''}</p>`:''}</div><button class="btn" type="button">${icon('play')}${t('Try it')}</button></div><div class="cols"><div><h4>${t('You send')}</h4>${sends||`<p class="note">${t('Nothing extra needed.')}</p>`}</div><div><h4>${t('You get')}</h4>${gets}</div></div>`);
+        const el=sheet(root,item.id,`<div class="op-head"><div><h3>${esc(item.op.summary||item.path)}</h3>${method(item.method)} ${pathHtml(item)} ${iconButton('link','link',t('Copy link'))}${item.op.deprecated?`<p class="note">${icon('warn')} ${t('Deprecated. Do not use it in new code.')}</p>`:''}${auth?`<p class="note">${icon('lock')} ${t('Needs authorization: {0}',esc(auth.label))}${auth.doc?`. ${esc(auth.doc)}`:''}</p>`:''}</div><button class="btn" type="button">${icon('play')}${t('Try it')}</button></div><div class="cols"><div><h4>${t('You send')}</h4>${sends||`<p class="note">${t('Nothing extra needed.')}</p>`}</div><div><h4>${t('You get')}</h4>${gets}</div></div>`);
         el.querySelector('.btn').onclick=()=>openTry(item);
         el.querySelector('.link').onclick=e=>copy(linkTo(item.id),e.currentTarget);
       }
@@ -450,7 +453,7 @@ UI = <<-'HTML'
     for(const n of names){
       const id='schema-'+n,props=Object.entries(SCHEMAS[n].properties||{});
       navButton('schema',esc(n),id);
-      sheet($('schemas'),id,`<div class="op-head"><h3>${esc(n)}</h3></div><div class="cols"><div>${fields(props.map(([k,v])=>[k,typeHtml(v)+((SCHEMAS[n].required||[]).includes(k)?'':', '+t('optional')),about(v,v.description,given(v))]))}</div><div>${exampleBlock({$ref:'#/components/schemas/'+n})}</div></div>`);
+      sheet($('schemas'),id,`<div class="op-head"><h3>${esc(n)}</h3></div><div class="cols"><div>${fields(props.map(([k,v])=>[k,typeHtml(v)+((SCHEMAS[n].required||[]).includes(k)?'':', '+t('optional')),about(v,v.description,given(v)),v.deprecated]))}</div><div>${exampleBlock({$ref:'#/components/schemas/'+n})}</div></div>`);
     }
   }
   // A string stays bare only when no YAML reader can take it for something else; a JSON string is a valid quoted one.
@@ -505,6 +508,7 @@ pub struct DocDetail
   getter max : Int32 | Int64 | Float64 | Nil
   getter default : DocValue | Nil
   getter example : DocValue | Nil
+  getter deprecated : Bool
 
   pub def initialize(
     @doc : String = "",
@@ -513,6 +517,7 @@ pub struct DocDetail
     @max : Int32 | Int64 | Float64 | Nil = nil,
     @default : DocValue | Nil = nil,
     @example : DocValue | Nil = nil,
+    @deprecated : Bool = false,
   )
   end
 
@@ -558,10 +563,11 @@ pub struct ParamDoc
     max : Int32 | Int64 | Float64 | Nil = nil,
     default : DocValue | Nil = nil,
     example : DocValue | Nil = nil,
+    deprecated : Bool = false,
   )
     # OpenAPI requires `required: true` on every path parameter.
     @required = required || @location == "path"
-    @detail = DocDetail.new(doc, Tarif.values_of(values), min, max, default, example)
+    @detail = DocDetail.new(doc, Tarif.values_of(values), min, max, default, example, deprecated)
     @detail.check("parameter #{@name.inspect}", @type_name)
   end
 end
@@ -593,6 +599,7 @@ pub struct RouteDoc
   getter res : String | Nil
   getter status : Array(Int32)
   getter auth : String | Nil
+  getter deprecated : Bool
 
   pub def initialize(
     @method : String,
@@ -604,6 +611,7 @@ pub struct RouteDoc
     @res : String | Nil = nil,
     @status : Array(Int32) = [200],
     @auth : String | Nil = nil,
+    @deprecated : Bool = false,
   )
   end
 end
@@ -699,8 +707,9 @@ pub class Tarif
     max : Int32 | Int64 | Float64 | Nil = nil,
     default : DocValue | Nil = nil,
     example : DocValue | Nil = nil,
+    deprecated : Bool = false,
   ) : Nil
-    @schemas.describe(schema, name, DocDetail.new(doc, Tarif.values_of(values), min, max, default, example))
+    @schemas.describe(schema, name, DocDetail.new(doc, Tarif.values_of(values), min, max, default, example, deprecated))
   end
 
   # A way to authorize, which a route names with `auth:`. *kind* is "bearer", "basic" or "apikey".
@@ -725,6 +734,7 @@ pub class Tarif
     res : String | Nil = nil,
     status : Array(Int32) = [200],
     auth : String | Nil = nil,
+    deprecated : Bool = false,
   ) : Nil
     at = "#{method.upcase} #{path}"
     verb = method.downcase
@@ -753,7 +763,7 @@ pub class Tarif
     names.each do |name|
       all << ParamDoc.new(name, "path", "String", true) unless all.any? { |p| p.location == "path" && p.name == name }
     end
-    @routes << RouteDoc.new(method, path, doc, tag, all, body, res, status.uniq, auth)
+    @routes << RouteDoc.new(method, path, doc, tag, all, body, res, status.uniq, auth, deprecated)
   end
 
   # The same document as `to_json`, as YAML. JSON is valid YAML, so it is read and written back.
@@ -802,6 +812,7 @@ pub class Tarif
                 b.field(r.method.downcase)
                 b.object do
                   b.field("summary", r.doc)
+                  b.field("deprecated", true) if r.deprecated
                   b.field("tags")
                   b.array do
                     b.string(r.tag)
@@ -829,6 +840,7 @@ pub class Tarif
                           b.field("in", p.location)
                           b.field("required", p.required)
                           b.field("description", p.detail.doc) unless p.detail.doc.empty?
+                          b.field("deprecated", true) if p.detail.deprecated
                           example = p.detail.example
                           unless example.nil?
                             b.field("example")
@@ -1118,19 +1130,20 @@ pub class Tarif
 
   private def write_field(b : Builder, type : String, detail : DocDetail | Nil) : Nil
     if detail
-      write_type(b, type, detail.limits, detail.default, detail.doc, detail.example)
+      write_type(b, type, detail.limits, detail.default, detail.doc, detail.example, detail.deprecated)
     else
       write_type(b, type)
     end
   end
 
   # *limits* goes down to the innermost type, the rest stays on the outside.
-  private def write_type(b : Builder, name : String, limits : DocDetail | Nil = nil, default : DocValue | Nil = nil, doc : String = "", example : DocValue | Nil = nil) : Nil
+  private def write_type(b : Builder, name : String, limits : DocDetail | Nil = nil, default : DocValue | Nil = nil, doc : String = "", example : DocValue | Nil = nil, deprecated : Bool = false) : Nil
     type = name.strip
     members = Tarif.members(type)
 
     b.object do
       b.field("description", doc) unless doc.empty?
+      b.field("deprecated", true) if deprecated
       unless default.nil?
         b.field("default")
         write_value(b, default)

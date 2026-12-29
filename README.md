@@ -16,22 +16,24 @@ This is an early version (`v0.1`). You write schemas and routes by hand with `do
 
 ## Install from GitHub
 
-There is no release tag yet, so clone it:
+In the folder that holds your `iyi.mod`:
 
 ```sh
-git clone https://github.com/hakansen/iyi-tarif.git
+iyi get github.com/hakansen/iyi-tarif
 ```
+
+Versions are listed under [tags](https://github.com/hakansen/iyi-tarif/tags). To run the demo and the examples, clone the repository.
 
 ## Quick start (new project)
 
 1. Run `iyi init` to create `iyi.mod` and your entry file.
-2. Copy or import `src/tarif.iyi`.
+2. Run `iyi get github.com/hakansen/iyi-tarif`.
 3. Define your API metadata, schemas, and routes, then serve `/docs` and `/openapi.json`:
 
 ```crystal
 import std/http::{Server, Response}
 import std/socket::{IyiSocket}
-import src/tarif
+import github.com/hakansen/iyi-tarif/src/tarif
 
 doc = Tarif.new(title: "My API", version: "0.1.0", description: "My service")
 
@@ -66,7 +68,7 @@ Open `http://127.0.0.1:8080/docs`.
 
 ## Adding to an existing project
 
-1. Import `src/tarif` in your server entry file.
+1. Run `iyi get github.com/hakansen/iyi-tarif` and import `github.com/hakansen/iyi-tarif/src/tarif` in your server entry file.
 2. Create one `Tarif` instance and declare your existing routes and request/response schemas.
 3. Precompute `html = doc.ui_html("/openapi.json")` and `spec_json = doc.to_json` before `Server.serve` (keeps the handler thread-safe across all workers).
 4. Add two routes to your existing request handler: `/docs` and `/openapi.json`.

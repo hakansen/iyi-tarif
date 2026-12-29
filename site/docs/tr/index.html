@@ -42,7 +42,7 @@
       <h1>Tarif dokümanları</h1>
       <p>API'nizin route'larını ve verilerini burada anlatılan şekilde yazarsınız. Karşılığında bir OpenAPI 3.1 belgesi ve istek atılabilen bir doküman sayfası alırsınız.</p>
 <h2 id="start">Hızlı başlangıç</h2>
-<p>Henüz sürüm çıkmadı, o yüzden depoyu klonluyoruz. İçindeki yemek tarifi API'si örnek olarak çalışır. <a href="https://iyi.dev">iyi</a> 0.22 veya daha yenisi gerekiyor.</p>
+<p>Önce bir bakmak isterseniz depoyu klonlayın. İçindeki yemek tarifi API'si örnek olarak çalışır. <a href="https://iyi.dev">iyi</a> 0.22 veya daha yenisi gerekiyor.</p>
 <div class="code-wrap">
   <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
   <pre tabindex="0"><code data-lang="sh">git clone https://github.com/hakansen/iyi-tarif.git
@@ -50,10 +50,13 @@ cd iyi-tarif
 iyi run serve.iyi</code></pre>
 </div>
 <p><code>http://127.0.0.1:8080/docs</code> adresini açın. <a href="/tarif/demo/docs/tr">Canlı demo</a> da bunun aynısı.</p>
-<p>Kendi projenizde kullanmak için <code>src/tarif.iyi</code> dosyasını projenizin <code>src</code> klasörüne kopyalayın. Başka bir şey kurmanız gerekmez. Sonra API'nin adını verin:</p>
+<p>Kendi projenizde kullanmak için <code>iyi.mod</code> dosyasının olduğu klasörde şunu çalıştırın:</p><div class="code-wrap">
+  <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="sh">iyi get github.com/hakansen/iyi-tarif</code></pre>
+</div><p>Sonra API'nin adını verin:</p>
 <div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
-  <pre tabindex="0"><code data-lang="iyi">import src/tarif
+  <pre tabindex="0"><code data-lang="iyi">import github.com/hakansen/iyi-tarif/src/tarif
 
 doc = Tarif.new(
   title: "Users API",
@@ -97,8 +100,14 @@ doc.field("Post", "state", values: ["draft", "published"], default: "draft")</co
   res: "User",
   status: [201, 400]
 )</code></pre>
-</div><div class="table"><table><thead><tr><th>Argüman</th><th>Anlamı</th><th>Yazmazsanız</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH veya TRACE</td><td>zorunlu</td></tr><tr><td><code>path</code></td><td>Eğik çizgiyle başlar. <code>/users/:id</code> ile <code>/users/{id}</code> aynı anlama gelir</td><td>zorunlu</td></tr><tr><td><code>doc</code></td><td>Endpoint'in başlığı olarak görünen tek satır</td><td>boş</td></tr><tr><td><code>tag</code></td><td>Altında listelendiği grup</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header ve cookie parametreleri</td><td>yok</td></tr><tr><td><code>body</code></td><td>JSON istek gövdesinin tipi</td><td>gövde yok</td></tr><tr><td><code>res</code></td><td>JSON yanıtının tipi</td><td>gövde yok</td></tr><tr><td><code>status</code></td><td>Route'un dönebileceği durum kodları</td><td><code>[200]</code></td></tr><tr><td><code>auth</code></td><td>Gereken yetkilendirmenin adı</td><td>herkese açık</td></tr></tbody></table></div>
+</div><div class="table"><table><thead><tr><th>Argüman</th><th>Anlamı</th><th>Yazmazsanız</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH veya TRACE</td><td>zorunlu</td></tr><tr><td><code>path</code></td><td>Eğik çizgiyle başlar. <code>/users/:id</code> ile <code>/users/{id}</code> aynı anlama gelir</td><td>zorunlu</td></tr><tr><td><code>doc</code></td><td>Endpoint'in başlığı olarak görünen tek satır</td><td>boş</td></tr><tr><td><code>tag</code></td><td>Altında listelendiği grup</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header ve cookie parametreleri</td><td>yok</td></tr><tr><td><code>body</code></td><td>JSON istek gövdesinin tipi</td><td>gövde yok</td></tr><tr><td><code>res</code></td><td>JSON yanıtının tipi</td><td>gövde yok</td></tr><tr><td><code>status</code></td><td>Route'un dönebileceği durum kodları</td><td><code>[200]</code></td></tr><tr><td><code>auth</code></td><td>Gereken yetkilendirmenin adı</td><td>herkese açık</td></tr><tr><td><code>deprecated</code></td><td>Route hâlâ çalışıyor ama artık kullanılmamalı</td><td><code>false</code></td></tr></tbody></table></div>
 <p>Yanıt tipi başarılı durum kodlarında görünür. 204'ün gövdesi olmadığı için orada görünmez.</p>
+<h3 id="deprecated">Kullanımdan kalkanları işaretlemek</h3><p>Bir route, alan veya parametre hâlâ çalışıyor ama artık kullanılmasını istemiyorsanız <code>deprecated: true</code> yazın. Yerine ne kullanılacağını da <code>doc</code> içinde söyleyin:</p><div class="code-wrap">
+  <div class="code-head"><span>deprecated</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.route(method: "GET", path: "/members", doc: "List members, use /users instead", tag: "Users", res: "Array(User)", deprecated: true)
+doc.field("User", "name", doc: "Use fullName", deprecated: true)
+ParamDoc.new("page", "query", "Int32", false, doc: "Use cursor", deprecated: true)</code></pre>
+</div><p>Doküman sayfası bunların üstünü çizer, kullanımdan kalktığını yazar. Belgeden çıkmazlar, istekler de çalışmaya devam eder.</p>
 <h2 id="auth">Yetkilendirme ve hatalar</h2>
 <p>Yetkilendirmeye bir ad verin, hangi route istiyorsa oraya o adı yazın. Türü <code>bearer</code>, <code>basic</code> veya <code>apikey</code> olabilir.</p><div class="code-wrap">
   <div class="code-head"><span>yetkilendirme</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>

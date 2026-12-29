@@ -42,7 +42,7 @@
       <h1>Tarif docs</h1>
       <p>You write down the routes and data of your API as shown here. You get an OpenAPI 3.1 document and a docs page that can send requests.</p>
 <h2 id="start">Quick start</h2>
-<p>There is no release yet, so clone the repository. The recipe API inside is there as an example. You need <a href="https://iyi.dev">iyi</a> 0.22 or newer.</p>
+<p>To have a look first, clone the repository. The recipe API inside is there as an example. You need <a href="https://iyi.dev">iyi</a> 0.22 or newer.</p>
 <div class="code-wrap">
   <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="sh">git clone https://github.com/hakansen/iyi-tarif.git
@@ -50,10 +50,13 @@ cd iyi-tarif
 iyi run serve.iyi</code></pre>
 </div>
 <p>Open <code>http://127.0.0.1:8080/docs</code>. The same program runs as the <a href="/tarif/demo/docs">live demo</a>.</p>
-<p>To use Tarif in your own project, copy <code>src/tarif.iyi</code> into its <code>src</code> folder. There is nothing else to install. Then name your API:</p>
+<p>To use Tarif in your own project, add it in the folder that holds <code>iyi.mod</code>:</p><div class="code-wrap">
+  <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="sh">iyi get github.com/hakansen/iyi-tarif</code></pre>
+</div><p>Then name your API:</p>
 <div class="code-wrap">
   <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
-  <pre tabindex="0"><code data-lang="iyi">import src/tarif
+  <pre tabindex="0"><code data-lang="iyi">import github.com/hakansen/iyi-tarif/src/tarif
 
 doc = Tarif.new(
   title: "Users API",
@@ -97,8 +100,14 @@ doc.field("Post", "state", values: ["draft", "published"], default: "draft")</co
   res: "User",
   status: [201, 400]
 )</code></pre>
-</div><div class="table"><table><thead><tr><th>Argument</th><th>Meaning</th><th>If you leave it out</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH or TRACE</td><td>needed</td></tr><tr><td><code>path</code></td><td>Starts with a slash. <code>/users/:id</code> and <code>/users/{id}</code> mean the same</td><td>needed</td></tr><tr><td><code>doc</code></td><td>One line shown as the title of the endpoint</td><td>empty</td></tr><tr><td><code>tag</code></td><td>The group it is listed under</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header and cookie parameters</td><td>none</td></tr><tr><td><code>body</code></td><td>Type of the JSON request body</td><td>no body</td></tr><tr><td><code>res</code></td><td>Type of the JSON response</td><td>no body</td></tr><tr><td><code>status</code></td><td>Status codes the route can answer with</td><td><code>[200]</code></td></tr><tr><td><code>auth</code></td><td>Name of the authorization it needs</td><td>open to everyone</td></tr></tbody></table></div>
+</div><div class="table"><table><thead><tr><th>Argument</th><th>Meaning</th><th>If you leave it out</th></tr></thead><tbody><tr><td><code>method</code></td><td>GET, PUT, POST, DELETE, OPTIONS, HEAD, PATCH or TRACE</td><td>needed</td></tr><tr><td><code>path</code></td><td>Starts with a slash. <code>/users/:id</code> and <code>/users/{id}</code> mean the same</td><td>needed</td></tr><tr><td><code>doc</code></td><td>One line shown as the title of the endpoint</td><td>empty</td></tr><tr><td><code>tag</code></td><td>The group it is listed under</td><td><code>default</code></td></tr><tr><td><code>params</code></td><td>Path, query, header and cookie parameters</td><td>none</td></tr><tr><td><code>body</code></td><td>Type of the JSON request body</td><td>no body</td></tr><tr><td><code>res</code></td><td>Type of the JSON response</td><td>no body</td></tr><tr><td><code>status</code></td><td>Status codes the route can answer with</td><td><code>[200]</code></td></tr><tr><td><code>auth</code></td><td>Name of the authorization it needs</td><td>open to everyone</td></tr><tr><td><code>deprecated</code></td><td>The route still works but should no longer be used</td><td><code>false</code></td></tr></tbody></table></div>
 <p>The response type shows up on the success codes. 204 has no body, so it is left out there.</p>
+<h3 id="deprecated">Marking what is deprecated</h3><p>When a route, field or parameter still works but should no longer be used, write <code>deprecated: true</code>. Say in <code>doc</code> what to use instead:</p><div class="code-wrap">
+  <div class="code-head"><span>deprecated</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">doc.route(method: "GET", path: "/members", doc: "List members, use /users instead", tag: "Users", res: "Array(User)", deprecated: true)
+doc.field("User", "name", doc: "Use fullName", deprecated: true)
+ParamDoc.new("page", "query", "Int32", false, doc: "Use cursor", deprecated: true)</code></pre>
+</div><p>The docs page strikes it through and says it is deprecated. It stays in the document, and requests to it still work.</p>
 <h2 id="auth">Authorization and errors</h2>
 <p>Give the authorization a name, then put that name on the routes that need it. The kind is <code>bearer</code>, <code>basic</code> or <code>apikey</code>.</p><div class="code-wrap">
   <div class="code-head"><span>authorization</span><button class="copy-btn" type="button" data-copy>Copy</button></div>

@@ -5,7 +5,7 @@ Tarif is meant to stay short and readable, without separate config files or verb
 ## Setup
 
 ```crystal
-import src/tarif
+import github.com/hakansen/iyi-tarif/src/tarif
 
 doc = Tarif.new(
   title: "Users API",
@@ -79,6 +79,12 @@ doc.route(
   res: "User",
   status: [201, 400]
 )
+```
+
+`deprecated: true` marks a route, a `doc.field` or a `ParamDoc` that still works but should no longer be used. The docs page strikes it through:
+
+```crystal
+doc.route(method: "GET", path: "/members", doc: "List members, use /users instead", res: "Array(User)", deprecated: true)
 ```
 
 ## Types

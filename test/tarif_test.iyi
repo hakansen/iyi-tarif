@@ -234,3 +234,20 @@ assert_eq([
   "body.tags.* is bool, not Int32",
   "body.code is none of String | Int32",
 ].map { |line| "GET /carts/1: 200: #{line}" }, shop.check_response("GET", "/carts/1", 200, bad))
+
+# deprecated, on a route, a parameter and a field
+aged = Tarif.new
+aged.schema("Pet", {"id" => "Int64", "nick" => "String?", "owner" => "Pet?"})
+aged.field("Pet", "nick", doc: "Use name", deprecated: true)
+aged.field("Pet", "owner", deprecated: true)
+aged.route(method: "GET", path: "/pets", params: [ParamDoc.new("q", "query", "String", false, deprecated: true), ParamDoc.new("n", "query", "Int32", false)], res: "Pet", deprecated: true)
+aged.route(method: "POST", path: "/pets", res: "Pet")
+pets = spec_of(aged)["paths"]["/pets"]
+assert(pets["get"]["deprecated"].as_bool)
+assert(pets["get"]["parameters"][0]["deprecated"].as_bool)
+assert_nil(pets["get"]["parameters"][1]["deprecated"]?)
+assert_nil(pets["post"]["deprecated"]?, "only what is marked says so")
+props = spec_of(aged)["components"]["schemas"]["Pet"]["properties"]
+assert_eq(%({"description":"Use name","deprecated":true,"anyOf":[{"type":"string"},{"type":"null"}]}), props["nick"].to_json)
+assert(props["owner"]["deprecated"].as_bool)
+assert_nil(props["id"]["deprecated"]?)

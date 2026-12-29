@@ -16,22 +16,24 @@ Bu daha ilk sürüm (`v0.1`). Şemaları ve route'ları `doc.schema(...)` ve `do
 
 ## GitHub'dan kurulum
 
-Henüz sürüm etiketi yok, klonlayarak kullanın:
+`iyi.mod` dosyanızın olduğu klasörde:
 
 ```sh
-git clone https://github.com/hakansen/iyi-tarif.git
+iyi get github.com/hakansen/iyi-tarif
 ```
+
+Sürümler [etiketler](https://github.com/hakansen/iyi-tarif/tags) sayfasında. Demoyu ve örnekleri çalıştırmak için depoyu klonlayın.
 
 ## Yeni projede kullanım
 
 1. `iyi init` ile `iyi.mod` ve giriş dosyanızı oluşturun.
-2. `src/tarif.iyi` dosyasını projenize alın veya import edin.
+2. `iyi get github.com/hakansen/iyi-tarif` çalıştırın.
 3. API bilgisini, şemaları ve route'ları tanımlayıp `/docs` ve `/openapi.json` uçlarını yayınlayın:
 
 ```crystal
 import std/http::{Server, Response}
 import std/socket::{IyiSocket}
-import src/tarif
+import github.com/hakansen/iyi-tarif/src/tarif
 
 doc = Tarif.new(title: "My API", version: "0.1.0", description: "My service")
 
@@ -66,7 +68,7 @@ Tarayıcıda `http://127.0.0.1:8080/docs` adresini açın.
 
 ## Var olan projeye ekleme
 
-1. Sunucu giriş dosyanızda `import src/tarif` ekleyin.
+1. `iyi get github.com/hakansen/iyi-tarif` çalıştırın, sunucu giriş dosyanıza `import github.com/hakansen/iyi-tarif/src/tarif` ekleyin.
 2. Tek bir `Tarif` örneği oluşturup mevcut route'larınızı ve istek/yanıt şemalarınızı tanımlayın.
 3. `Server.serve` öncesinde `html = doc.ui_html("/openapi.json")` ve `spec_json = doc.to_json` satırlarını hazırlayın (tüm worker thread'lerde güvenle paylaşılır).
 4. Mevcut request handler'ınıza `/docs` ve `/openapi.json` yollarını ekleyin.
