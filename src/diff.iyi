@@ -3,6 +3,7 @@
 import std/enumerable
 import std/json::{JSON, Any}
 import src/tarif
+import src/spec
 
 # One difference. *breaking* when a client written for the old document can fail with the new one.
 pub struct Change
@@ -30,7 +31,7 @@ struct Side
   end
 end
 
-pub class TarifDiff
+pub class TarifDiff < TarifSpec
   LOWER = ["minimum", "exclusiveMinimum", "minLength", "minItems"]
   SIGNED = ["int8", "int16", "int32", "int64"]
   UNSIGNED = ["uint8", "uint16", "uint32", "uint64"]
@@ -41,8 +42,8 @@ pub class TarifDiff
 
   # Both are the JSON text of a document, from Tarif or any other tool.
   pub def initialize(old : String, now : String)
-    @old = TarifDiff.read("old", old)
-    @now = TarifDiff.read("new", now)
+    @old = TarifSpec.read("old document", old)
+    @now = TarifSpec.read("new document", now)
     @changes = [] of Change
     @seen = [] of String
     compare_routes
@@ -52,54 +53,8 @@ pub class TarifDiff
     @changes.select { |c| c.breaking }
   end
 
-  def self.read(which : String, text : String) : Any
-    doc = JSON.parse?(text)
-    raise "Tarif: the #{which} document is not JSON" if doc.nil?
-    paths = doc.as_h? ? doc["paths"]? : nil
-    raise "Tarif: the #{which} document has no paths, so it is not an OpenAPI document" unless paths && paths.as_h?
-    doc
-  end
-
   private def note(breaking : Bool, text : String) : Nil
     @changes << Change.new(breaking, text)
-  end
-
-  # The value under *key*, or nil when *node* is no object or has none.
-  private def under(node : Any | Nil, key : String) : Any | Nil
-    fields = node ? node.as_h? : nil
-    fields ? fields[key]? : nil
-  end
-
-  private def text(node : Any | Nil, key : String) : String
-    value = under(node, key)
-    value ? value.as_s? || "" : ""
-  end
-
-  private def yes?(node : Any | Nil, key : String) : Bool
-    value = under(node, key)
-    value ? value.as_bool? || false : false
-  end
-
-  private def pairs(node : Any | Nil) : Hash(String, Any)
-    fields = node ? node.as_h? : nil
-    fields || {} of String => Any
-  end
-
-  private def items(node : Any | Nil) : Array(Any)
-    list = node ? node.as_a? : nil
-    list || [] of Any
-  end
-
-  # What a `$ref` points at, inside the document it is written in.
-  private def follow(doc : Any, node : Any | Nil) : Any | Nil
-    10.times do
-      ref = text(node, "$ref")
-      return node unless ref.starts_with?("#/")
-      found : Any | Nil = doc
-      ref[2, ref.size - 2].split('/').each { |step| found = under(found, step.gsub("~1", "/").gsub("~0", "~")) }
-      node = found
-    end
-    node
   end
 
   # Every operation by its verb and path, whatever the path parameters are called.
@@ -415,15 +370,5 @@ pub class TarifDiff
     unless text(was, "pattern") == text(now, "pattern")
       note(sent && !text(now, "pattern").empty?, "#{at}: pattern changed")
     end
-  end
-
-  private def number(node : Any, key : String) : Float64 | Nil
-    value = under(node, key)
-    value ? value.as_f? : nil
-  end
-
-  private def shown(node : Any, key : String) : String
-    value = under(node, key)
-    value ? value.to_json : "open"
   end
 end

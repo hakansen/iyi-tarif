@@ -130,6 +130,17 @@ assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))
 
 It reports routes and statuses that are not declared, missing and extra fields, and values that do not fit their type, `values`, `min` or `max`. Redirects and `HEAD` answers are checked by status only. Headers are not checked.
 
+## Check an existing document
+
+```crystal
+import github.com/hakansen/iyi-tarif/src/check
+
+api = TarifCheck.new(openapi_json, also: [404])
+api.check_response("GET", "/users/1", 200, body) # => []
+```
+
+It reads any OpenAPI 3.1 JSON. `also` lists statuses that pass although the document leaves them out. Only JSON answers are compared, and `pattern` and formats other than `date-time` are not looked at.
+
 ## Diff
 
 ```crystal

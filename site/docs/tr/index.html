@@ -251,6 +251,14 @@ GET /users/9: 404: the route declares only 200</code></pre>
   res
 end</code></pre>
 </div>
+<h3 id="check-file">Belgeniz zaten varsa</h3>
+<p><code>openapi.json</code> iyi-web'den veya başka bir araçtan geliyorsa metnini <code>TarifCheck</code>'e verin. Aynı şeylere bakar:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import github.com/hakansen/iyi-tarif/src/check
+
+api = TarifCheck.new(openapi_json, also: [404])
+assert_eq([] of String, api.check_response("GET", "/users/1", 200, body))</code></pre>
+</div><p><code>also</code> isteğe bağlıdır. Belgede yazmasa da her route'un dönebileceği durum kodlarını listeler. Adresi belgede nasıl yazıyorsa öyle, sunucu adresi olmadan verin. Yalnızca JSON cevaplar karşılaştırılır; <code>pattern</code> ve <code>date-time</code> dışındaki format'lara bakılmaz.</p>
 <h2 id="diff">Sürümler arasında ne değişti</h2>
 <p>Yeni sürümü çıkarmadan önce yeni <code>openapi.json</code> dosyasını eskisiyle karşılaştırın. Klonladığınız depoda:</p><div class="code-wrap">
   <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
@@ -281,36 +289,66 @@ iyi get github.com/hakansen/iyi-tarif</code></pre>
 <h4 id="iyi-web-typed">Route'larınızda tip varsa</h4>
 <p><a href="https://github.com/sdogruyol/iyi-web">iyi-web</a>, tipi yazılmış route'lardan <code>openapi.json</code> dosyasını kendisi üretir, hiçbir şeyi ikinci kez tanımlamazsınız. Tarif'in sayfasına bu adresi verin. <code>docs: nil</code>, iyi-web'in yine <code>/docs</code> adresinde açılacak kendi sayfasını kapatır.</p>
 <div class="code-wrap">
-  <div class="code-head"><span>app.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
-  <pre tabindex="0"><code data-lang="iyi">import web/iyi_web/dsl::*
-import web/iyi_web/failure::{StatusError}
+  <div class="code-head"><span>todos.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module todos
+
 import std/json::{serializable}
+import web/iyi_web/router::{Router}
+import web/iyi_web/failure::{StatusError}
 import github.com/hakansen/iyi-tarif/src/tarif
 
-struct Todo
+pub struct Todo
   getter id : Int32
   getter title : String
   derive serializable
 
-  def initialize(@id : Int32, @title : String)
+  pub def initialize(@id : Int32, @title : String)
   end
 end
 
-page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+pub def todo_routes : Router
+  page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+  router = Router.new
+  router.openapi("Todos", "1.0.0", docs: nil)
+  router.get "/docs" do |env|
+    env.html(page)
+  end
+  router.get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
+    id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
+  end
+  router
+end</code></pre>
+</div>
+<div class="code-wrap">
+  <div class="code-head"><span>app.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import web/iyi_web/dsl::*
+import todos::{todo_routes}
 
-openapi("Todos", "1.0.0", docs: nil)
-
-get "/docs" do |env|
-  env.html(page)
-end
-
-get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
-  id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
-end
-
+mount "/", todo_routes
 run</code></pre>
 </div>
 <p><code>iyi run app.iyi</code> çalıştırıp <code>http://localhost:3000/docs</code> adresini açın. iyi-web, listeye <code>/docs</code> adresini de ekler. Sayfanın Türkçe olması için <code>ui_html("/openapi.json", lang: "tr")</code> yazın.</p>
+<p>Cevapların belgeye uyduğunu test etmek için aynı belgeyi <code>TarifCheck</code> ile okuyun. Burada da şema yazmazsınız:</p>
+<div class="code-wrap">
+  <div class="code-head"><span>todos_test.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module todos_test
+
+import web/iyi_web/router::{RouteHandler}
+import web/iyi_web/harness::*
+import todos::{todo_routes}
+import github.com/hakansen/iyi-tarif/src/check
+
+app = RouteHandler.new(todo_routes)
+api = TarifCheck.new(dispatch(app, "GET", "/openapi.json").response.body, also: [404])
+
+["/todos/1", "/todos/9"].each do |path|
+  request = http_request("GET", path)
+  request.headers["Accept"] = "application/json"
+  res = dispatch(app, request).response
+  assert_eq([] of String, api.check_response("GET", path, res.status_code, res.body))
+end</code></pre>
+</div>
+<p>iyi-web, <code>StatusError</code> ile dönen 404'ü belgeye yazmaz, <code>also: [404]</code> buna izin verir. Onu silerseniz test, belgede olmayan bir durum koduyla cevap veren route'u söyler.</p>
 <h4 id="iyi-web-plain">Tip yoksa</h4>
 <p>Düz bir <code>get "/notes" do |env|</code> satırından iyi-web cevabın ne olduğunu bilemez. Bu route'ları Tarif ile, hemen yanlarında tanımlayın:</p>
 <div class="code-wrap">

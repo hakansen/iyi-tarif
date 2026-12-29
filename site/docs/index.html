@@ -251,6 +251,14 @@ GET /users/9: 404: the route declares only 200</code></pre>
   res
 end</code></pre>
 </div>
+<h3 id="check-file">With a document you already have</h3>
+<p>When <code>openapi.json</code> comes from iyi-web or another tool, give its text to <code>TarifCheck</code>. It looks at the same things:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import github.com/hakansen/iyi-tarif/src/check
+
+api = TarifCheck.new(openapi_json, also: [404])
+assert_eq([] of String, api.check_response("GET", "/users/1", 200, body))</code></pre>
+</div><p><code>also</code> is optional. It lists statuses that any route may answer with although the document leaves them out. Write the path the way it stands in the document, without the server's address. Only JSON answers are compared; <code>pattern</code> and formats other than <code>date-time</code> are not looked at.</p>
 <h2 id="diff">What changed between versions</h2>
 <p>Before a release, compare the new <code>openapi.json</code> with the old one. In a clone of the repository:</p><div class="code-wrap">
   <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
@@ -281,36 +289,66 @@ iyi get github.com/hakansen/iyi-tarif</code></pre>
 <h4 id="iyi-web-typed">When your routes have types</h4>
 <p><a href="https://github.com/sdogruyol/iyi-web">iyi-web</a> makes <code>openapi.json</code> from routes that name their types, so you don't declare anything twice. Give Tarif's page that address. <code>docs: nil</code> turns off iyi-web's own page, which would sit at <code>/docs</code> too.</p>
 <div class="code-wrap">
-  <div class="code-head"><span>app.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
-  <pre tabindex="0"><code data-lang="iyi">import web/iyi_web/dsl::*
-import web/iyi_web/failure::{StatusError}
+  <div class="code-head"><span>todos.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module todos
+
 import std/json::{serializable}
+import web/iyi_web/router::{Router}
+import web/iyi_web/failure::{StatusError}
 import github.com/hakansen/iyi-tarif/src/tarif
 
-struct Todo
+pub struct Todo
   getter id : Int32
   getter title : String
   derive serializable
 
-  def initialize(@id : Int32, @title : String)
+  pub def initialize(@id : Int32, @title : String)
   end
 end
 
-page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+pub def todo_routes : Router
+  page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+  router = Router.new
+  router.openapi("Todos", "1.0.0", docs: nil)
+  router.get "/docs" do |env|
+    env.html(page)
+  end
+  router.get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
+    id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
+  end
+  router
+end</code></pre>
+</div>
+<div class="code-wrap">
+  <div class="code-head"><span>app.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">import web/iyi_web/dsl::*
+import todos::{todo_routes}
 
-openapi("Todos", "1.0.0", docs: nil)
-
-get "/docs" do |env|
-  env.html(page)
-end
-
-get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
-  id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
-end
-
+mount "/", todo_routes
 run</code></pre>
 </div>
 <p>Run <code>iyi run app.iyi</code> and open <code>http://localhost:3000/docs</code>. iyi-web lists <code>/docs</code> among the routes as well. For the page in Turkish, write <code>ui_html("/openapi.json", lang: "tr")</code>.</p>
+<p>To test that the answers match, read that same document with <code>TarifCheck</code>. You write no schema here either:</p>
+<div class="code-wrap">
+  <div class="code-head"><span>todos_test.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">module todos_test
+
+import web/iyi_web/router::{RouteHandler}
+import web/iyi_web/harness::*
+import todos::{todo_routes}
+import github.com/hakansen/iyi-tarif/src/check
+
+app = RouteHandler.new(todo_routes)
+api = TarifCheck.new(dispatch(app, "GET", "/openapi.json").response.body, also: [404])
+
+["/todos/1", "/todos/9"].each do |path|
+  request = http_request("GET", path)
+  request.headers["Accept"] = "application/json"
+  res = dispatch(app, request).response
+  assert_eq([] of String, api.check_response("GET", path, res.status_code, res.body))
+end</code></pre>
+</div>
+<p>iyi-web does not put the 404 of a <code>StatusError</code> in the document, <code>also: [404]</code> lets it pass. Take it out and the test names the route that answers with a status the document does not have.</p>
 <h4 id="iyi-web-plain">When they do not</h4>
 <p>A plain <code>get "/notes" do |env|</code> tells iyi-web nothing about the answer. Declare those routes with Tarif, next to the routes themselves:</p>
 <div class="code-wrap">

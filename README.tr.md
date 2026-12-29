@@ -2,9 +2,20 @@
 
 # Tarif
 
-[iyi](https://iyi.dev) ile yazılan API'lerin OpenAPI 3.1 belgesini ve istek atılabilen doküman sayfasını çıkarır.
+[iyi](https://iyi.dev) ile yazılan API'ler için istek atılabilen bir doküman sayfası ve belgenin doğru kalmasını sağlayan testler.
 
-Route'ları ve veri tiplerini siz yazarsınız, Tarif de `openapi.json` ile `/docs` sayfasını hazırlar. İkisi de kendi sunucunuzda durur, dışarıdan dosya çekmez. Handler'larınıza dokunmaz.
+- **Sayfa:** Her OpenAPI 3.1 belgesini Türkçe veya İngilizce gösterir. Kendi sunucunuzda durur, dışarıdan dosya çekmez.
+- **Denetim:** Sunucunuzun verdiği cevabı belgede yazanla karşılaştırır.
+- **Sürüm farkı:** Hangi değişikliğin istemcileri bozabileceğini söyler.
+- **Belgenin kendisi:** Belgeniz yoksa route'ları ve tipleri siz yazarsınız, Tarif `openapi.json` dosyasını hazırlar. Handler'larınıza dokunmaz.
+
+### Size lazım mı?
+
+| Kullandığınız | Tarif ne işe yarar |
+| --- | --- |
+| Tipli route'larla iyi-web | Belgeyi iyi-web zaten üretiyor, yeniden yazmayın. Sayfayı, denetimi ve sürüm farkını o belgeyle kullanın. |
+| Tipsiz iyi-web veya kurt | Tanımlarınızdan belgeyi üretir, kalanı da aynı şekilde kullanırsınız. |
+| `std/http` | Aynısı. |
 
 Web sitesi: [hakan.sen.com.tr/tarif](https://hakan.sen.com.tr/tarif/tr/)  
 Canlı demo: [hakan.sen.com.tr/tarif/demo](https://hakan.sen.com.tr/tarif/demo/docs/tr)  
@@ -12,7 +23,7 @@ Dokümanlar ve örnekler: [hakan.sen.com.tr/tarif/docs/tr](https://hakan.sen.com
 
 ## Şu anki hâli
 
-Proje daha yolun başında (`v0.2`). Şemaları ve route'ları `doc.schema(...)` ve `doc.route(...)` ile elle yazıyorsunuz. iyi-web'de tipli route kullanıyorsanız buna gerek yok, Tarif'in sayfası iyi-web'in ürettiği belgeyi gösterir.
+Proje daha yolun başında (`v0.3`). Tarif route'ları kodunuzdan okumaz. Hazır bir belgeniz yoksa `doc.schema(...)` ve `doc.route(...)` ile siz yazarsınız.
 
 ## GitHub'dan kurulum
 
@@ -85,6 +96,15 @@ assert_eq([] of String, doc.check)
 
 ```crystal
 assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))
+```
+
+`openapi.json` başka yerden geliyorsa, örneğin iyi-web'den, `TarifCheck` aynı işi o dosyayla yapar:
+
+```crystal
+import github.com/hakansen/iyi-tarif/src/check
+
+api = TarifCheck.new(openapi_json)
+assert_eq([] of String, api.check_response("GET", "/users/1", 200, body))
 ```
 
 ## Sürümler arasında ne değişti

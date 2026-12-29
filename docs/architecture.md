@@ -43,7 +43,9 @@ Output is served at `/openapi.json` and can also be exported to a file.
 ```text
 iyi-tarif/
 ├── src/
+│   ├── check.iyi
 │   ├── diff.iyi
+│   ├── spec.iyi
 │   └── tarif.iyi
 ├── docs/
 │   ├── architecture.md
@@ -53,6 +55,7 @@ iyi-tarif/
 ├── examples/
 ├── site/
 ├── test/
+│   ├── check_test.iyi
 │   ├── diff_test.iyi
 │   └── tarif_test.iyi
 ├── diff.iyi

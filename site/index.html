@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tarif: OpenAPI 3.1 docs for iyi</title>
-  <meta name="description" content="Makes the OpenAPI 3.1 document and a docs page you can send requests from, for APIs written in iyi." />
+  <meta name="description" content="A docs page you can send requests from, and tests that keep the document true, for APIs written in iyi." />
   <link rel="icon" href="/tarif/favicon.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="/tarif/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/tarif/apple-touch-icon.png" />
@@ -14,7 +14,7 @@
   <link rel="alternate" hreflang="x-default" href="https://hakan.sen.com.tr/tarif/" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Tarif: OpenAPI 3.1 docs for iyi" />
-  <meta property="og:description" content="Makes the OpenAPI 3.1 document and a docs page you can send requests from, for APIs written in iyi." />
+  <meta property="og:description" content="A docs page you can send requests from, and tests that keep the document true, for APIs written in iyi." />
   <meta property="og:url" content="https://hakan.sen.com.tr/tarif/" />
   <meta property="og:image" content="https://hakan.sen.com.tr/apps/tarif/media/shot-1.webp" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -38,7 +38,8 @@
 
   <section class="wrap hero">
       <h1>A docs page for the API you wrote in iyi</h1>
-      <p>You write down your routes and schemas. Tarif makes an OpenAPI 3.1 document out of them, plus a page you can send requests from. Both live on your own server and load nothing from outside.</p>
+      <p>Tarif shows an OpenAPI 3.1 document on a page you can send requests from, and tests whether your server really answers that way. It lives on your own server and loads nothing from outside.</p>
+      <p>If iyi-web already makes the document from your typed routes, <a href="/tarif/docs/#iyi-web" style="text-decoration:underline">use that one</a>. With kurt, <code>std/http</code> or routes without types, you write the routes down as below and Tarif makes the document.</p>
       <div class="actions">
         <a class="btn btn-primary" href="/tarif/demo/docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Open the live demo</a>
         <a class="btn" href="/tarif/docs/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v14M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z"/></svg>Read the docs</a>

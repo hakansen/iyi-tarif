@@ -2,9 +2,20 @@
 
 # Tarif
 
-Makes the OpenAPI 3.1 document and a docs page you can send requests from, for APIs written in [iyi](https://iyi.dev).
+A docs page you can send requests from, and tests that keep the document true, for APIs written in [iyi](https://iyi.dev).
 
-You write down the routes and data types, Tarif makes `openapi.json` and the `/docs` page. Both live on your own server and load nothing from outside. Your handlers are left alone.
+- **A page** for any OpenAPI 3.1 document, in English or Turkish. It lives on your own server and loads nothing from outside.
+- **A check** that compares what your server answers with what the document says.
+- **A diff** that tells you which changes can break a client.
+- **The document itself**, if you have none: you write down the routes and types, Tarif makes `openapi.json`. Your handlers are left alone.
+
+### Do you need it?
+
+| You use | What Tarif does for you |
+| --- | --- |
+| iyi-web with typed routes | iyi-web already makes the document, so don't write it again. Use the page, the check and the diff on it. |
+| iyi-web without types, or kurt | Makes the document from what you declare, and the rest. |
+| `std/http` | The same. |
 
 Website: [hakan.sen.com.tr/tarif](https://hakan.sen.com.tr/tarif/)  
 Live demo: [hakan.sen.com.tr/tarif/demo](https://hakan.sen.com.tr/tarif/demo/docs)  
@@ -12,7 +23,7 @@ Docs and examples: [hakan.sen.com.tr/tarif/docs](https://hakan.sen.com.tr/tarif/
 
 ## Where it stands
 
-This is an early version (`v0.2`). You write schemas and routes by hand with `doc.schema(...)` and `doc.route(...)`. With typed iyi-web routes you can skip that, Tarif's page shows the document iyi-web makes.
+This is an early version (`v0.3`). Tarif does not read routes from your code: where there is no document yet, you write them with `doc.schema(...)` and `doc.route(...)`.
 
 ## Install from GitHub
 
@@ -85,6 +96,15 @@ assert_eq([] of String, doc.check)
 
 ```crystal
 assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))
+```
+
+When `openapi.json` comes from somewhere else, such as iyi-web, `TarifCheck` does the same with the file:
+
+```crystal
+import github.com/hakansen/iyi-tarif/src/check
+
+api = TarifCheck.new(openapi_json)
+assert_eq([] of String, api.check_response("GET", "/users/1", 200, body))
 ```
 
 ## What changed between versions

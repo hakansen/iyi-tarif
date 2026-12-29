@@ -1,0 +1,200 @@
+# Compares answers of a server with an OpenAPI 3.1 document that already exists, from iyi-web or any other tool.
+
+import std/enumerable
+import std/json::{JSON, Any}
+import src/tarif
+import src/spec
+
+pub class TarifCheck < TarifSpec
+  # *json* is the text of openapi.json. *also* lists statuses any route may answer with, for a document that leaves them out.
+  pub def initialize(json : String, @also : Array(Int32) = [] of Int32)
+    @doc = TarifSpec.read("document", json)
+  end
+
+  # Where an answer differs from the document, one line each. Empty when they agree.
+  # *path* is written as under `paths`, without the server's address. A query may follow.
+  pub def check_response(method : String, path : String, status : Int32, body : String = "") : Array(String)
+    verb = method.upcase
+    asked = path.split('?')[0]
+    at = "#{verb} #{asked}: #{status}"
+    ops = pairs(@doc["paths"])
+    fits = ops.keys.select { |p| Tarif.matches?(p, asked) && !operation(ops[p], verb).nil? }
+    return ["#{verb} #{asked}: no route is declared for this"] if fits.empty?
+    # /users/me before /users/{id}, as routers choose.
+    route = operation(ops[fits.min_by { |p| Tarif.path_names(p).size }], verb)
+
+    codes = pairs(under(route, "responses"))
+    answer = follow(@doc, codes[status.to_s]? || codes["#{status // 100}XX"]? || codes["default"]?)
+    if answer.nil?
+      return @also.includes?(status) ? [] of String : ["#{at}: the route declares only #{codes.keys.join(", ")}"]
+    end
+    return [] of String if verb == "HEAD"
+
+    content = pairs(under(answer, "content"))
+    if content.empty?
+      return [] of String if body.empty? || (status >= 300 && status < 400)
+      return ["#{at}: has a body, but the document describes none"]
+    end
+    type = content.keys.find { |t| json?(t) }
+    # Text, HTML and files have no shape to compare.
+    return [] of String if type.nil?
+    schema = under(content[type], "schema")
+    return ["#{at}: the body is empty, not #{label(schema)}"] if body.empty?
+    value = JSON.parse?(body)
+    if value.nil?
+      return content.size > 1 ? [] of String : ["#{at}: the body is not JSON"]
+    end
+    differences("body", schema, value, true).uniq.map { |line| "#{at}: #{line}" }
+  end
+
+  # HEAD is answered by the GET route unless it has its own.
+  private def operation(verbs : Any, verb : String) : Any | Nil
+    under(verbs, verb.downcase) || (verb == "HEAD" ? under(verbs, "get") : nil)
+  end
+
+  private def json?(type : String) : Bool
+    name = type.split(';')[0].strip.downcase
+    name == "application/json" || name.ends_with?("+json")
+  end
+
+  # What the schema is called in a message.
+  private def label(schema : Any | Nil) : String
+    ref = text(schema, "$ref")
+    return ref.split('/').last unless ref.empty?
+    either = under(schema, "anyOf") || under(schema, "oneOf")
+    return items(either).map { |s| label(s) }.join(" or ") if either
+    types = types(schema)
+    types.empty? ? "what the document says" : types.join(" or ")
+  end
+
+  private def types(schema : Any | Nil) : Array(String)
+    type = under(schema, "type")
+    return [] of String if type.nil?
+    list = type.as_a?
+    list ? list.map { |t| t.as_s? || "" } : [type.as_s? || ""]
+  end
+
+  # *closed*: a field the schema does not name is a difference. A part of an `allOf` cannot tell, the whole can.
+  private def differences(at : String, node : Any | Nil, value : Any, closed : Bool) : Array(String)
+    return [] of String if node.nil?
+    return node.as_bool? == false ? ["#{at} should not be there"] : [] of String if node.as_h?.nil?
+    schema = follow(@doc, node)
+    ref = text(schema, "$ref")
+    return ["#{at}: #{text(node, "$ref")} is not in the document"] if schema.nil? || !ref.empty?
+
+    allowed = types(schema)
+    unless allowed.empty? || allowed.any? { |t| type?(t, value) }
+      return ["#{at} is #{value.kind}, not #{label(node)}"]
+    end
+    found = [] of String
+    # Nothing but a choice, so each side is closed by itself.
+    choice = under(schema, "properties").nil? && under(schema, "allOf").nil? && !(under(schema, "anyOf") || under(schema, "oneOf")).nil?
+    ["anyOf", "oneOf"].each do |key|
+      sides = items(under(schema, key))
+      next if sides.empty?
+      tries = sides.map { |side| differences(at, side, value, closed && choice) }
+      next if tries.any? { |lines| lines.empty? }
+      real = sides.map_with_index { |side, i| types(follow(@doc, side)) == ["null"] ? -1 : i }.reject { |i| i < 0 }
+      # With one real side, as in `User or null`, its own lines say more.
+      found.concat(real.size == 1 && !value.raw.nil? ? tries[real[0]] : ["#{at} is none of #{label(schema)}"])
+    end
+    items(under(schema, "allOf")).each { |part| found.concat(differences(at, part, value, false)) }
+    banned = under(schema, "not")
+    found << "#{at} is what the document rules out" if banned && differences(at, banned, value, false).empty?
+
+    found.concat(beyond(at, schema, value))
+    list = value.as_a?
+    list.each { |item| found.concat(differences("#{at}[]", under(schema, "items"), item, true)) } if list
+    found.concat(differing_fields(at, node, schema, value, closed && !choice)) if value.as_h?
+    found
+  end
+
+  private def type?(type : String, value : Any) : Bool
+    number = value.as_f?
+    case type
+    when "object"  then !value.as_h?.nil?
+    when "array"   then !value.as_a?.nil?
+    when "string"  then !value.as_s?.nil?
+    when "boolean" then !value.as_bool?.nil?
+    when "null"    then value.raw.nil?
+    when "number"  then !number.nil?
+    # 1.0 is an integer in JSON Schema.
+    when "integer" then !number.nil? && number == number.floor
+    else                true
+    end
+  end
+
+  private def differing_fields(at : String, node : Any, schema : Any | Nil, value : Any, closed : Bool) : Array(String)
+    found = [] of String
+    sent = pairs(value)
+    fields = pairs(under(schema, "properties"))
+    items(under(schema, "required")).each do |listed|
+      name = listed.as_s? || ""
+      found << "#{at}.#{name} is missing" unless sent.has_key?(name) || yes?(fields[name]?, "writeOnly")
+    end
+    extra = under(schema, "additionalProperties")
+    known = named_fields(schema)
+    shut = extra && extra.as_bool? == false
+    # `{"type": "object"}` alone says nothing about its fields.
+    strict = shut || (closed && !known.empty? && !open?(schema))
+    sent.each do |name, item|
+      if field = fields[name]?
+        found.concat(differences("#{at}.#{name}", field, item, true))
+      elsif extra && extra.as_h?
+        found.concat(differences("#{at}.*", extra, item, true)) if under(schema, "patternProperties").nil?
+      elsif strict && !known.includes?(name)
+        found << "#{at}.#{name} is not in the schema#{text(node, "$ref").empty? ? "" : " #{label(node)}"}"
+      end
+    end
+    found
+  end
+
+  # Every field the schema and its parts name.
+  private def named_fields(schema : Any | Nil) : Array(String)
+    pairs(under(schema, "properties")).keys + parts(schema).flat_map { |part| named_fields(part) }
+  end
+
+  # Whether the schema or one of its parts says that it takes other fields.
+  private def open?(schema : Any | Nil) : Bool
+    extra = under(schema, "additionalProperties")
+    return true if under(schema, "patternProperties") || (extra && extra.as_bool? != false)
+    parts(schema).any? { |part| open?(part) }
+  end
+
+  private def parts(schema : Any | Nil) : Array(Any | Nil)
+    ["allOf", "anyOf", "oneOf"].flat_map { |key| items(under(schema, key)).map { |part| follow(@doc, part) } }
+  end
+
+  private def beyond(at : String, schema : Any | Nil, value : Any) : Array(String)
+    found = [] of String
+    listed = under(schema, "enum")
+    only = under(schema, "const")
+    if (listed && !items(listed).includes?(value)) || (only && only != value)
+      found << "#{at} is #{value.to_json}, not one of its values"
+    end
+    written = value.as_s?
+    list = value.as_a?
+    if written
+      found << "#{at} is #{value.to_json}, not a date-time" if text(schema, "format") == "date-time" && !Tarif.holds?("Time", value)
+      found.concat(sized("#{at} has length #{written.size}", schema, written.size.to_f64, "minLength", "maxLength"))
+    elsif list
+      found.concat(sized("#{at} has #{list.size} items", schema, list.size.to_f64, "minItems", "maxItems"))
+    elsif size = value.as_f?
+      found.concat(sized("#{at} is #{value.to_json}", schema, size, "minimum", "maximum"))
+      over = number(schema, "exclusiveMinimum")
+      below = number(schema, "exclusiveMaximum")
+      found << "#{at} is #{value.to_json}, has to be above #{shown(schema, "exclusiveMinimum")}" if over && size <= over
+      found << "#{at} is #{value.to_json}, has to be below #{shown(schema, "exclusiveMaximum")}" if below && size >= below
+    end
+    found
+  end
+
+  private def sized(what : String, schema : Any | Nil, size : Float64, least : String, most : String) : Array(String)
+    found = [] of String
+    min = number(schema, least)
+    max = number(schema, most)
+    found << "#{what}, min is #{shown(schema, least)}" if min && size < min
+    found << "#{what}, max is #{shown(schema, most)}" if max && size > max
+    found
+  end
+end

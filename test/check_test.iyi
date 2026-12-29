@@ -1,0 +1,85 @@
+module test/check_test
+
+# TarifCheck: answers against a document that is only JSON.
+
+import src/tarif
+import src/check
+
+none = [] of String
+
+# On a document from Tarif it says what doc.check_response says.
+shop = Tarif.new
+shop.schema("Line", {"sku" => "String", "count" => "Int32", "kind" => "String?"})
+shop.schema("Cart", {"id" => "Int64", "lines" => "Array(Line)", "at" => "Time", "total" => "Float64", "tags" => "Hash(String, Int32)", "code" => "String | Int32", "extra" => "JSON::Any?"})
+shop.schema("Error", {"error" => "String"})
+shop.errors("Error")
+shop.field("Line", "count", min: 1, max: 9)
+shop.field("Line", "sku", min: 2)
+shop.field("Line", "kind", values: ["new", "used"])
+shop.route(method: "GET", path: "/carts/:id", res: "Cart", status: [200, 404, 302])
+shop.route(method: "GET", path: "/carts/mine", res: "Array(Cart)")
+shop.route(method: "DELETE", path: "/carts/:id", status: [204])
+api = TarifCheck.new(shop.to_json)
+
+good = %({"id":1,"lines":[{"sku":"ab","count":1},{"sku":"cd","count":9,"kind":null}],"at":"2026-01-31T12:00:00Z","total":3,"tags":{"a":1},"code":7})
+bad = %({"id":1.5,"lines":[{"sku":"a","count":0},{"sku":"ab","count":10,"kind":"odd"}],"at":"today","tags":{"a":true},"code":null,"more":1})
+[
+  {"GET", "/carts/1", 200, good},
+  {"GET", "/carts/1?full=1", 200, good},
+  {"GET", "/carts/mine", 200, "[]"},
+  {"HEAD", "/carts/1", 200, ""},
+  {"GET", "/carts/1", 404, %({"error":"x"})},
+  {"DELETE", "/carts/1", 204, ""},
+].each { |a| assert_eq(none, api.check_response(a[0], a[1], a[2], a[3])) }
+[
+  {"GET", "/cart/1", 200, good},
+  {"GET", "/carts/1", 200, ""},
+  {"GET", "/carts/1", 200, "<p>"},
+  {"DELETE", "/carts/1", 204, "{}"},
+  {"GET", "/carts/1", 500, ""},
+].each { |a| assert_eq(1, api.check_response(a[0], a[1], a[2], a[3]).size) }
+assert_eq([
+  "body.at is \"today\", not a date-time",
+  "body.code is none of string or integer",
+  "body.id is float, not integer",
+  "body.lines[].count is 0, min is 1",
+  "body.lines[].count is 10, max is 9",
+  "body.lines[].kind is \"odd\", not one of its values",
+  "body.lines[].sku has length 1, min is 2",
+  "body.more is not in the schema Cart",
+  "body.tags.* is bool, not integer",
+  "body.total is missing",
+].map { |line| "GET /carts/1: 200: #{line}" }, api.check_response("GET", "/carts/1", 200, bad).sorted)
+
+# What other tools write and Tarif does not.
+def said(schema : String, body : String) : Array(String)
+  text = %({"openapi":"3.1.0","paths":{"/x":{"get":{"responses":{"2XX":{"$ref":"#/components/responses/X"}}}}},"components":{"responses":{"X":{"description":"","content":{"application/json; charset=utf-8":{"schema":#{schema}}}}},"schemas":{"Cat":{"type":"object","properties":{"meow":{"type":"string"}},"required":["meow"]},"Dog":{"type":"object","properties":{"bark":{"type":"string"},"next":{"$ref":"#/components/schemas/Dog"},"pin":{"type":"string","writeOnly":true}},"required":["bark","pin"]}}}})
+  TarifCheck.new(text).check_response("GET", "/x", 201, body).map { |line| line.sub("GET /x: 201: ", "") }
+end
+assert_eq(none, said("{}", "[1]"))
+assert_eq(none, said("true", "1"))
+assert_eq(none, said(%({"type":["string","null"]}), "null"))
+assert_eq(["body is integer, not string or null"], said(%({"type":["string","null"]}), "1"))
+cats = %({"oneOf":[{"$ref":"#/components/schemas/Cat"},{"$ref":"#/components/schemas/Dog"}]})
+assert_eq(none, said(cats, %({"bark":"x","next":{"bark":"y"}})), "a writeOnly field is not in answers")
+assert_eq(["body is none of Cat or Dog"], said(cats, %({"moo":"x"})))
+both = %({"allOf":[{"$ref":"#/components/schemas/Cat"},{"type":"object","properties":{"age":{"type":"integer"}}}]})
+assert_eq(none, said(both, %({"meow":"x","age":3})))
+assert_eq(["body.age is string, not integer", "body.meow is missing", "body.x is not in the schema"], said(both, %({"age":"3","x":1})).sorted)
+assert_eq(none, said(%({"type":"object","properties":{"a":{}},"additionalProperties":true}), %({"b":1})))
+assert_eq(["body.b is not in the schema"], said(%({"type":"object","properties":{"a":{}}}), %({"b":1})))
+assert_eq(none, said(%({"type":"object"}), %({"b":1})))
+assert_eq(["body.b is not in the schema"], said(%({"type":"object","additionalProperties":false}), %({"b":1})))
+assert_eq(none, said(%({"allOf":[{"$ref":"#/components/schemas/Cat"},{"additionalProperties":true}]}), %({"meow":"x","b":1})))
+assert_eq(["body is 2, not one of its values"], said(%({"const":1}), "2"))
+assert_eq(["body is what the document rules out"], said(%({"not":{"type":"string"}}), %("x")))
+assert_eq(["body has 1 items, min is 2"], said(%({"type":"array","minItems":2}), "[1]"))
+assert_eq(["body is 5, has to be below 5"], said(%({"type":"number","exclusiveMaximum":5}), "5"))
+assert_eq(["body: #/components/schemas/Cow is not in the document"], said(%({"$ref":"#/components/schemas/Cow"}), "1"))
+
+# Text is not compared, and a status the document leaves out can be let through.
+page = %({"paths":{"/":{"get":{"responses":{"200":{"content":{"text/html":{"schema":{"type":"string"}}}}}}}}})
+assert_eq(none, TarifCheck.new(page).check_response("GET", "/", 200, "<p>"))
+assert_eq(["GET /: 404: the route declares only 200"], TarifCheck.new(page).check_response("GET", "/", 404, "x"))
+assert_eq(none, TarifCheck.new(page, also: [404]).check_response("GET", "/", 404, "x"))
+assert_panics("the document has no paths") { TarifCheck.new("{}") }

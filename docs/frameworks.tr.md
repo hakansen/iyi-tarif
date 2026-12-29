@@ -15,39 +15,75 @@ iyi get github.com/hakansen/iyi-tarif
 
 [iyi-web](https://github.com/sdogruyol/iyi-web), tipi yazılmış route'lardan `openapi.json` dosyasını kendisi üretir, hiçbir şeyi ikinci kez tanımlamazsınız. Tarif'in sayfasına bu adresi verin. `docs: nil`, iyi-web'in yine `/docs` adresinde açılacak kendi sayfasını kapatır.
 
-`app.iyi`
+`todos.iyi`
 
 ```crystal
-import web/iyi_web/dsl::*
-import web/iyi_web/failure::{StatusError}
+module todos
+
 import std/json::{serializable}
+import web/iyi_web/router::{Router}
+import web/iyi_web/failure::{StatusError}
 import github.com/hakansen/iyi-tarif/src/tarif
 
-struct Todo
+pub struct Todo
   getter id : Int32
   getter title : String
   derive serializable
 
-  def initialize(@id : Int32, @title : String)
+  pub def initialize(@id : Int32, @title : String)
   end
 end
 
-page = Tarif.new(title: "Todos").ui_html("/openapi.json")
-
-openapi("Todos", "1.0.0", docs: nil)
-
-get "/docs" do |env|
-  env.html(page)
+pub def todo_routes : Router
+  page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+  router = Router.new
+  router.openapi("Todos", "1.0.0", docs: nil)
+  router.get "/docs" do |env|
+    env.html(page)
+  end
+  router.get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
+    id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
+  end
+  router
 end
+```
 
-get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
-  id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
-end
+`app.iyi`
 
+```crystal
+import web/iyi_web/dsl::*
+import todos::{todo_routes}
+
+mount "/", todo_routes
 run
 ```
 
 `iyi run app.iyi` çalıştırıp `http://localhost:3000/docs` adresini açın. iyi-web, listeye `/docs` adresini de ekler. Sayfanın Türkçe olması için `ui_html("/openapi.json", lang: "tr")` yazın.
+
+Cevapların belgeye uyduğunu test etmek için aynı belgeyi `TarifCheck` ile okuyun. Burada da şema yazmazsınız:
+
+`todos_test.iyi`
+
+```crystal
+module todos_test
+
+import web/iyi_web/router::{RouteHandler}
+import web/iyi_web/harness::*
+import todos::{todo_routes}
+import github.com/hakansen/iyi-tarif/src/check
+
+app = RouteHandler.new(todo_routes)
+api = TarifCheck.new(dispatch(app, "GET", "/openapi.json").response.body, also: [404])
+
+["/todos/1", "/todos/9"].each do |path|
+  request = http_request("GET", path)
+  request.headers["Accept"] = "application/json"
+  res = dispatch(app, request).response
+  assert_eq([] of String, api.check_response("GET", path, res.status_code, res.body))
+end
+```
+
+iyi-web, `StatusError` ile dönen 404'ü belgeye yazmaz, `also: [404]` buna izin verir. Onu silerseniz test, belgede olmayan bir durum koduyla cevap veren route'u söyler.
 
 ### Tip yoksa
 

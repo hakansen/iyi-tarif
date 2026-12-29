@@ -15,39 +15,75 @@ iyi get github.com/hakansen/iyi-tarif
 
 [iyi-web](https://github.com/sdogruyol/iyi-web) makes `openapi.json` from routes that name their types, so you don't declare anything twice. Give Tarif's page that address. `docs: nil` turns off iyi-web's own page, which would sit at `/docs` too.
 
-`app.iyi`
+`todos.iyi`
 
 ```crystal
-import web/iyi_web/dsl::*
-import web/iyi_web/failure::{StatusError}
+module todos
+
 import std/json::{serializable}
+import web/iyi_web/router::{Router}
+import web/iyi_web/failure::{StatusError}
 import github.com/hakansen/iyi-tarif/src/tarif
 
-struct Todo
+pub struct Todo
   getter id : Int32
   getter title : String
   derive serializable
 
-  def initialize(@id : Int32, @title : String)
+  pub def initialize(@id : Int32, @title : String)
   end
 end
 
-page = Tarif.new(title: "Todos").ui_html("/openapi.json")
-
-openapi("Todos", "1.0.0", docs: nil)
-
-get "/docs" do |env|
-  env.html(page)
+pub def todo_routes : Router
+  page = Tarif.new(title: "Todos").ui_html("/openapi.json")
+  router = Router.new
+  router.openapi("Todos", "1.0.0", docs: nil)
+  router.get "/docs" do |env|
+    env.html(page)
+  end
+  router.get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
+    id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
+  end
+  router
 end
+```
 
-get "/todos/:id", path: Int32, response: Todo, summary: "One todo" do |env, id|
-  id == 1 ? Todo.new(1, "Buy lentils") : StatusError.new(404)
-end
+`app.iyi`
 
+```crystal
+import web/iyi_web/dsl::*
+import todos::{todo_routes}
+
+mount "/", todo_routes
 run
 ```
 
 Run `iyi run app.iyi` and open `http://localhost:3000/docs`. iyi-web lists `/docs` among the routes as well. For the page in Turkish, write `ui_html("/openapi.json", lang: "tr")`.
+
+To test that the answers match, read that same document with `TarifCheck`. You write no schema here either:
+
+`todos_test.iyi`
+
+```crystal
+module todos_test
+
+import web/iyi_web/router::{RouteHandler}
+import web/iyi_web/harness::*
+import todos::{todo_routes}
+import github.com/hakansen/iyi-tarif/src/check
+
+app = RouteHandler.new(todo_routes)
+api = TarifCheck.new(dispatch(app, "GET", "/openapi.json").response.body, also: [404])
+
+["/todos/1", "/todos/9"].each do |path|
+  request = http_request("GET", path)
+  request.headers["Accept"] = "application/json"
+  res = dispatch(app, request).response
+  assert_eq([] of String, api.check_response("GET", path, res.status_code, res.body))
+end
+```
+
+iyi-web does not put the 404 of a `StatusError` in the document, `also: [404]` lets it pass. Take it out and the test names the route that answers with a status the document does not have.
 
 ### When they do not
 
