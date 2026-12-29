@@ -259,6 +259,15 @@ end</code></pre>
 api = TarifCheck.new(openapi_json, also: [404])
 assert_eq([] of String, api.check_response("GET", "/users/1", 200, body))</code></pre>
 </div><p><code>also</code> is optional. It lists statuses that any route may answer with although the document leaves them out. Write the path the way it stands in the document, without the server's address. Only JSON answers are compared; <code>pattern</code> and formats other than <code>date-time</code> are not looked at.</p>
+<h3 id="untested">What your tests never reached</h3>
+<p>The same <code>TarifCheck</code> remembers what you gave it. After the last answer, ask it what is left:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">api.untested.each { |line| puts line }</code></pre>
+</div><p>Each line is a route nobody called, or the statuses it never answered with:</p><div class="code-wrap">
+  <div class="code-head"><span>output</span></div>
+  <pre tabindex="0"><code>POST /users: no answer with 409
+DELETE /users/{id}: never asked for</code></pre>
+</div><p>To make the test fail on a gap, write <code>assert_eq([] of String, api.untested)</code>. An answer counts even when it differs from the document, since <code>check_response</code> has already told you so. If you wrote the document with Tarif, start with <code>TarifCheck.new(doc.to_json)</code>, because <code>doc.check_response</code> keeps no record.</p>
 <h2 id="diff">What changed between versions</h2>
 <p>Before a release, compare the new <code>openapi.json</code> with the old one. In a clone of the repository:</p><div class="code-wrap">
   <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Copy</button></div>

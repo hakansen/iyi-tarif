@@ -23,7 +23,7 @@ Docs and examples: [hakan.sen.com.tr/tarif/docs](https://hakan.sen.com.tr/tarif/
 
 ## Where it stands
 
-This is an early version (`v0.3`). Tarif does not read routes from your code: where there is no document yet, you write them with `doc.schema(...)` and `doc.route(...)`.
+This is an early version (`v0.4`). Tarif does not read routes from your code: where there is no document yet, you write them with `doc.schema(...)` and `doc.route(...)`.
 
 ## Install from GitHub
 
@@ -106,6 +106,15 @@ import github.com/hakansen/iyi-tarif/src/check
 api = TarifCheck.new(openapi_json)
 assert_eq([] of String, api.check_response("GET", "/users/1", 200, body))
 ```
+
+After the last answer, `api.untested` lists the routes and statuses your tests never reached:
+
+```
+POST /users: no answer with 409
+DELETE /users/{id}: never asked for
+```
+
+For a document written with Tarif, start from `TarifCheck.new(doc.to_json)`.
 
 ## What changed between versions
 

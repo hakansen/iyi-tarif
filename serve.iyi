@@ -45,7 +45,7 @@ end
 def recipe_doc(tr : Bool) : Tarif
   doc = Tarif.new(
     title: tr ? "Tarif API" : "Recipe API",
-    version: "0.3.0",
+    version: "0.4.0",
     description: tr ? "Birkaç ev yemeği tarifi. Kaç kişi olduğunuzu yazarsanız malzemeleri ona göre hesaplar. Tariflere bakmak için giriş gerekmez. Eklemek veya silmek için admin@example.com ve secret parolasıyla giriş yapın, gelen token'ı Yetkilendirme alanına yapıştırın. Sunucu yeniden başlayınca liste ilk hâline döner." : "A few Turkish home recipes. Say how many people are eating and it works out the amounts. You can read them without logging in. To add or delete one, log in as admin@example.com with the password secret, then paste the token into Authorization. The list goes back to how it was when the server restarts.",
     server: ENV["SERVER_URL"]? || BASE
   )

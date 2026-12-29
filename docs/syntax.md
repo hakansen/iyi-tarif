@@ -141,6 +141,12 @@ api.check_response("GET", "/users/1", 200, body) # => []
 
 It reads any OpenAPI 3.1 JSON. `also` lists statuses that pass although the document leaves them out. Only JSON answers are compared, and `pattern` and formats other than `date-time` are not looked at.
 
+```crystal
+api.untested.each { |line| puts line }  # routes and statuses check_response was never given
+```
+
+Call it after the last answer, on the same `TarifCheck`. An answer counts even when it differs from the document, and a `HEAD` request does not count for the `GET` route. For a document written with Tarif, use `TarifCheck.new(doc.to_json)`; `doc.check_response` keeps no record.
+
 ## Diff
 
 ```crystal

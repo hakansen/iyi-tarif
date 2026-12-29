@@ -17,13 +17,19 @@ api = TarifCheck.new(dispatch(app, "GET", "/openapi.json").response.body, also: 
   {"GET", "/todos/x", "", 422},
   {"POST", "/todos", %({"title":"Buy lentils"}), 201},
   {"POST", "/todos", "{}", 422},
+  {"POST", "/todos", "{", 400},
+  {"POST", "/todos", "title=Buy lentils", 415},
   {"DELETE", "/todos/1", "", 204},
   {"DELETE", "/todos/9", "", 404},
+  {"DELETE", "/todos/x", "", 422},
 ].each do |ask|
-  request = http_request(ask[0], ask[1], "", ask[2], ask[2].empty? ? "" : "application/json")
+  type = ask[2].empty? ? "" : ask[2].starts_with?("{") ? "application/json" : "text/plain"
+  request = http_request(ask[0], ask[1], "", ask[2], type)
   # Without this, iyi-web answers errors as plain text.
   request.headers["Accept"] = "application/json"
   res = dispatch(app, request).response
   assert_eq(ask[3], res.status_code)
   assert_eq([] of String, api.check_response(ask[0], ask[1], res.status_code, res.body))
 end
+# Every route and every status in the document was asked for above.
+assert_eq([] of String, api.untested)

@@ -23,7 +23,7 @@ Dokümanlar ve örnekler: [hakan.sen.com.tr/tarif/docs/tr](https://hakan.sen.com
 
 ## Şu anki hâli
 
-Proje daha yolun başında (`v0.3`). Tarif route'ları kodunuzdan okumaz. Hazır bir belgeniz yoksa `doc.schema(...)` ve `doc.route(...)` ile siz yazarsınız.
+Proje daha yolun başında (`v0.4`). Tarif route'ları kodunuzdan okumaz. Hazır bir belgeniz yoksa `doc.schema(...)` ve `doc.route(...)` ile siz yazarsınız.
 
 ## GitHub'dan kurulum
 
@@ -106,6 +106,15 @@ import github.com/hakansen/iyi-tarif/src/check
 api = TarifCheck.new(openapi_json)
 assert_eq([] of String, api.check_response("GET", "/users/1", 200, body))
 ```
+
+Son cevaptan sonra `api.untested`, testlerinizin hiç uğramadığı route'ları ve durum kodlarını sıralar:
+
+```
+POST /users: no answer with 409
+DELETE /users/{id}: never asked for
+```
+
+Belgeyi Tarif ile yazdıysanız `TarifCheck.new(doc.to_json)` ile başlayın.
 
 ## Sürümler arasında ne değişti
 

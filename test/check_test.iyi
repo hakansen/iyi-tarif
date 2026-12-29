@@ -77,6 +77,27 @@ assert_eq(["body has 1 items, min is 2"], said(%({"type":"array","minItems":2}),
 assert_eq(["body is 5, has to be below 5"], said(%({"type":"number","exclusiveMaximum":5}), "5"))
 assert_eq(["body: #/components/schemas/Cow is not in the document"], said(%({"$ref":"#/components/schemas/Cow"}), "1"))
 
+# untested: what check_response was never given.
+part = TarifCheck.new(shop.to_json)
+assert_eq(["GET /carts/{id}: never asked for", "GET /carts/mine: never asked for", "DELETE /carts/{id}: never asked for"].sorted, part.untested.sorted)
+part.check_response("GET", "/carts/mine", 200, "[]")
+part.check_response("GET", "/carts/1", 200, bad)
+part.check_response("GET", "/carts/2?full=1", 200, good)
+part.check_response("HEAD", "/carts/1", 404)
+part.check_response("DELETE", "/carts/1", 500)
+part.check_response("GET", "/nowhere", 200)
+assert_eq(["DELETE /carts/{id}: no answer with 204", "GET /carts/{id}: no answer with 302, 404"], part.untested.map { |l| l.sub("404, 302", "302, 404") }.sorted, "HEAD does not stand for GET")
+part.check_response("GET", "/carts/1", 404, %({"error":"x"}))
+part.check_response("GET", "/carts/1", 302)
+part.check_response("delete", "/carts/1", 204)
+assert_eq(none, part.untested)
+wide = TarifCheck.new(%({"paths":{"/x":{"summary":"s","parameters":[],"get":{"responses":{"2XX":{},"default":{}}},"head":{"responses":{"200":{}}}}}}))
+wide.check_response("GET", "/x", 201)
+assert_eq(["GET /x: no answer with default", "HEAD /x: never asked for"], wide.untested)
+wide.check_response("GET", "/x", 500)
+wide.check_response("HEAD", "/x", 200)
+assert_eq(none, wide.untested)
+
 # Text is not compared, and a status the document leaves out can be let through.
 page = %({"paths":{"/":{"get":{"responses":{"200":{"content":{"text/html":{"schema":{"type":"string"}}}}}}}}})
 assert_eq(none, TarifCheck.new(page).check_response("GET", "/", 200, "<p>"))

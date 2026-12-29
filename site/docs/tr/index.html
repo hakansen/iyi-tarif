@@ -259,6 +259,15 @@ end</code></pre>
 api = TarifCheck.new(openapi_json, also: [404])
 assert_eq([] of String, api.check_response("GET", "/users/1", 200, body))</code></pre>
 </div><p><code>also</code> isteğe bağlıdır. Belgede yazmasa da her route'un dönebileceği durum kodlarını listeler. Adresi belgede nasıl yazıyorsa öyle, sunucu adresi olmadan verin. Yalnızca JSON cevaplar karşılaştırılır; <code>pattern</code> ve <code>date-time</code> dışındaki format'lara bakılmaz.</p>
+<h3 id="untested">Testlerinizin hiç uğramadığı yerler</h3>
+<p>Aynı <code>TarifCheck</code> verdiğiniz cevapları aklında tutar. Son cevaptan sonra geriye ne kaldığını sorun:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">api.untested.each { |line| puts line }</code></pre>
+</div><p>Her satır ya hiç çağrılmamış bir route'tur ya da o route'un hiç dönmediği durum kodlarıdır:</p><div class="code-wrap">
+  <div class="code-head"><span>çıktı</span></div>
+  <pre tabindex="0"><code>POST /users: no answer with 409
+DELETE /users/{id}: never asked for</code></pre>
+</div><p>Eksik kalınca test de kalsın istiyorsanız <code>assert_eq([] of String, api.untested)</code> yazın. Belgeye uymayan cevap da denenmiş sayılır, çünkü farkı <code>check_response</code> zaten söylemiştir. Belgeyi Tarif ile yazdıysanız <code>TarifCheck.new(doc.to_json)</code> ile başlayın; <code>doc.check_response</code> kayıt tutmaz.</p>
 <h2 id="diff">Sürümler arasında ne değişti</h2>
 <p>Yeni sürümü çıkarmadan önce yeni <code>openapi.json</code> dosyasını eskisiyle karşılaştırın. Klonladığınız depoda:</p><div class="code-wrap">
   <div class="code-head"><span>shell</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>

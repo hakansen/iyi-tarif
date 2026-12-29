@@ -9,6 +9,8 @@ pub class TarifCheck < TarifSpec
   # *json* is the text of openapi.json. *also* lists statuses any route may answer with, for a document that leaves them out.
   pub def initialize(json : String, @also : Array(Int32) = [] of Int32)
     @doc = TarifSpec.read("document", json)
+    # "GET /users/{id}" => the statuses it answered with, as the document writes them.
+    @seen = {} of String => Array(String)
   end
 
   # Where an answer differs from the document, one line each. Empty when they agree.
@@ -21,10 +23,13 @@ pub class TarifCheck < TarifSpec
     fits = ops.keys.select { |p| Tarif.matches?(p, asked) && !operation(ops[p], verb).nil? }
     return ["#{verb} #{asked}: no route is declared for this"] if fits.empty?
     # /users/me before /users/{id}, as routers choose.
-    route = operation(ops[fits.min_by { |p| Tarif.path_names(p).size }], verb)
+    path_key = fits.min_by { |p| Tarif.path_names(p).size }
+    route = operation(ops[path_key], verb)
 
     codes = pairs(under(route, "responses"))
-    answer = follow(@doc, codes[status.to_s]? || codes["#{status // 100}XX"]? || codes["default"]?)
+    code = [status.to_s, "#{status // 100}XX", "default"].find { |c| codes.has_key?(c) }
+    saw("#{verb} #{path_key}", code)
+    answer = code ? follow(@doc, codes[code]) : nil
     if answer.nil?
       return @also.includes?(status) ? [] of String : ["#{at}: the route declares only #{codes.keys.join(", ")}"]
     end
@@ -45,6 +50,32 @@ pub class TarifCheck < TarifSpec
       return content.size > 1 ? [] of String : ["#{at}: the body is not JSON"]
     end
     differences("body", schema, value, true).uniq.map { |line| "#{at}: #{line}" }
+  end
+
+  # What check_response was never given, one line for each route. Empty when every declared answer was seen.
+  # An answer counts as seen even when it differs from the document.
+  pub def untested : Array(String)
+    found = [] of String
+    pairs(@doc["paths"]).each do |path, verbs|
+      pairs(verbs).each do |verb, route|
+        next unless Tarif::METHODS.includes?(verb)
+        at = "#{verb.upcase} #{path}"
+        seen = @seen[at]?
+        if seen.nil?
+          found << "#{at}: never asked for"
+        else
+          left = pairs(under(route, "responses")).keys.reject { |code| seen.includes?(code) }
+          found << "#{at}: no answer with #{left.join(", ")}" unless left.empty?
+        end
+      end
+    end
+    found
+  end
+
+  private def saw(at : String, code : String | Nil) : Nil
+    seen = @seen[at]? || [] of String
+    seen << code if code && !seen.includes?(code)
+    @seen[at] = seen
   end
 
   # HEAD is answered by the GET route unless it has its own.
