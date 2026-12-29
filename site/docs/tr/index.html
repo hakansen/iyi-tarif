@@ -358,6 +358,13 @@ api = TarifCheck.new(dispatch(app, "GET", "/openapi.json").response.body, also: 
 end</code></pre>
 </div>
 <p>iyi-web, <code>StatusError</code> ile dönen 404'ü belgeye yazmaz, <code>also: [404]</code> buna izin verir. Onu silerseniz test, belgede olmayan bir durum koduyla cevap veren route'u söyler.</p>
+<p>Aynı <code>api</code> üzerinde <code>untested</code>, testin atladıklarını listeler. Route'u belgede olduğu için <code>/docs</code> sayfası da listeye girer. Tipi olmadığından iyi-web gövdesi hakkında bir şey yazmaz, <code>check_response</code> de HTML'i fark sayar. Bu yüzden yalnızca durum kodunu verin:</p>
+<div class="code-wrap">
+  <div class="code-head"><span>todos_test.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">api.check_response("GET", "/docs", 200)
+api.untested.each { |line| puts line }</code></pre>
+</div>
+<p>Gövde gönderen ama <code>response:</code> yazılmamış diğer route'lar için de böyle yapın.</p>
 <h4 id="iyi-web-plain">Tip yoksa</h4>
 <p>Düz bir <code>get "/notes" do |env|</code> satırından iyi-web cevabın ne olduğunu bilemez. Bu route'ları Tarif ile, hemen yanlarında tanımlayın:</p>
 <div class="code-wrap">

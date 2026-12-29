@@ -85,6 +85,15 @@ end
 
 iyi-web, `StatusError` ile dönen 404'ü belgeye yazmaz, `also: [404]` buna izin verir. Onu silerseniz test, belgede olmayan bir durum koduyla cevap veren route'u söyler.
 
+Aynı `api` üzerinde `untested`, testin atladıklarını listeler. Route'u belgede olduğu için `/docs` sayfası da listeye girer. Tipi olmadığından iyi-web gövdesi hakkında bir şey yazmaz, `check_response` de HTML'i fark sayar. Bu yüzden yalnızca durum kodunu verin:
+
+```crystal
+api.check_response("GET", "/docs", 200)
+api.untested.each { |line| puts line }
+```
+
+Gövde gönderen ama `response:` yazılmamış diğer route'lar için de böyle yapın.
+
 ### Tip yoksa
 
 Düz bir `get "/notes" do |env|` satırından iyi-web cevabın ne olduğunu bilemez. Bu route'ları Tarif ile, hemen yanlarında tanımlayın:

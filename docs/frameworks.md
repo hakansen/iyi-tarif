@@ -85,6 +85,15 @@ end
 
 iyi-web does not put the 404 of a `StatusError` in the document, `also: [404]` lets it pass. Take it out and the test names the route that answers with a status the document does not have.
 
+On the same `api`, `untested` lists what the test left out. The page at `/docs` is in that list too, because its route is in the document. It has no type, so iyi-web says nothing about its body, and `check_response` would report the HTML as a difference. Give only the status:
+
+```crystal
+api.check_response("GET", "/docs", 200)
+api.untested.each { |line| puts line }
+```
+
+Any other route without `response:` that sends a body needs the same.
+
 ### When they do not
 
 A plain `get "/notes" do |env|` tells iyi-web nothing about the answer. Declare those routes with Tarif, next to the routes themselves:

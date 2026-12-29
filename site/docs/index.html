@@ -358,6 +358,13 @@ api = TarifCheck.new(dispatch(app, "GET", "/openapi.json").response.body, also: 
 end</code></pre>
 </div>
 <p>iyi-web does not put the 404 of a <code>StatusError</code> in the document, <code>also: [404]</code> lets it pass. Take it out and the test names the route that answers with a status the document does not have.</p>
+<p>On the same <code>api</code>, <code>untested</code> lists what the test left out. The page at <code>/docs</code> is in that list too, because its route is in the document. It has no type, so iyi-web says nothing about its body, and <code>check_response</code> would report the HTML as a difference. Give only the status:</p>
+<div class="code-wrap">
+  <div class="code-head"><span>todos_test.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">api.check_response("GET", "/docs", 200)
+api.untested.each { |line| puts line }</code></pre>
+</div>
+<p>Any other route without <code>response:</code> that sends a body needs the same.</p>
 <h4 id="iyi-web-plain">When they do not</h4>
 <p>A plain <code>get "/notes" do |env|</code> tells iyi-web nothing about the answer. Declare those routes with Tarif, next to the routes themselves:</p>
 <div class="code-wrap">
