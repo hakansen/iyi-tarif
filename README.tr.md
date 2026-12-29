@@ -79,6 +79,12 @@ Tarayıcıda `http://127.0.0.1:8080/docs` adresini açın.
 assert_eq([] of String, doc.check)
 ```
 
+`doc.check_response` sunucunuzun verdiği cevabı belgeyle karşılaştırır: tanımlanmamış route ve durum kodları, eksik veya fazla alanlar, yanlış tip ve değerler. İkisi uyuşuyorsa liste boştur:
+
+```crystal
+assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))
+```
+
 ## Örnek projeyi çalıştırma
 
 ```sh

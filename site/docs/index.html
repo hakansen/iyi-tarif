@@ -37,7 +37,7 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#postman">Using it in Postman</a><a href="#errors">If the program won't start</a><a href="#check">Finding what is missing</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The shortest example</a><strong>Status</strong><a href="#limits">Not there yet</a></nav>
+    <nav class="toc" aria-label="On this page"><strong>Guide</strong><a href="#start">Quick start</a><a href="#schemas">Schemas</a><a href="#types">Types</a><a href="#routes">Routes</a><a href="#auth">Authorization and errors</a><a href="#params">Parameters</a><a href="#serving">Serving the page</a><a href="#proxy">Behind a proxy or prefix</a><a href="#page">Using the docs page</a><a href="#postman">Using it in Postman</a><a href="#errors">If the program won't start</a><a href="#check">Finding what is missing</a><a href="#check-response">Comparing with the real answers</a><strong>Examples</strong><a href="#ex-orders_api">Every type and parameter</a><a href="#ex-notes_api">A complete server with an API key</a><a href="#ex-export">Write the document to a file</a><a href="#ex-users_api">The shortest example</a><strong>Status</strong><a href="#limits">Not there yet</a></nav>
     <main>
       <h1>Tarif docs</h1>
       <p>You write down the routes and data of your API as shown here. You get an OpenAPI 3.1 document and a docs page that can send requests.</p>
@@ -217,6 +217,30 @@ schema OldUser: no route uses it</code></pre>
 <p>It does not stop the program, it only tells you. If you don't want to ship with gaps, move the declarations to their own file and import it from both the server and a test. In the test, write:</p><div class="code-wrap">
   <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
   <pre tabindex="0"><code data-lang="iyi">assert_eq([] of String, doc.check)</code></pre>
+</div>
+<h2 id="check-response">Comparing with the real answers</h2>
+<p>You write the routes by hand, so the document can fall behind the code. <code>doc.check_response</code> takes an answer your server gave and tells you where it differs from the document. In a test:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))</code></pre>
+</div><p>It returns a list, empty when they agree. Otherwise each line says where the difference is:</p><div class="code-wrap">
+  <div class="code-head"><span>output</span></div>
+  <pre tabindex="0"><code>GET /users/1: 200: body.age is string, not Int32
+GET /users/1: 200: body.phone is not in the schema User
+GET /users/9: 404: the route declares only 200</code></pre>
+</div><p>It looks at:</p>
+<ul>
+<li>whether the route and the status code are declared</li>
+<li>fields that are missing, and fields the schema does not have</li>
+<li>types, allowed values, <code>min</code> and <code>max</code></li>
+<li>bodies that are empty or not JSON</li>
+</ul>
+<p>While developing, you can run every answer through it. Leave this out in production, because it reads each body again:</p><div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Copy</button></div>
+  <pre tabindex="0"><code data-lang="iyi">Server.serve(listener) do |req|
+  res = router.call(req)
+  doc.check_response(req.method, req.path, res.status, res.body).each { |line| puts line }
+  res
+end</code></pre>
 </div>
 <h2 id="examples">Examples</h2>
 <p>They are all in the repository. Run them from its root folder. The code of the live demo is in <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a>.</p><h3 id="ex-orders_api">Every type and parameter</h3><p>Nested schemas, a nullable field, a map, a date, a header parameter and a path with two parameters in one segment. Prints the document.</p><div class="code-wrap tall">

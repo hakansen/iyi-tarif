@@ -1,7 +1,9 @@
 import std/enumerable
-import std/json::{JSON, Builder}
+import std/json::{JSON, Any, Builder}
 import std/html::{HTML}
+import std/regex::{Regex}
 import std/text
+import std/time::{Time}
 import std/yaml::{YAML}
 
 # The pot, for a page that names no icon of its own.
@@ -643,8 +645,11 @@ pub class Tarif
   METHODS   = ["get", "put", "post", "delete", "options", "head", "patch", "trace"]
   LOCATIONS = ["path", "query", "header", "cookie"]
   AUTHS     = ["bearer", "basic", "apikey"]
+  @[SafeReach("set before the first parallel task starts, then only read")]
   INTEGERS  = ["Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"]
+  @[SafeReach("set before the first parallel task starts, then only read")]
   FLOATS    = ["Float", "Float32", "Float64"]
+  @[SafeReach("set before the first parallel task starts, then only read")]
   TEXTS     = ["String", "Time"]
 
   getter info : Info
@@ -857,8 +862,7 @@ pub class Tarif
                       b.field(code.to_s)
                       b.object do
                         b.field("description", Tarif.status_text(code))
-                        sent = r.res if code >= 200 && code < 300 && code != 204 && code != 205
-                        sent = @error_type if code >= 400
+                        sent = Tarif.sent_type(r, code, @error_type)
                         if sent
                           b.field("content")
                           b.object do
@@ -958,6 +962,99 @@ pub class Tarif
       out << "schema #{name}: no route uses it" unless seen.includes?(name)
     end
     out
+  end
+
+  # Where an answer of the server differs from the document, one line each. Empty when they agree.
+  # *path* is the one that was asked for, such as "/users/5?full=1", without the server's address.
+  pub def check_response(method : String, path : String, status : Int32, body : String = "") : Array(String)
+    verb = method.upcase
+    asked = path.split('?')[0]
+    at = "#{verb} #{asked}: #{status}"
+    fits = @routes.select { |r| r.method.upcase == verb && Tarif.matches?(Tarif.format_path(r.path), asked) }
+    return ["#{verb} #{asked}: no route is declared for this"] if fits.empty?
+    # /users/me before /users/:id, as routers choose.
+    route = fits.min_by { |r| Tarif.path_names(Tarif.format_path(r.path)).size }
+
+    unless route.status.includes?(status)
+      return ["#{at}: the route declares only #{route.status.join(", ")}"]
+    end
+    # HEAD sends no body, and a document made here says nothing about the body of a redirect.
+    return [] of String if verb == "HEAD" || status < 200 || (status >= 300 && status < 400)
+
+    type = Tarif.sent_type(route, status, @error_type)
+    if type.nil?
+      return [] of String if body.empty?
+      return ["#{at}: has a body, but the document describes none"]
+    end
+    return ["#{at}: the body is empty, not #{type}"] if body.empty?
+    value = JSON.parse?(body)
+    return ["#{at}: the body is not JSON"] if value.nil?
+    differences("body", type, value).uniq.map { |line| "#{at}: #{line}" }
+  end
+
+  # List items share one place, `body[]`, so a mistake in all of them is one line.
+  private def differences(at : String, name : String, value : Any, limits : DocDetail | Nil = nil) : Array(String)
+    type = name.strip
+    sides = Tarif.members(type)
+    if sides.size > 1
+      return [] of String if value.raw.nil? && sides.includes?("Nil")
+      rest = sides.reject { |side| side == "Nil" }
+      return differences(at, rest[0], value, limits) if rest.size == 1
+      return [] of String if rest.any? { |side| differences(at, side, value, limits).empty? }
+      return ["#{at} is none of #{type}"]
+    end
+
+    wrong = ["#{at} is #{value.kind}, not #{type}"]
+    if type.starts_with?("Array(") && type.ends_with?(")")
+      items = value.as_a?
+      return wrong if items.nil?
+      return items.flat_map { |item| differences("#{at}[]", type[6, type.size - 7], item, limits) }
+    end
+    if type.starts_with?("Hash(String,") && type.ends_with?(")")
+      pairs = value.as_h?
+      return wrong if pairs.nil?
+      return pairs.values.flat_map { |item| differences("#{at}.*", type[12, type.size - 13], item) }
+    end
+    return differing_fields(at, type, value) if @schemas.definitions.has_key?(type)
+    return ["#{at}: type #{type.inspect} is neither built in nor declared with doc.schema"] unless Tarif.built_in?(type)
+    return wrong unless Tarif.holds?(type, value)
+    limits ? beyond(at, value, limits) : [] of String
+  end
+
+  private def differing_fields(at : String, schema : String, value : Any) : Array(String)
+    sent = value.as_h?
+    return ["#{at} is #{value.kind}, not #{schema}"] if sent.nil?
+    fields = @schemas.definitions[schema]
+    out = [] of String
+    fields.each do |field, type|
+      item = sent[field]?
+      if item.nil?
+        out << "#{at}.#{field} is missing" unless Tarif.nullable?(type)
+      else
+        detail = @schemas.details["#{schema}.#{field}"]?
+        out.concat(differences("#{at}.#{field}", type, item, detail ? detail.limits : nil))
+      end
+    end
+    sent.each_key { |key| out << "#{at}.#{key} is not in the schema #{schema}" unless fields.has_key?(key) }
+    out
+  end
+
+  private def beyond(at : String, value : Any, limits : DocDetail) : Array(String)
+    found = [] of String
+    unless limits.values.empty? || limits.values.any? { |v| JSON.parse(JSON.build { |b| write_value(b, v) }) == value }
+      found << "#{at} is #{value.to_json}, not one of its values"
+    end
+    text = value.as_s?
+    size = text ? text.size.to_f64 : value.as_f?
+    return found if size.nil?
+    what = text ? "#{at} has length #{text.size}" : "#{at} is #{value.to_json}"
+    if min = limits.min
+      found << "#{what}, min is #{min}" if size < min.to_f64
+    end
+    if max = limits.max
+      found << "#{what}, max is #{max}" if size > max.to_f64
+    end
+    found
   end
 
   private def unknown_types(at : String, type : String) : Array(String)
@@ -1205,6 +1302,36 @@ pub class Tarif
       out += n.empty? ? ":" : "{#{n}}"
     end
     out
+  end
+
+  # The type of the body a route sends with *status*, if it sends one.
+  def self.sent_type(route : RouteDoc, status : Int32, error_type : String | Nil) : String | Nil
+    return error_type if status >= 400
+    return nil if status < 200 || status >= 300 || status == 204 || status == 205
+    route.res
+  end
+
+  # Whether a JSON value is of a built-in *type*. 1.0 is an integer in JSON Schema.
+  def self.holds?(type : String, value : Any) : Bool
+    number = value.as_f?
+    return !number.nil? && number == number.floor if INTEGERS.includes?(type)
+    return !number.nil? if FLOATS.includes?(type)
+    text = value.as_s?
+    case type
+    when "String" then !text.nil?
+    when "Time"   then !text.nil? && Time::Format::RFC_3339.parse(text).is_a?(Time)
+    when "Bool"   then !value.as_bool?.nil?
+    when "Nil"    then value.raw.nil?
+    else               true
+    end
+  end
+
+  # Whether /users/5 belongs to the template /users/{id}.
+  def self.matches?(template : String, path : String) : Bool
+    pattern = template.split('{').map_with_index do |piece, i|
+      i == 0 ? Regex.escape(piece) : "[^/]+" + Regex.escape(piece.split('}', 2)[1]? || "")
+    end
+    Regex.new(pattern.join).match?(path)
   end
 
   # The names between braces, in order.

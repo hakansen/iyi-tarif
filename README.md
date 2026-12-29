@@ -79,6 +79,12 @@ Open `http://127.0.0.1:8080/docs`.
 assert_eq([] of String, doc.check)
 ```
 
+`doc.check_response` compares an answer your server gave with the document: undeclared routes and statuses, missing or extra fields, wrong types and values. The list is empty when they agree:
+
+```crystal
+assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))
+```
+
 ## Run the included example
 
 ```sh

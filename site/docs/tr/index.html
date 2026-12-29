@@ -37,7 +37,7 @@
   </div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-label="Bu sayfada"><strong>Rehber</strong><a href="#start">Hızlı başlangıç</a><a href="#schemas">Şemalar</a><a href="#types">Tipler</a><a href="#routes">Route'lar</a><a href="#auth">Yetkilendirme ve hatalar</a><a href="#params">Parametreler</a><a href="#serving">Sayfayı yayınlamak</a><a href="#proxy">Proxy veya ön ek arkasında</a><a href="#page">Doküman sayfasını kullanmak</a><a href="#postman">Postman'de kullanmak</a><a href="#errors">Program açılmıyorsa</a><a href="#check">Eksikleri bulmak</a><strong>Örnekler</strong><a href="#ex-orders_api">Bütün tipler ve parametreler</a><a href="#ex-notes_api">API anahtarlı tam bir sunucu</a><a href="#ex-export">Belgeyi dosyaya yazmak</a><a href="#ex-users_api">En kısa örnek</a><strong>Durum</strong><a href="#limits">Henüz olmayanlar</a></nav>
+    <nav class="toc" aria-label="Bu sayfada"><strong>Rehber</strong><a href="#start">Hızlı başlangıç</a><a href="#schemas">Şemalar</a><a href="#types">Tipler</a><a href="#routes">Route'lar</a><a href="#auth">Yetkilendirme ve hatalar</a><a href="#params">Parametreler</a><a href="#serving">Sayfayı yayınlamak</a><a href="#proxy">Proxy veya ön ek arkasında</a><a href="#page">Doküman sayfasını kullanmak</a><a href="#postman">Postman'de kullanmak</a><a href="#errors">Program açılmıyorsa</a><a href="#check">Eksikleri bulmak</a><a href="#check-response">Gerçek cevaplarla karşılaştırmak</a><strong>Örnekler</strong><a href="#ex-orders_api">Bütün tipler ve parametreler</a><a href="#ex-notes_api">API anahtarlı tam bir sunucu</a><a href="#ex-export">Belgeyi dosyaya yazmak</a><a href="#ex-users_api">En kısa örnek</a><strong>Durum</strong><a href="#limits">Henüz olmayanlar</a></nav>
     <main>
       <h1>Tarif dokümanları</h1>
       <p>API'nizin route'larını ve verilerini burada anlatılan şekilde yazarsınız. Karşılığında bir OpenAPI 3.1 belgesi ve istek atılabilen bir doküman sayfası alırsınız.</p>
@@ -217,6 +217,30 @@ schema OldUser: no route uses it</code></pre>
 <p>Programı durdurmaz, sadece söyler. Eksikle yayına çıkmak istemiyorsanız tanımları ayrı bir dosyaya alın, sunucu da test de oradan okusun. Teste şunu yazın:</p><div class="code-wrap">
   <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
   <pre tabindex="0"><code data-lang="iyi">assert_eq([] of String, doc.check)</code></pre>
+</div>
+<h2 id="check-response">Gerçek cevaplarla karşılaştırmak</h2>
+<p>Route'ları elle yazdığınız için kod değişince belge geride kalabilir. <code>doc.check_response</code> sunucunuzun verdiği cevabı alır, belgeden nerede ayrıldığını söyler. Testte:</p><div class="code-wrap">
+  <div class="code-head"><span>iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))</code></pre>
+</div><p>Bir liste döndürür, ikisi uyuşuyorsa liste boştur. Uyuşmuyorsa her satır farkın yerini yazar:</p><div class="code-wrap">
+  <div class="code-head"><span>çıktı</span></div>
+  <pre tabindex="0"><code>GET /users/1: 200: body.age is string, not Int32
+GET /users/1: 200: body.phone is not in the schema User
+GET /users/9: 404: the route declares only 200</code></pre>
+</div><p>Baktığı şeyler:</p>
+<ul>
+<li>route ve durum kodu tanımlı mı</li>
+<li>eksik alanlar ve şemada olmayan alanlar</li>
+<li>tipler, izin verilen değerler, <code>min</code> ve <code>max</code></li>
+<li>boş olan veya JSON olmayan gövdeler</li>
+</ul>
+<p>Geliştirirken bütün cevapları buradan geçirebilirsiniz. Her gövdeyi yeniden okuduğu için canlı sunucuda kullanmayın:</p><div class="code-wrap">
+  <div class="code-head"><span>serve.iyi</span><button class="copy-btn" type="button" data-copy>Kopyala</button></div>
+  <pre tabindex="0"><code data-lang="iyi">Server.serve(listener) do |req|
+  res = router.call(req)
+  doc.check_response(req.method, req.path, res.status, res.body).each { |line| puts line }
+  res
+end</code></pre>
 </div>
 <h2 id="examples">Örnekler</h2>
 <p>Hepsi depoda var, kök klasörden çalıştırın. Canlı demonun kodu <a href="https://github.com/hakansen/iyi-tarif/blob/master/serve.iyi"><code>serve.iyi</code></a> dosyasında.</p><h3 id="ex-orders_api">Bütün tipler ve parametreler</h3><p>İç içe şemalar, null olabilen bir alan, bir map, bir tarih, bir header parametresi ve iki parametreli bir yol. Belgeyi ekrana yazar.</p><div class="code-wrap tall">

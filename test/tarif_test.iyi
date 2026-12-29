@@ -185,3 +185,52 @@ tidy.field("Note", "text", example: "Milk")
 tidy.field("Note", "at", example: "2026-01-31T12:00:00Z")
 tidy.route(method: "POST", path: "/notes", doc: "Add a note", body: "Note", res: "Note")
 assert_eq([] of String, tidy.check)
+
+# check_response: what the server sent against what the document says
+shop = Tarif.new
+shop.schema("Line", {"sku" => "String", "count" => "Int32", "kind" => "String?"})
+shop.schema("Cart", {"id" => "Int64", "lines" => "Array(Line)", "at" => "Time", "total" => "Float64", "tags" => "Hash(String, Int32)", "code" => "String | Int32", "extra" => "JSON::Any?"})
+shop.schema("Error", {"error" => "String"})
+shop.field("Line", "count", min: 1, max: 9)
+shop.field("Line", "sku", min: 2)
+shop.field("Line", "kind", values: ["new", "used"])
+shop.route(method: "GET", path: "/carts/:id", res: "Cart", status: [200, 404, 302])
+shop.route(method: "HEAD", path: "/carts/:id", res: "Cart")
+shop.route(method: "GET", path: "/carts/mine", res: "Array(Line)")
+shop.route(method: "DELETE", path: "/carts/:id", status: [204])
+shop.route(method: "GET", path: "/files/:name.:ext", res: "String")
+
+good = %({"id":1,"lines":[{"sku":"ab","count":1},{"sku":"cd","count":9,"kind":null}],"at":"2026-01-31T12:00:00Z","total":3,"tags":{"a":1},"code":7})
+none = [] of String
+assert_eq(none, shop.check_response("GET", "/carts/1", 200, good))
+assert_eq(none, shop.check_response("get", "/carts/1?full=1", 200, good), "a query is not part of the path")
+assert_eq(none, shop.check_response("GET", "/carts/mine", 200, "[]"), "a fixed path wins over a parameter")
+assert_eq(none, shop.check_response("HEAD", "/carts/1", 200))
+assert_eq(none, shop.check_response("GET", "/carts/1", 302, "moved"))
+assert_eq(none, shop.check_response("DELETE", "/carts/1", 204))
+assert_eq(none, shop.check_response("GET", "/files/a.b.txt", 200, %("x")))
+
+assert_eq(["GET /cart/1: no route is declared for this"], shop.check_response("GET", "/cart/1", 200, good))
+assert_eq(["GET /carts/1/x: no route is declared for this"], shop.check_response("GET", "/carts/1/x", 200, good))
+assert_eq(["GET /files/txt: no route is declared for this"], shop.check_response("GET", "/files/txt", 200, %("x")), "a dot in a path is only a dot")
+assert_eq(["GET /carts/1: 500: the route declares only 200, 404, 302"], shop.check_response("GET", "/carts/1", 500))
+assert_eq(["DELETE /carts/1: 204: has a body, but the document describes none"], shop.check_response("DELETE", "/carts/1", 204, "{}"))
+assert_eq(["GET /carts/1: 200: the body is empty, not Cart"], shop.check_response("GET", "/carts/1", 200))
+assert_eq(["GET /carts/1: 200: the body is not JSON"], shop.check_response("GET", "/carts/1", 200, "<p>"))
+assert_eq(["GET /carts/1: 200: body is null, not Cart"], shop.check_response("GET", "/carts/1", 200, "null"))
+assert_eq(["GET /carts/1: 404: has a body, but the document describes none"], shop.check_response("GET", "/carts/1", 404, "{}"))
+shop.errors("Error")
+assert_eq(["GET /carts/1: 404: body.error is missing", "GET /carts/1: 404: body.message is not in the schema Error"], shop.check_response("GET", "/carts/1", 404, %({"message":"x"})))
+
+bad = %({"id":1.5,"lines":[{"sku":"a","count":0},{"sku":"ab","count":"1"},{"sku":"ab","count":"2","kind":"odd"}],"at":"today","total":"3","tags":{"a":true},"code":null})
+assert_eq([
+  "body.id is float, not Int64",
+  "body.lines[].sku has length 1, min is 2",
+  "body.lines[].count is 0, min is 1",
+  "body.lines[].count is string, not Int32",
+  %(body.lines[].kind is "odd", not one of its values),
+  "body.at is string, not Time",
+  "body.total is string, not Float64",
+  "body.tags.* is bool, not Int32",
+  "body.code is none of String | Int32",
+].map { |line| "GET /carts/1: 200: #{line}" }, shop.check_response("GET", "/carts/1", 200, bad))

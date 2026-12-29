@@ -116,6 +116,14 @@ assert_eq([] of String, doc.check)   # the same in a test
 
 It reports routes and parameters without a description, request body fields without an example, unknown types and authorizations, and schemas no route uses.
 
+`check_response` compares one answer of the server with the document. The path is the one that was asked for, without the server's address:
+
+```crystal
+assert_eq([] of String, doc.check_response("GET", "/users/1", 200, body))
+```
+
+It reports routes and statuses that are not declared, missing and extra fields, and values that do not fit their type, `values`, `min` or `max`. Redirects and `HEAD` answers are checked by status only. Headers are not checked.
+
 ## Planned CLI
 
 ```sh
